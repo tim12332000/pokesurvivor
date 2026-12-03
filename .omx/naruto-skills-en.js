@@ -4,6 +4,7 @@
   if (!catalog) return;
   const entries = {
     'naruto-shikamaru-decoy': ['Nara Style: Shadow Lure', 'Learn at Lv.2. Automatically leaves a stationary black silhouette when enemies approach while Shikamaru can move freely. Nearby enemies with a clear path chase and aim at the shadow. It cannot attack or block projectiles. Starts with one shadow lasting 3s, lure radius 280 and cooldown 8s. Each rank adds 0.35s and 20 radius; ranks 3 and 5 add one shadow. Each quantity card adds one shadow, up to six, and the first twelve cards add 12 lure radius each. Extra shadows require free ground. This lure is a game adaptation.'],
+    'naruto-shikamaru-black-hole': ['Nara Style: Shadow-Eclipse Black Hole', 'Learn at Lv.7 and cast automatically without an active slot. Place a fixed black hole at a nearby Shadow Lure when possible or toward a reachable group of enemies. It contracts three times, dealing damage and drawing unbound ordinary ground enemies inward. Bosses, elites and bound enemies can take damage within the field. Finish with a heavier hit at the core. Walls block hits and pulls, and Shikamaru can move freely. Each quantity card adds one pulse, up to six. Ranks increase damage and the pull and collapse radii. Base cooldown 18s. Game adaptation.'],
     'jjk-ryu-spread': ['Scatter Cursed-Energy Cannon', () => {
       const c=G.Jujutsu.power.ryu;
       return `At character Lv.3, learn an automatic volley of ${c.scatterBases[0]}–${c.scatterBases[4]} independent cursed-energy bolts. After a 0.35s charge they rise for 0.26s, orbit independently for 0.6–1.15s, then choose current living targets and dive into long-range homing pursuit. Acquisition range ${c.scatterRanges[0]}–${c.scatterRanges[4]}; finite travel budget ${c.scatterRanges[0]*1.6}–${c.scatterRanges[4]*1.6}. The first quantity pick raises 8 to 10; cap ${c.scatterCap}. Each bolt hits once and stops; several bolts can hit the same enemy. Walls interrupt pursuit. Each successful volley grants at most one Full-Power charge. The rising and orbiting choreography is a game adaptation.`;
@@ -97,6 +98,8 @@
     '基礎6輪繞身切擊，環半徑288、砲道半寬24':'6 base ring rounds; ring radius 288, beam half-width 24',
     '基礎8輪繞身切擊，環半徑360、砲道半寬30，數量卡最多16輪':'8 base ring rounds; ring radius 360, beam half-width 30; quantity cards increase rounds up to 16',
     '殘風結':'Wind knots', '引爆風結':'Knot detonations', '風爆連切':'Gust cuts', '風爆半徑':'Gust radius',
+    '影蝕黑洞':'Black Hole', '黑洞牽引波次':'Black-hole pulses', '黑洞牽引半徑':'Pull radius',
+    '黑洞收束半徑':'Collapse radius', '黑洞每波傷害':'Pulse damage', '黑洞收束傷害':'Collapse damage',
     '忍術圖鑑與來源': 'Ninjutsu Guide & Sources', '返回': 'Back',
     '常駐普攻 · 不用選招 · 不占主動槽': 'Automatic basic attack · No selection · No active slot',
     '自動開門 · 維持15秒（5+10） · 演出5秒後CD25秒 · 週期30秒 · 不占主動槽': 'Automatic Gates · Lasts 15s (5+10) · 25s cooldown after 5s animation · 30s cycle · No active slot',
@@ -111,6 +114,7 @@
     '官方動畫參考 · 忍具機制為本作改編': 'Official anime reference · Ninja tool mechanics adapted for this game',
     '官方動畫參考 · 招式與數值依本作改編': 'Official anime reference · Techniques and values adapted for this game',
     '官方砂術參考 · 護盾與護衛機制為本作改編': 'Official sand technique reference · Shield and guardians adapted for this game',
+    '官方角色參考 · 影蝕黑洞為本作改編': 'Official character reference · The black hole is a game adaptation',
     '官方參考 · {x}': 'Official reference · {x}', '官方招式來源 · {x}': 'Official technique source · {x}',
     '一勾玉': 'One Tomoe', '二勾玉': 'Two Tomoe', '三勾玉': 'Three Tomoe',
     '寫輪眼・一勾玉': 'Sharingan: One Tomoe', '寫輪眼・二勾玉': 'Sharingan: Two Tomoe',
@@ -166,6 +170,7 @@
   const replacements = Object.entries(terms).sort(([a], [b]) => b.length - a.length);
   const translateUpgrade = text => {
     if(text==='留影時間 +0.35 秒；誘敵半徑 +20；三、五階留影 +1')return 'Shadow duration +0.35s; lure radius +20; ranks 3 and 5 add one shadow';
+    if(text==='每波與收束傷害提高；牽引半徑 +10；收束半徑 +5')return 'Higher pulse and collapse damage, +10 pull radius and +5 collapse radius';
     let translated = text;
     for (const [source, english] of replacements) translated = translated.split(source).join(english);
     return translated;
