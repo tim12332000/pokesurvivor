@@ -43,7 +43,8 @@ for hero in ('naruto', 'sasuke', 'rock-lee', 'gaara', 'tenten'):
     assert (ROOT / source).resolve().is_relative_to((ROOT / '.omx/naruto/portraits').resolve())
     review_runtime.append(source)
 review_runtime.append('.omx/naruto-rasenshuriken-vfx.js')
-review_runtime.extend(['.omx/naruto-shikamaru.js', '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js', 'art-review/shikamaru-art.js',
+review_runtime.extend(['.omx/naruto-shikamaru.js', '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js',
+                       '.omx/naruto-shikamaru-black-hole.js', 'art-review/shikamaru-art.js',
                        'art-review/shikamaru-frames.json', 'art-review/shikamaru/atlas-v1.png',
                        'art-review/shikamaru/reference-shadow-geometry.js'])
 review_runtime.extend(['.omx/naruto-summoning.js', 'art-review/redrawn/gamabunta-summon-v2.png', 'art-review/redrawn/gamabunta-water-v1.png'])
@@ -164,9 +165,14 @@ for name in filter(None, tracked + public_new + ['.omx/naruto-en.js', '.omx/naru
 html_path = OUT / '.omx/digimon.html'
 html = html_path.read_text(encoding='utf-8')
 scripts = [source.split('?', 1)[0] for source in re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', html)]
-shadow_runtime = ['art-review/shikamaru/reference-shadow-geometry.js', '.omx/naruto-shikamaru.js', '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js', 'js/main.js']
+shadow_runtime = ['art-review/shikamaru/reference-shadow-geometry.js', '.omx/naruto-shikamaru.js',
+                  '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js',
+                  '.omx/naruto-shikamaru-black-hole.js', 'js/main.js']
 assert all(scripts.count(source) == 1 for source in shadow_runtime), 'Missing or duplicate Shikamaru runtime script'
 assert [scripts.index(source) for source in shadow_runtime] == sorted(scripts.index(source) for source in shadow_runtime), 'Incorrect Shikamaru runtime load order'
+shadow_hole_atlas = (OUT / 'assets/naruto/shikamaru-black-hole.png').read_bytes()
+assert shadow_hole_atlas[:8] == b'\x89PNG\r\n\x1a\n' and shadow_hole_atlas[12:16] == b'IHDR' and \
+    struct.unpack('>IIBB', shadow_hole_atlas[16:26]) == (11 * 144, 2 * 86, 8, 6), 'Invalid Shikamaru black-hole RGBA atlas'
 # Version the actual bytes, including local changes built before a commit.
 def version_asset(match):
     source = match[2]
@@ -174,6 +180,8 @@ def version_asset(match):
     query = '?v=' + digest
     if source == 'art-review/madara/runtime.js':
         query += '&amp;data=' + hashlib.sha256((OUT / 'art-review/madara/frames.json').read_bytes()).hexdigest()[:12]
+    if source == '.omx/naruto-shikamaru-black-hole.js':
+        query += '&amp;data=' + hashlib.sha256(shadow_hole_atlas).hexdigest()[:12]
     if source == '.omx/lf2-art.js':
         query += '&amp;data=' + hashlib.sha256((OUT / 'assets/lf2/freeze/manifest.json').read_bytes()).hexdigest()[:12]
     if source == '.omx/lf2-boss-art.js':

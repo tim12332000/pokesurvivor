@@ -24,8 +24,15 @@ class PublishTests(unittest.TestCase):
         self.files = {
             '.gitignore': b'dist-digimon/\n', 'README.md': b'committed source\n',
             'index.html': b'original source index\n', '.nojekyll': b'', 'LICENSE': b'license\nline two\n',
-            '.omx/digimon.html': b'<script src="js/main.js?v=old"></script><link rel="stylesheet" href="css/game.css?v=old"><script src=".omx/lf2-art.js"></script><script src=".omx/lf2-boss-art.js"></script><script src="art-review/madara/runtime.js"></script>',
+            '.omx/digimon.html': (
+                b'<script src="js/main.js?v=old"></script><link rel="stylesheet" href="css/game.css?v=old">'
+                b'<script src=".omx/lf2-art.js"></script><script src=".omx/lf2-boss-art.js"></script>'
+                b'<script src="art-review/madara/runtime.js"></script>'
+                b'<script src=".omx/naruto-shikamaru-black-hole.js?v=old&amp;data=old"></script>'
+            ),
             '.omx/portrait.html': b'portrait\n', 'js/main.js': b'const runtime=1;\n',
+            '.omx/naruto-shikamaru-black-hole.js': b'black hole runtime\n',
+            'assets/naruto/shikamaru-black-hole.png': b'black hole atlas',
             'css/game.css': b'body { color: green; }\n', '.omx/lf2-art.js': b'freeze\n',
             '.omx/lf2-boss-art.js': b'bosses\n', 'art-review/madara/runtime.js': b'madara\n',
             'art-review/madara/frames.json': b'{"frames":1}\n',
@@ -106,6 +113,12 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(manifest['sourceCommit'], self.source)
         self.assertEqual(manifest['sourceBranch'], 'mod-main')
         self.assertEqual(manifest['sha256']['js/main.js'], hashlib.sha256(runtime).hexdigest())
+        atlas = 'assets/naruto/shikamaru-black-hole.png'
+        atlas_hash = hashlib.sha256(self.files[atlas]).hexdigest()
+        shadow_script = '.omx/naruto-shikamaru-black-hole.js'
+        shadow_hash = hashlib.sha256(self.files[shadow_script]).hexdigest()[:12]
+        self.assertIn(f'{shadow_script}?v={shadow_hash}&amp;data={atlas_hash[:12]}', html)
+        self.assertEqual(manifest['sha256'][atlas], atlas_hash)
 
     def test_rejects_private_and_raw_files_before_refs_change(self):
         for name in ['C:/private-release.json', 'assets\\..\\private.json', '.omx/STATE/token.json']:

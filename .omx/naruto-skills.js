@@ -700,6 +700,17 @@
     };
     G.Icons.UI[id]={pal:{k:'#111221',s:'#a58bd4',w:'#edd9b1',r:'#e6a14f'},outline:true,rows:iconRows[key]};
   }
+  kinds['shikamaru-black-hole']='aura';
+  extra.push(['naruto-shikamaru-black-hole',[30017],{
+    name:'奈良流・影蝕黑洞',mode:'shikamaru-black-hole',icon:'naruto-shikamaru-black-hole',type:'psychic',
+    learnLevel:7,cd:18,dmg:84,range:355,radius:180,passive:true,autoCast:true,source_url:shikamaruSource,
+    ups:shikamaruUps.map(({m})=>({t:'每波與收束傷害提高；牽引半徑 +10；收束半徑 +5',m:{...m}})),
+    desc:'學會後自動施放，不占主動槽。優先在鹿丸的留影附近開出固定黑洞，亦可向可觸及的敵群佈陣。黑洞三次收緊，各造成一段傷害；未受束縛的普通地面敵人朝中心短移，首領、強敵與受縛敵人僅承受範圍內的傷害。最後收束重擊核心，牆阻隔命中與牽引，鹿丸可自由走位。數量卡每張多一波，最多六波；升階擴大牽引與收束半徑並增傷。基礎冷卻18秒。本作改編。'
+  }]);
+  G.Icons.UI['naruto-shikamaru-black-hole']={pal:{k:'#111221',s:'#7665a8',w:'#deebff',r:'#a3825d'},outline:true,rows:[
+    '............','....ssss....','..sswwwws...','.srwwkkwws..','.swwkkkkwwr.','rwkkkkkkwwsr',
+    'swkkkkkwrrs.','srwwwwwwrs..','.srrrwrss...','..ssssss....','...s..s.....','............'
+  ]};
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
@@ -839,12 +850,12 @@
       const detail = document.createElement('p');
       detail.textContent = move.desc;
       const extraStats = document.createElement('small');
-      extraStats.textContent = dex===30017?`Lv.${move.learnLevel||1} 可學 · ${activationLabel(move)} · ${move.digiMode==='shikamaru-decoy'?'固定留影／誘導追擊與瞄準 · 冷卻8秒':move.digiMode==='shikamaru-mass'?'無上限拘束／沿線六段導電／單彈收尾 · 冷卻32秒':move.digiMode==='shikamaru-tactics'?'強化共用影網':move.digiMode==='shikamaru-checkmate'?'連刺埋札／終局爆破':'捕群／苦無連投'} · 可升至 Lv.${move.maxLvl||5}`:`Lv.${move.learnLevel||1} 可學 · ${activationLabel(move)} · 冷卻 ${move.cd} 秒 · 可升至 Lv.${move.maxLvl||5}`;
+      extraStats.textContent = dex===30017&&move.digiMode!=='shikamaru-black-hole'?`Lv.${move.learnLevel||1} 可學 · ${activationLabel(move)} · ${move.digiMode==='shikamaru-decoy'?'固定留影／誘導追擊與瞄準 · 冷卻8秒':move.digiMode==='shikamaru-mass'?'無上限拘束／沿線六段導電／單彈收尾 · 冷卻32秒':move.digiMode==='shikamaru-tactics'?'強化共用影網':move.digiMode==='shikamaru-checkmate'?'連刺埋札／終局爆破':'捕群／苦無連投'} · 可升至 Lv.${move.maxLvl||5}`:`Lv.${move.learnLevel||1} 可學 · ${activationLabel(move)} · 冷卻 ${move.cd} 秒 · 可升至 Lv.${move.maxLvl||5}`;
       const link = document.createElement('a');
       link.href = move.owner_sources?.[dex] || move.source_url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = move.digiMode==='shikamaru-decoy' ? '官方角色參考 · 留影誘敵為本作改編' : dex===30009 ? '官方動畫參考 · 招式與數值依本作改編' : move.id==='naruto-sand-shield' ? '官方砂術參考 · 護盾與護衛機制為本作改編' : `官方招式來源 · ${move.name}`;
+      link.textContent = move.digiMode==='shikamaru-black-hole' ? '官方角色參考 · 影蝕黑洞為本作改編' : move.digiMode==='shikamaru-decoy' ? '官方角色參考 · 留影誘敵為本作改編' : dex===30009 ? '官方動畫參考 · 招式與數值依本作改編' : move.id==='naruto-sand-shield' ? '官方砂術參考 · 護盾與護衛機制為本作改編' : `官方招式來源 · ${move.name}`;
       item.append(heading, detail, extraStats, link);
     }
     guide.querySelector('.naruto-skill-entries').append(item);

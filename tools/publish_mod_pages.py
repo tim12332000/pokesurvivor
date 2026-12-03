@@ -159,6 +159,8 @@ def prepare(repo, artifact, expected_source, expected_pages, remote='origin', dr
         html_path = site/'.omx/digimon.html'
         html = html_path.read_text(encoding='utf-8')
         digest = lambda name: hashlib.sha256((site/public_path(name)).read_bytes()).hexdigest()
+        shadow_runtime = '.omx/naruto-shikamaru-black-hole.js'
+        shadow_atlas = 'assets/naruto/shikamaru-black-hole.png'
         def version(match):
             name = public_path(match[2])
             query = '?v=' + digest(name)[:12]
@@ -169,12 +171,16 @@ def prepare(repo, artifact, expected_source, expected_pages, remote='origin', dr
             if name == '.omx/lf2-boss-art.js':
                 data = b''.join((site/'assets/lf2'/hero/'manifest.json').read_bytes() for hero in ['firzen', 'julian', 'firen'])
                 query += '&amp;data=' + hashlib.sha256(data).hexdigest()[:12]
+            if name == shadow_runtime:
+                query += '&amp;data=' + digest(shadow_atlas)[:12]
             return match[1] + name + query + match[3]
         html = re.sub(r'(<script\b[^>]*\bsrc=")(?!https?://)([^"?]+)(?:\?[^"\s]*)?(")', version, html)
         html = re.sub(r'(<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref=")(?!https?://)([^"?]+)(?:\?[^"\s]*)?(")', version, html)
         html_path.write_text(html, encoding='utf-8', newline='\n')
         paths = {'index.html', '.omx/digimon.html', '.omx/portrait.html'}
         paths.update(re.findall(r'<(?:script|link)\b[^>]*(?:src|href)="((?!https?://)[^"?]+)', html))
+        if shadow_runtime in paths:
+            paths.add(shadow_atlas)
         manifest = {'sourceCommit': source, 'sourceBranch': SOURCE_BRANCH, 'previousStaticCommit': expected_pages,
                     'sha256': {name: digest(name) for name in sorted(paths) if (site/name).is_file()}}
         (site/'release.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')

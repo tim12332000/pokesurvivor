@@ -16,6 +16,10 @@
     const mode=m.digiMode||'',i=rank(m)-1;
     if(mode==='shikamaru-decoy'&&G.NarutoShikamaruDecoy){const profile=G.NarutoShikamaruDecoy.profile(p,m);return {留影數:profile.count,留影秒數:profile.life,誘敵半徑:profile.range};}
     if(mode==='shikamaru-mass'&&G.NarutoShikamaruMass){const profile=G.NarutoShikamaruMass.profile(p,m);return {圓區半徑:profile.radius,拘束秒數:profile.bindDuration};}
+    if(mode==='shikamaru-black-hole'){
+      const profile=G.NarutoShikamaruBlackHole?.profile(p,m);
+      return profile?{[G.I18n.t('黑洞牽引波次')]:profile.pulses}:null;
+    }
     if(mode.startsWith('shikamaru-')&&G.NarutoShikamaru){
       if(mode==='shikamaru-tactics')return null;
       const pfile=G.NarutoShikamaru.profile(p,m);
@@ -138,6 +142,15 @@
         const next=G.Moves.instance(id,m.lvl+1),metrics=(owner,move)=>{
           if(move.digiMode==='shikamaru-decoy')return vector(owner,move);
           if(move.digiMode==='shikamaru-mass'&&G.NarutoShikamaruMass){const profile=G.NarutoShikamaruMass.profile(owner,move);return {每輪電擊:profile.damage*profile.shockScale,電擊輪次:profile.shockPulses,爆破傷害:profile.damage*profile.bombScale,圓區半徑:profile.radius,拘束秒數:profile.bindDuration};}
+          if(move.digiMode==='shikamaru-black-hole'){
+            const profile=G.NarutoShikamaruBlackHole?.profile(owner,move);
+            return profile?{
+              [G.I18n.t('黑洞每波傷害')]:profile.damage*profile.pulseScale,
+              [G.I18n.t('黑洞收束傷害')]:profile.damage*profile.collapseScale,
+              [G.I18n.t('黑洞牽引半徑')]:profile.radius,
+              [G.I18n.t('黑洞收束半徑')]:profile.collapseRadius
+            }:{};
+          }
           if(move.digiMode==='shikamaru-tactics'){
             const probe=Object.create(owner);probe.moves=owner.moves.map(x=>x.id===move.id?move:x);
             const shadow=probe.moves.find(x=>x.digiMode==='shikamaru-shadow')||G.Moves.instance('naruto-shikamaru');
