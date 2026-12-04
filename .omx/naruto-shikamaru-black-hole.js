@@ -6,7 +6,7 @@
   const S = G.NarutoShikamaru, C = G.Combat;
   const ID = 'naruto-shikamaru-black-hole', MODE = 'shikamaru-black-hole', DEX = 30017;
   const FRAME_W = 144, FRAME_H = 86, COLUMNS = 11, FPS = 12, LAST_FRAME = 21, SPRITE_RADIUS = 42;
-  const FIRST_PULL = .39, PULL_GAP = .36, FIRST_CLOSE = 1.50, CLOSE_TIME = .30;
+  const FIRST_PULL = .39, PULL_GAP = 1.80, DRAG_GAP = .36, FIRST_CLOSE = 8.70, CLOSE_TIME = .30;
   const LEARN_LEVEL = 7, LEVEL_GROWTH_CAP = 20;
   const EPS = 1e-8;
   const states = new Map();
@@ -39,7 +39,7 @@
       kind: 'black-hole', L, Q, characterLevel, levelGrowth, pulses, collapseAt, duration: collapseAt + CLOSE_TIME,
       radius: 180 + 10 * (L - 1) + 4 * levelGrowth,
       collapseRadius: 80 + 5 * (L - 1) + 2 * levelGrowth, range: move?.range ?? 355,
-      damage: (move?.dmg ?? 84) * (owner?.atk ?? 1), pulseScale: .18, collapseScale: .65,
+      damage: (move?.dmg ?? 84) * (owner?.atk ?? 1), pulseScale: .036, collapseScale: .13,
       cd: (move?.cd ?? 18) * (owner?.cdMul ?? 1),
     };
   }
@@ -123,7 +123,7 @@
     if (!center) return false;
     const state = getState(owner);
     state.cast = { serial: ++sequence, owner, state, center, spec, type: move.type || 'dark',
-      origin: { x: owner.x, y: owner.y }, age: 0, pulsesDone: 0, collapsed: false, tetherAt: 0, tethers: [] };
+      origin: { x: owner.x, y: owner.y }, age: 0, pulsesDone: 0, dragsDone: 0, collapsed: false, tetherAt: 0, tethers: [] };
     state.cooldown = spec.cd;
     state.casts++;
     move.t = spec.cd;
@@ -188,6 +188,23 @@
     }
   }
 
+  function drag(current) {
+    const { center, spec, state } = current;
+    const targets = new Set(G.EnemyMgr.queryCircle(center.x, center.y, spec.radius + 64));
+    current.tethers.length = 0;
+    current.tetherAt = current.age;
+    for (const enemy of targets) {
+      if (!live(current)) return;
+      if (!targetable(enemy) || !atRange(enemy, center, spec.radius) || !path(center, enemy)) continue;
+      const startX = enemy.x, startY = enemy.y;
+      const moved = pull(enemy, current);
+      if (moved > EPS) {
+        state.pulled++;
+        if (current.tethers.length < 20) current.tethers.push({ x: startX, y: startY });
+      }
+    }
+  }
+
   function update(dt) {
     for (const [owner, state] of states) if (!stateLegal(state)) clear(owner);
     if (G.Game.state !== 'playing' || !Number.isFinite(dt) || dt <= 0) return;
@@ -198,6 +215,11 @@
       while (live(current) && current.pulsesDone < current.spec.pulses && current.age + EPS >= FIRST_PULL + current.pulsesDone * PULL_GAP) {
         current.pulsesDone++;
         beat(current, false);
+      }
+      while (live(current) && !current.collapsed && current.age < current.spec.collapseAt &&
+        current.age + EPS >= FIRST_PULL + (current.dragsDone + 1) * DRAG_GAP) {
+        current.dragsDone++;
+        if (current.age - current.tetherAt > DRAG_GAP * .5) drag(current);
       }
       if (live(current) && !current.collapsed && current.age + EPS >= current.spec.collapseAt) {
         current.collapsed = true;
@@ -211,8 +233,7 @@
     const { age, spec } = current;
     if (age >= spec.collapseAt) return Math.min(LAST_FRAME, 18 + Math.floor((age - spec.collapseAt) * FPS));
     if (age < FIRST_PULL) return Math.min(4, Math.floor(age * FPS));
-    const progress = clamp((age - FIRST_PULL) / (spec.collapseAt - FIRST_PULL), 0, 1);
-    return Math.min(17, 5 + Math.floor(progress * 13));
+    return 5 + Math.floor((age - FIRST_PULL) * FPS) % 13;
   }
 
   function drawRibbon(ctx, from, center, opacity, width) {

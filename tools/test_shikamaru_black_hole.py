@@ -41,7 +41,7 @@ SETUP = r'''() => {
   };
   A.holeStep=dt=>playing(()=>{G.Combat.updateFields(dt);p.anim.update(dt)});
   A.holeAdvance=(seconds)=>{for(let i=0;i<Math.ceil(seconds/.01);i++)A.holeStep(.01)};
-  A.holeWait=(condition,message,seconds=3)=>{
+  A.holeWait=(condition,message,seconds=16)=>{
     for(let i=0;i<Math.ceil(seconds/.01)&&!condition();i++)A.holeStep(.01);
     A.assert(condition(),message);
   };
@@ -84,6 +84,8 @@ PROGRESSION = r'''() => {
   for(const quantity of [false,true]){
     const m=A.holeBuild(quantity),profile=H.profile(p,m);
     A.assert(profile.pulses===(quantity?4:3),'actual quantity card did not add one pull pulse');
+    A.assert(Math.abs(profile.duration-(quantity?10.8:9.0))<1e-6,'unexpected 5x duration: '+profile.duration);
+    A.assert(Math.abs(profile.pulseScale-.036)<1e-6&&Math.abs(profile.collapseScale-.13)<1e-6,'unexpected 1/5 damage scale');
     A.assert(Math.abs(profile.cd-18)<1e-6,'unexpected base cooldown');
     const centerEnemy=A.spawn(25,0),left=A.spawn(-105,-20),right=A.spawn(90,30);
     const hits=A.holeWatch(centerEnemy),d=A.holeDecoy(),b=A.holeCast();
@@ -344,7 +346,7 @@ def main():
                   G.NarutoShikamaruBlackHole.casts.some(c=>c.age>.65&&c.age<1.35)''')
                 page.screenshot(path=str(args.out/f'{label}-battle.png'))
                 game.wait_for_function('''BlackHoleEvidence.rects.length>=8&&
-                  BlackHoleEvidence.hits.every(h=>h.length>0)&&!G.NarutoShikamaruBlackHole.casts.length''')
+                  BlackHoleEvidence.hits.every(h=>h.length>0)&&!G.NarutoShikamaruBlackHole.casts.length''', timeout=20000)
                 report['native'][label] = game.evaluate('BlackHoleEvidence')
                 page.close()
                 print(f'{label} entry, cast and draw PASS', flush=True)

@@ -705,7 +705,7 @@
     name:'奈良流・影蝕黑洞',mode:'shikamaru-black-hole',icon:'naruto-shikamaru-black-hole',type:'psychic',
     learnLevel:7,cd:18,dmg:84,range:355,radius:180,passive:true,autoCast:true,source_url:shikamaruSource,
     ups:shikamaruUps.map(({m})=>({t:'每波與收束傷害提高；牽引半徑 +10；收束半徑 +5',m:{...m}})),
-    desc:'學會後自動施放，不占主動槽。優先在鹿丸的留影附近開出固定黑洞，亦可向可觸及的敵群佈陣。黑洞三次收緊，各造成一段傷害；未受束縛的普通地面敵人朝中心短移，首領、強敵與受縛敵人僅承受範圍內的傷害。最後收束重擊核心，牆阻隔命中與牽引，鹿丸可自由走位。數量卡每張多一波，最多六波；升階增傷並擴大半徑。角色自 Lv.7 起，每升一級牽引半徑 +4、收束半徑 +2，此成長計至 Lv.27。基礎冷卻18秒。本作改編。'
+    desc:'學會後自動施放，不占主動槽。優先在鹿丸的留影附近開出固定黑洞，亦可向可觸及的敵群佈陣。黑洞基礎維持 9 秒並持續將未受束縛的普通地面敵人牽向中心，期間三次收緊與最後收束各造成較輕的控場傷害，首領、強敵與受縛敵人僅承受範圍內的傷害。牆阻隔命中與牽引，鹿丸可自由走位。數量卡每張多一波並延長維持時間，最多六波；升階增傷並擴大半徑。角色自 Lv.7 起，每升一級牽引半徑 +4、收束半徑 +2，此成長計至 Lv.27。基礎冷卻18秒。本作改編。'
   }]);
   G.Icons.UI['naruto-shikamaru-black-hole']={pal:{k:'#181321',s:'#563268',w:'#bd89d8',r:'#8e57a4'},outline:true,rows:[
     '............','....ssss....','..sswwwws...','.srwwkkwws..','.swwkkkkwwr.','rwkkkkkkwwsr',
