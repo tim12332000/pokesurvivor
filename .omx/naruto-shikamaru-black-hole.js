@@ -5,8 +5,9 @@
 
   const S = G.NarutoShikamaru, C = G.Combat;
   const ID = 'naruto-shikamaru-black-hole', MODE = 'shikamaru-black-hole', DEX = 30017;
-  const FRAME_W = 144, FRAME_H = 86, COLUMNS = 11, FPS = 12, LAST_FRAME = 21;
+  const FRAME_W = 144, FRAME_H = 86, COLUMNS = 11, FPS = 12, LAST_FRAME = 21, SPRITE_RADIUS = 42;
   const FIRST_PULL = .39, PULL_GAP = .36, FIRST_CLOSE = 1.50, CLOSE_TIME = .30;
+  const LEARN_LEVEL = 7, LEVEL_GROWTH_CAP = 20;
   const EPS = 1e-8;
   const states = new Map();
   let sequence = 0;
@@ -30,11 +31,14 @@
   function profile(owner, move) {
     const L = clamp(Math.floor(move?.lvl || 1), 1, 5);
     const Q = Math.max(0, Math.floor(G.Quantity?.bonus(owner) ?? owner?.quantityPicks ?? owner?.quantityBonus ?? 0));
+    const characterLevel = Number.isFinite(owner?.level) ? Math.floor(owner.level) : LEARN_LEVEL;
+    const levelGrowth = clamp(characterLevel - LEARN_LEVEL, 0, LEVEL_GROWTH_CAP);
     const pulses = Math.min(6, 3 + Q);
     const collapseAt = FIRST_CLOSE + (pulses - 3) * PULL_GAP;
     return {
-      kind: 'black-hole', L, Q, pulses, collapseAt, duration: collapseAt + CLOSE_TIME,
-      radius: 180 + 10 * (L - 1), collapseRadius: 80 + 5 * (L - 1), range: move?.range ?? 355,
+      kind: 'black-hole', L, Q, characterLevel, levelGrowth, pulses, collapseAt, duration: collapseAt + CLOSE_TIME,
+      radius: 180 + 10 * (L - 1) + 4 * levelGrowth,
+      collapseRadius: 80 + 5 * (L - 1) + 2 * levelGrowth, range: move?.range ?? 355,
       damage: (move?.dmg ?? 84) * (owner?.atk ?? 1), pulseScale: .18, collapseScale: .65,
       cd: (move?.cd ?? 18) * (owner?.cdMul ?? 1),
     };
@@ -235,7 +239,7 @@
       if (age < FIRST_PULL && !center.decoy) drawRibbon(ctx, current.origin, center, .80 * (1 - age / FIRST_PULL), 7);
       const response = clamp(1 - (age - current.tetherAt) / .20, 0, 1);
       if (response > 0) for (const contact of current.tethers) drawRibbon(ctx, contact, center, .76 * response, 6);
-      const frame = frameFor(current), scale = spec.radius / 62;
+      const frame = frameFor(current), scale = spec.radius / SPRITE_RADIUS;
       ctx.globalAlpha = 1;
       ctx.imageSmoothingEnabled = false;
       if (atlas?.complete && atlas.naturalWidth > 0) {

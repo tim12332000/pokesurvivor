@@ -223,10 +223,11 @@
         const expand=clamp01(b.age/Math.max(.12,b.full)),pr=r*expand;
         ctx.strokeStyle='#181224';ctx.lineWidth=1.4;ctx.globalAlpha=fade*.26;
         for(let i=0;i<16;i++){const a=i*Math.PI/8+b.age*.06;ctx.beginPath();ctx.arc(b.center.x,b.center.y,pr,a,a+.14);ctx.stroke();}
-        if(b.conductAt!==null&&!b.exploded){
-          const pulse=.5+.5*Math.sin(b.age*16);
-          ctx.strokeStyle='#ffd43b';ctx.lineWidth=1.5;ctx.globalAlpha=fade*(.28+.24*pulse);
-          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+1,22+3*pulse,12+2*pulse,0,0,Math.PI*2);ctx.stroke();
+        const conduction=b.conductAt===null?-1:(b.age-b.conductAt)/b.spec.shockGap;
+        if(conduction>=0&&conduction<b.spec.shockPulses&&b.bound.size&&!b.bomb){
+          const pulse=Math.max(0,1-(conduction%1)*1.5);
+          ctx.strokeStyle='#805ba5';ctx.lineWidth=2;ctx.globalAlpha=fade*.52*pulse;
+          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+1,20+6*(1-pulse),10+3*(1-pulse),0,0,Math.PI*2);ctx.stroke();
         }
       }
       // Subtle ground-skimming shadow tracks under active binding spears so rays feel anchored to the earth.
@@ -331,17 +332,18 @@
           }
           ctx.globalAlpha=1;
         }
-        // 2. Jagged golden chakra lightning arcs with branching forks & pixel sparks (replaces uniform sawtooth zigzags).
+        // 2. One gold front and short violet wake per travelling packet.
         if(shocks.length){
           ctx.lineJoin='bevel';ctx.lineCap='round';
-          const mainPaths=[],forkPaths=[],sparkPts=[];
-          const sparkBudget=detail?Math.max(1,Math.min(3,Math.floor(36/shocks.length))):0;
+          const mainPaths=[],heads=[],forkPaths=[],sparkPts=[];
+          const knots=detail&&shocks.length<=28?6:4;
+          const sparkBudget=detail?Math.min(3,Math.floor(36/shocks.length)):0;
           for(const item of shocks){
             const s=item.ray.source,body=item.ray.bodyPoint,bx=body.x-s.x,by=body.y-body.z-s.y,l=Math.hypot(bx,by)||1;
-            const minU=Math.min(.32,20/l),prog=Math.max(minU+.02,item.packet.progress),span=Math.min(.28,42/l),start=Math.max(minU,prog-span);
+            const minU=Math.min(.32,15/l),prog=item.packet.progress,span=Math.min(.25,34/l),start=Math.max(minU,prog-span);
             if(prog<=start+.005)continue;
             const seed=((item.ray.target.id||1)*37+item.packet.pulse*19+Math.floor(b.age*24)*7)&511;
-            const pts=[];const knots=6;
+            const pts=[];
             for(let j=0;j<=knots;j++){
               const t=j/knots,u=start+(prog-start)*t;
               // Radial amplitude scales cleanly with distance u so bolts fan out sharply from Shikamaru instead of tangling at the center.
@@ -350,7 +352,8 @@
               pts.push({x:s.x+bx*u+item.nx*jag,y:s.y+by*u+item.ny*jag});
             }
             mainPaths.push(pts);
-            if(detail&&pts.length>4){
+            heads.push(pts[knots]);
+            if(detail&&forkPaths.length<16){
               const mid=pts[3],fSign=mgrain(seed+31)>.5?1:-1,fLen=7+6*mgrain(seed+43);
               forkPaths.push([mid,{x:mid.x+item.ux*fLen*.6+item.nx*fSign*fLen*.7,y:mid.y+item.uy*fLen*.6+item.ny*fSign*fLen*.7},{x:mid.x+item.ux*fLen*1.1+item.nx*fSign*fLen*1.05,y:mid.y+item.uy*fLen*1.1+item.ny*fSign*fLen*1.05}]);
             }
@@ -359,8 +362,7 @@
               sparkPts.push({x:mpx(sp.x+(mgrain(seed+70+k)*2-1)*5),y:mpx(sp.y+(mgrain(seed+90+k)*2-1)*5),bright:k===0});
             }
           }
-          // Outer warm amber aura
-          ctx.globalAlpha=.55;ctx.strokeStyle='#f59e0b';ctx.lineWidth=5.2;ctx.beginPath();
+          ctx.globalAlpha=.68;ctx.strokeStyle='#69478e';ctx.lineWidth=6.4;ctx.beginPath();
           for(const pts of mainPaths)pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
           ctx.stroke();
           // Mid gold bolt + forks
@@ -372,6 +374,8 @@
           ctx.strokeStyle='#fffbeb';ctx.lineWidth=1.2;ctx.beginPath();
           for(const pts of mainPaths)pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
           ctx.stroke();
+          ctx.fillStyle='#fff8d7';
+          for(const head of heads)ctx.fillRect(mpx(head.x)-2,mpx(head.y)-2,4,4);
           for(const sp of sparkPts){ctx.fillStyle=sp.bright?'#fffbeb':'#ffd43b';ctx.fillRect(sp.x,sp.y,2,2);}
         }
         // 3. Body-wrapping electric crackle arcs on shock arrival.

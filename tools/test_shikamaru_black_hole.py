@@ -30,10 +30,11 @@ SETUP = r'''() => {
     return card;
   };
   const playing=fn=>{A.resume();try{return fn()}finally{A.pause()}};
-  A.holeBuild=(quantity=false,withDecoy=true)=>{
-    A.reset();p.statsTaken={};p.level=7;p.moves=[G.Moves.instance('naruto-shikamaru')];
+  A.holeBuild=(quantity=false,withDecoy=true,level=7,rank=1)=>{
+    A.reset();p.statsTaken={};p.level=level;p.moves=[G.Moves.instance('naruto-shikamaru')];
     apply('new:'+hole);
     if(withDecoy)apply('new:'+lure);
+    for(let i=1;i<rank;i++)apply('up:'+hole);
     if(quantity)apply('stat:quantity');
     p.moves=p.moves.filter(m=>m.id===hole||m.id===lure);
     return p.moves.find(m=>m.id===hole);
@@ -102,6 +103,61 @@ PROGRESSION = r'''() => {
   return runs;
 }'''
 
+LEVEL_GROWTH = r'''() => {
+  const A=Acceptance,p=A.p(),H=G.NarutoShikamaruBlackHole,runs=[];
+  const target=(x,y,boss=false)=>{
+    const e=A.spawn(x,y,boss);
+    if(e.x)e.x+=Math.sign(x)*e.r;
+    if(e.y)e.y+=Math.sign(y)*e.r;
+    return e;
+  };
+  const cases=[
+    {level:7, rank:1, radius:180, collapse:80, pull:[0,0,0], close:[0,0]},
+    {level:8, rank:1, radius:184, collapse:82, pull:[3,0,0], close:[0,0]},
+    {level:17,rank:1, radius:220, collapse:100,pull:[3,0,0], close:[1,0]},
+    {level:27,rank:1, radius:260, collapse:120,pull:[3,3,0], close:[1,0]},
+    {level:47,rank:1, radius:260, collapse:120,pull:[3,3,0], close:[1,0]},
+    {level:27,rank:5, radius:300, collapse:140,pull:[3,3,0], close:[1,1]},
+  ];
+  for(const {level,rank,radius,collapse,pull,close} of cases){
+    const move=A.holeBuild(false,true,level,rank),profile=H.profile(p,move);
+    A.assert(move.lvl===rank&&p.level===level,'fixture did not set requested character level and learn actual rank cards');
+    A.assert(profile.radius===radius&&profile.collapseRadius===collapse,'wrong pull or closing radius at Lv.'+level+' R'+rank);
+    A.spawn(35,0);
+    const targets=[target(182,0),target(-230,0),target(305,0),target(0,90,true),target(0,-130,true)];
+    const hits=targets.map(e=>A.holeWatch(e));
+    G.EnemyMgr.rebuildGrid();
+    const decoy=A.holeDecoy(),cast=A.holeCast(),before=targets.map(e=>A.holeAt(e,decoy));
+    A.assert(cast.center.decoy===decoy&&cast.spec.radius===radius,'actual cast used a different radius or center');
+    A.holeWait(()=>cast.age>=.85,'black hole did not reach the representative visual frame');
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),widths=[];
+    const drawImage=ctx.drawImage.bind(ctx);
+    ctx.drawImage=(image,...rect)=>{
+      if(typeof image.src==='string'&&image.src.includes('/shikamaru-black-hole.png'))widths.push(rect[6]);
+      return drawImage(image,...rect);
+    };
+    G.Combat.drawGroundFields(ctx);
+    A.assert(widths.length===1&&widths[0]>0,'actual atlas was not drawn after leveling');
+    A.holeWait(()=>cast.pulsesDone===profile.pulses,'level growth fixture missed a pull beat');
+    const pulled=hits.map(h=>h.length);
+    A.holeWait(()=>cast.collapsed,'level growth fixture did not resolve closing hit');
+    const after=targets.map(e=>A.holeAt(e,decoy));
+    const closed=hits.map((h,i)=>h.length-pulled[i]);
+    const draws=pulled.slice(0,3),bossCloses=closed.slice(3);
+    A.assert(draws.every((n,i)=>n===pull[i]),'pull range boundary changed: '+level+' R'+rank+' '+JSON.stringify(draws));
+    A.assert(bossCloses.every((n,i)=>n===close[i]),'closing range boundary changed: '+level+' R'+rank+' '+JSON.stringify(bossCloses));
+    A.assert(pull.every((n,i)=>n>0?after[i]<before[i]:after[i]===before[i]),'boundary enemy did not obey pull radius');
+    A.assert(after.slice(2).every((n,i)=>n===before[i+2]),'out-of-range enemy or stationary boss was drawn toward center');
+    const baseline=runs[0];
+    if(baseline){
+      const actualScale=widths[0]/baseline.visualWidth;
+      A.assert(Math.abs(actualScale-radius/baseline.radius)<.02,'drawn field did not grow with gameplay range');
+    }
+    runs.push({level,rank,radius,collapse,pulled,closed,before,after,visualWidth:widths[0]});
+  }
+  return runs;
+}'''
+
 GEOMETRY = r'''() => {
   const A=Acceptance,p=A.p(),H=G.NarutoShikamaruBlackHole,S=G.NarutoShikamaru;
   A.holeBuild();
@@ -166,12 +222,12 @@ LIFECYCLE = r'''() => {
   return {reasons:out,callbackHits:hits.map(h=>h.length)};
 }'''
 
-NATIVE = r'''() => {
-  const A=Acceptance,p=A.p();A.holeBuild();
+NATIVE = r'''(level) => {
+  const A=Acceptance,p=A.p();A.holeBuild(false,true,level);
   const enemies=[A.spawn(35,5),A.spawn(-106,-35),A.spawn(110,30)];
   A.holeDecoy();p.x=-60;p.y=30;
   const ctx=document.getElementById('game').getContext('2d'),drawImage=ctx.drawImage.bind(ctx);
-  const evidence=window.BlackHoleEvidence={startX:p.x,atlasDraws:0,rects:[],hits:enemies.map(e=>A.holeWatch(e))};
+  const evidence=window.BlackHoleEvidence={level,startX:p.x,atlasDraws:0,rects:[],hits:enemies.map(e=>A.holeWatch(e))};
   ctx.drawImage=function(image,...rect){
     if(typeof image.src==='string'&&image.src.includes('/shikamaru-black-hole.png')){
       evidence.atlasDraws++;
@@ -237,6 +293,13 @@ def boot(page, url, screenshot):
     game.evaluate(base.SETUP)
     game.evaluate('window.BlackHoleWarmEnemy=Acceptance.spawn(1000,1000)')
     game.wait_for_function('!!G.ShikamaruReferenceGeometry.bodyFor(BlackHoleWarmEnemy)')
+    game.evaluate('''async () => {
+      const script = document.querySelector('script[src*="naruto-shikamaru-black-hole.js"]');
+      const version = new URL(script.src).searchParams.get('data');
+      const url = new URL('assets/naruto/shikamaru-black-hole.png', document.baseURI);
+      if(version)url.searchParams.set('v',version);
+      const atlas=new Image();atlas.src=url.href;await atlas.decode();
+    }''')
     game.evaluate(SETUP)
     return game
 
@@ -262,12 +325,13 @@ def main():
                         if msg.type == 'error' and '[Game]' in msg.text else None)
                 game = boot(page, url, args.out/f'{label}-skill.png')
                 if label == 'desktop':
-                    for name, check in [('progression', PROGRESSION), ('geometry', GEOMETRY),
+                    for name, check in [('progression', PROGRESSION), ('levelGrowth', LEVEL_GROWTH), ('geometry', GEOMETRY),
                                         ('lifecycle', LIFECYCLE)]:
                         report['checks'][name] = game.evaluate(check)
                         print(f'{name} PASS', flush=True)
 
-                game.evaluate(NATIVE)
+                level=7 if label == 'desktop' else 27
+                game.evaluate(NATIVE, level)
                 if label == 'desktop':
                     game.evaluate('window.focus()')
                     page.keyboard.down('KeyA')
