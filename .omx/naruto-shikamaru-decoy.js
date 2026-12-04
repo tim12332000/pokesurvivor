@@ -48,13 +48,13 @@
     if(!G.ShikamaruArt?.draw(mctx,{}, {x,y,height,state:'idle',time:0,dir,pose:false}))return null;
     const rim=document.createElement('canvas');rim.width=w;rim.height=h;
     const rctx=rim.getContext('2d');rctx.drawImage(mask,0,0);
-    rctx.globalCompositeOperation='source-in';rctx.fillStyle='#76529a';rctx.fillRect(0,0,w,h);
+    rctx.globalCompositeOperation='source-in';rctx.fillStyle='#b878f5';rctx.fillRect(0,0,w,h);
     mctx.globalCompositeOperation='source-in';mctx.fillStyle='#06050a';mctx.fillRect(0,0,w,h);
-    // Bake subtle 1px dark-violet chakra rim + deep ink core once per cached direction.
+    // Bake vivid 1px violet chakra rim + deep ink core once per cached direction.
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-    ctx.globalAlpha=.56;
-    for(const [ox,oy]of [[-1,0],[1,0],[0,-1]])ctx.drawImage(rim,ox,oy);
+    ctx.globalAlpha=.92;
+    for(const [ox,oy]of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1]])ctx.drawImage(rim,ox,oy);
     ctx.globalAlpha=1;ctx.drawImage(mask,0,0);
     const entry={canvas,x,y,height};
     silhouetteCache.set(key,entry);if(silhouetteCache.size>24)silhouetteCache.delete(silhouetteCache.keys().next().value);
@@ -119,39 +119,47 @@
     for(const d of decoys()){
       const v=visualFor(d),r=(d.r+6)*v.spread,phase=d.age*2.6+d.seed;
       ctx.save();
-      // A violet meniscus marks the edge of the black ink pool.
-      ctx.globalAlpha=(.33+.12*(1-v.height))*v.opacity;ctx.fillStyle='#38234d';ctx.beginPath();
+      // Vivid violet chakra meniscus matching the black-hole vortex palette.
+      ctx.globalAlpha=(.68+.16*(1-v.height))*v.opacity;ctx.fillStyle='#6c36a3';ctx.beginPath();
       for(let i=0;i<=14;i++){
-        const a=i*Math.PI/7,lobe=1.16+.1*Math.sin(i*2.3+d.seed)+.05*Math.sin(phase+i*1.5);
-        const x=d.x+Math.cos(a)*r*lobe,y=d.y+1.5+Math.sin(a)*6.8*lobe;
+        const a=i*Math.PI/7,lobe=1.22+.1*Math.sin(i*2.3+d.seed)+.05*Math.sin(phase+i*1.5);
+        const x=d.x+Math.cos(a)*r*lobe,y=d.y+1.5+Math.sin(a)*7.6*lobe;
         i?ctx.lineTo(x,y):ctx.moveTo(x,y);
       }ctx.closePath();ctx.fill();
       if(v.phase!=='hold'){
-        const forming=v.phase==='form',travel=settle(v.progress),count=detail?5:3;
-        ctx.globalAlpha=.72*Math.sin(Math.PI*v.progress)*v.opacity;ctx.fillStyle='#725092';ctx.beginPath();
+        const forming=v.phase==='form',travel=settle(v.progress),count=detail?6:3;
+        ctx.globalAlpha=.88*Math.sin(Math.PI*v.progress)*v.opacity;ctx.fillStyle='#b878f5';ctx.beginPath();
         for(let i=0;i<count;i++){
-          const a=i*2.39996+d.seed*.39,ca=Math.cos(a),sa=Math.sin(a),distance=r*(forming?1.05+.72*(1-travel):.92+.68*travel);
-          const x=d.x+ca*distance,y=d.y+1+sa*distance*.36,nx=-sa,ny=ca*.36;
-          const ix=d.x+ca*r*.64,iy=d.y+1+sa*r*.23,mx=(x+ix)*.5,my=(y+iy)*.5;
-          ctx.moveTo(x,y);ctx.quadraticCurveTo(mx+nx*7,my+ny*7,ix,iy);
+          const a=i*2.39996+d.seed*.39,ca=Math.cos(a),sa=Math.sin(a),distance=r*(forming?1.1+.78*(1-travel):.95+.72*travel);
+          const x=d.x+ca*distance,y=d.y+1+sa*distance*.38,nx=-sa,ny=ca*.38;
+          const ix=d.x+ca*r*.62,iy=d.y+1+sa*r*.24,mx=(x+ix)*.5,my=(y+iy)*.5;
+          ctx.moveTo(x,y);ctx.quadraticCurveTo(mx+nx*7.5,my+ny*7.5,ix,iy);
           ctx.quadraticCurveTo(mx+nx*2,my+ny*2,x,y);ctx.closePath();
         }
         ctx.fill();
       }
-      if(d.enemies.size&&v.phase==='hold'){
-        const pulse=(d.age*1.4)%1;
-        ctx.globalAlpha=(1-pulse)*.38*v.opacity;ctx.strokeStyle='#694883';ctx.lineWidth=1.5;
-        for(const a of [0.35,Math.PI+.35]){
-          ctx.beginPath();ctx.ellipse(d.x,d.y+1,r*(1+.52*pulse),6*(1+.44*pulse),0,a,a+1.15);ctx.stroke();
+      if(v.phase==='hold'){
+        const spin=d.age*2.2+d.seed;
+        ctx.globalAlpha=.66*v.opacity;ctx.strokeStyle='#cfa0ff';ctx.lineWidth=2;
+        for(const a of [spin,spin+Math.PI]){
+          ctx.beginPath();ctx.ellipse(d.x,d.y+1.2,r*1.12,6.8,0,a,a+1.25);ctx.stroke();
+        }
+        if(d.enemies.size){
+          const pulse=(d.age*1.5)%1;
+          ctx.globalAlpha=(1-pulse)*.72*v.opacity;ctx.strokeStyle='#b878f5';ctx.lineWidth=2.2;
+          for(const a of [0.35,Math.PI+.35]){
+            ctx.beginPath();ctx.ellipse(d.x,d.y+1,r*(1+.62*pulse),6.6*(1+.5*pulse),0,a,a+1.25);ctx.stroke();
+          }
         }
       }
       // Solid deep-black living shadow pool anchored under the bait's feet
-      ctx.globalAlpha=(.82+.12*v.height)*v.opacity;ctx.fillStyle='#050408';ctx.beginPath();
+      ctx.globalAlpha=(.88+.1*v.height)*v.opacity;ctx.fillStyle='#050408';ctx.beginPath();
       for(let i=0;i<=14;i++){
         const a=i*Math.PI/7,lobe=1+.11*Math.sin(i*2.1+d.seed)+.05*Math.sin(phase+i*1.7);
         const x=d.x+Math.cos(a)*r*lobe,y=d.y+1+Math.sin(a)*5.8*lobe;
         i?ctx.lineTo(x,y):ctx.moveTo(x,y);
       }ctx.closePath();ctx.fill();
+      ctx.globalAlpha=.55*v.opacity;ctx.strokeStyle='#c792f0';ctx.lineWidth=1.3;ctx.stroke();
       ctx.restore();
     }
   }
@@ -183,16 +191,16 @@
         const h=d.bodyH*v.height;ctx.translate(d.x,d.y);ctx.scale(v.spread,1);ctx.fillStyle='#06050a';ctx.beginPath();ctx.moveTo(-7,-h*.84);ctx.lineTo(-9,-h);ctx.lineTo(2,-h*.94);ctx.lineTo(8,-h*.81);ctx.lineTo(7,-h*.65);ctx.lineTo(14,-h*.5);ctx.lineTo(10,-h*.32);ctx.lineTo(7,-h*.3);ctx.lineTo(10,0);ctx.lineTo(2,0);ctx.lineTo(0,-h*.26);ctx.lineTo(-3,0);ctx.lineTo(-11,0);ctx.lineTo(-8,-h*.34);ctx.lineTo(-14,-h*.48);ctx.lineTo(-8,-h*.65);ctx.closePath();ctx.fill();
         ctx.restore();
       }
-      // Rising pixelated ink wisps around the standing shadow decoy
+      // Rising pixelated violet chakra wisps around the standing shadow decoy
       if(detail&&v.height>.25){
         const h=d.bodyH*v.height;
-        for(let i=0;i<4;i++){
-          const cycle=(d.age*.9+i*.25+d.seed*.17)%1;
-          const side=Math.sin(i*2.3+d.seed+cycle*3)*(10+4*(i%2));
+        for(let i=0;i<6;i++){
+          const cycle=(d.age*.95+i/6+d.seed*.17)%1;
+          const side=Math.sin(i*2.3+d.seed+cycle*3)*(10+5*(i%2));
           const lift=v.phase==='collapse'?1-cycle:cycle;
-          const wx=dpx(d.x+side),wy=dpx(d.y-4-lift*h*.82);
-          ctx.globalAlpha=(1-cycle)*.58*v.opacity;
-          ctx.fillStyle=i%2?'#76529a':'#191126';
+          const wx=dpx(d.x+side),wy=dpx(d.y-4-lift*h*.86);
+          ctx.globalAlpha=(1-cycle)*.88*v.opacity;
+          ctx.fillStyle=i%3===0?'#e6c8ff':i%2?'#b574f2':'#743bb0';
           ctx.fillRect(wx,wy,2,cycle<.5?4:2);
         }
       }
