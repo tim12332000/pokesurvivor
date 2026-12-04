@@ -44,7 +44,7 @@ for hero in ('naruto', 'sasuke', 'rock-lee', 'gaara', 'tenten'):
     review_runtime.append(source)
 review_runtime.append('.omx/naruto-rasenshuriken-vfx.js')
 review_runtime.extend(['.omx/naruto-shikamaru.js', '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js',
-                       '.omx/naruto-shikamaru-black-hole.js', 'art-review/shikamaru-art.js',
+                       '.omx/naruto-shikamaru-black-hole.js', '.omx/naruto-shikamaru-orbs.js', 'art-review/shikamaru-art.js',
                        'art-review/shikamaru-frames.json', 'art-review/shikamaru/atlas-v1.png',
                        'art-review/shikamaru/reference-shadow-geometry.js'])
 review_runtime.extend(['.omx/naruto-summoning.js', 'art-review/redrawn/gamabunta-summon-v2.png', 'art-review/redrawn/gamabunta-water-v1.png'])
@@ -167,7 +167,7 @@ html = html_path.read_text(encoding='utf-8')
 scripts = [source.split('?', 1)[0] for source in re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', html)]
 shadow_runtime = ['art-review/shikamaru/reference-shadow-geometry.js', '.omx/naruto-shikamaru.js',
                   '.omx/naruto-shikamaru-mass.js', '.omx/naruto-shikamaru-decoy.js',
-                  '.omx/naruto-shikamaru-black-hole.js', 'js/main.js']
+                  '.omx/naruto-shikamaru-black-hole.js', '.omx/naruto-shikamaru-orbs.js', 'js/main.js']
 assert all(scripts.count(source) == 1 for source in shadow_runtime), 'Missing or duplicate Shikamaru runtime script'
 assert [scripts.index(source) for source in shadow_runtime] == sorted(scripts.index(source) for source in shadow_runtime), 'Incorrect Shikamaru runtime load order'
 shadow_hole_atlas = (OUT / 'assets/naruto/shikamaru-black-hole.png').read_bytes()

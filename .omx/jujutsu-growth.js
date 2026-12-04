@@ -20,6 +20,10 @@
       const profile=G.NarutoShikamaruBlackHole?.profile(p,m);
       return profile?{[G.I18n.t('黑洞牽引波次')]:profile.pulses}:null;
     }
+    if(mode==='shikamaru-orbs'){
+      const profile=G.NarutoShikamaruOrbs?.profile(p,m);
+      return profile?{[G.I18n.t('影子黑球數')]:profile.count}:null;
+    }
     if(mode.startsWith('shikamaru-')&&G.NarutoShikamaru){
       if(mode==='shikamaru-tactics')return null;
       const pfile=G.NarutoShikamaru.profile(p,m);
@@ -149,6 +153,13 @@
               [G.I18n.t('黑洞收束傷害')]:profile.damage*profile.collapseScale,
               [G.I18n.t('黑洞牽引半徑')]:profile.radius,
               [G.I18n.t('黑洞收束半徑')]:profile.collapseRadius
+            }:{};
+          }
+          if(move.digiMode==='shikamaru-orbs'){
+            const profile=G.NarutoShikamaruOrbs?.profile(owner,move);
+            return profile?{
+              [G.I18n.t('影子黑球數')]:profile.count,
+              [G.I18n.t('黑球傷害')]:profile.damage
             }:{};
           }
           if(move.digiMode==='shikamaru-tactics'){
