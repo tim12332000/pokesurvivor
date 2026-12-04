@@ -228,7 +228,10 @@
     ctx.imageSmoothingEnabled=false;ctx.save();
     if(clip){ctx.beginPath();clip.forEach((p,i)=>i?ctx.lineTo(p.x-left,p.y-top):ctx.moveTo(p.x-left,p.y-top));ctx.closePath();ctx.clip();}
     if(outline){
-      ctx.fillStyle='#040307';ctx.beginPath();outline.forEach((p,i)=>i?ctx.lineTo(p.x-left,p.y-top):ctx.moveTo(p.x-left,p.y-top));ctx.closePath();ctx.fill();
+      ctx.beginPath();outline.forEach((p,i)=>i?ctx.lineTo(p.x-left,p.y-top):ctx.moveTo(p.x-left,p.y-top));ctx.closePath();
+      if(ctx.stroke){ctx.save();ctx.strokeStyle='#8e52cc';ctx.lineWidth=3.6;ctx.globalAlpha=.74;ctx.stroke();ctx.restore();}
+      ctx.fillStyle='#040307';ctx.fill();
+      if(ctx.stroke){ctx.save();ctx.strokeStyle='#cfa2ff';ctx.lineWidth=1.4;ctx.globalAlpha=.48;ctx.stroke();ctx.restore();}
     }else if(material){
       ctx.setTransform(matrix.a,matrix.b,matrix.c,matrix.d,actor.x-left,actor.y-top);
       const source=opaqueShadow(body);
@@ -304,11 +307,11 @@
       return arc.width*bodyProfile*tipTaper;
     };
     ctx.save();
-    // Soft dark-ink fringe blends the needle silhouette into the pixel ground/air.
-    ctx.globalAlpha=alpha*.34;ctx.fillStyle=ultimate?'#1f1024':'#151022';ctx.beginPath();
+    // Luminous violet shadow aura frames the needle silhouette over terrain and crowds.
+    ctx.globalAlpha=alpha*(ultimate?.82:.72);ctx.fillStyle=ultimate?'#a855f0':'#8244c2';ctx.beginPath();
     for(let side=0;side<2;side++)for(let j=0;j<points.length;j++){
       const i=side?points.length-1-j:j,p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
-      const u=start+(end-start)*i/(points.length-1),w=(widthAt(u)+(u<progress-.03?1.4:0))*(side?-1:1);
+      const u=start+(end-start)*i/(points.length-1),w=(widthAt(u)+(u<progress-.02?2.4:0))*(side?-1:1);
       if(!side&&!j)ctx.moveTo(p.x-dy/d*w,p.y+dx/d*w);else ctx.lineTo(p.x-dy/d*w,p.y+dx/d*w);
     }
     ctx.closePath();ctx.fill();
@@ -320,28 +323,29 @@
       if(!side&&!j)ctx.moveTo(p.x-dy/d*w,p.y+dx/d*w);else ctx.lineTo(p.x-dy/d*w,p.y+dx/d*w);
     }
     ctx.closePath();ctx.fill();
-    // Faceted blade ridge along the upper edge gives crisp 3D needle sharpness.
+    // Bright violet blade ridge along the upper edge gives crisp needle sharpness.
     if(points.length>=3){
-      ctx.globalAlpha=alpha*(ultimate?.78:.62);ctx.strokeStyle=ultimate?'#5c283c':'#312645';ctx.lineWidth=ultimate?1.8:1.3;ctx.lineCap='butt';ctx.beginPath();
+      ctx.globalAlpha=alpha*(ultimate?.95:.88);ctx.strokeStyle=ultimate?'#f2ccff':'#d4a6ff';ctx.lineWidth=ultimate?2.3:1.8;ctx.lineCap='butt';ctx.beginPath();
       let started=false;
       for(let i=1;i<points.length-1;i++){
         const u=start+(end-start)*i/(points.length-1);if(u>progress-.04)break;
-        const p=points[i],a=points[i-1],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,off=widthAt(u)*.36;
+        const p=points[i],a=points[i-1],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,off=widthAt(u)*.38;
         const rx=p.x-dy/d*off,ry=p.y+dx/d*off;
         if(!started){ctx.moveTo(rx,ry);started=true;}else ctx.lineTo(rx,ry);
       }
       if(started)ctx.stroke();
     }
-    // Pixelated ink motes trailing off the rising shadow needle.
+    // Pixelated violet ink motes trailing off the rising shadow needle.
     if((G.Settings?.fx??1)>0&&end-start>.18){
       const seedBase=((Math.abs(Math.round(arc.source.x*7+arc.source.y*13+(arc.pulseIndex||1)*31)))&255);
-      ctx.fillStyle=ultimate?'#2a1326':'#14101e';ctx.globalAlpha=alpha*.68*clamp(remaining);
-      for(let m=0;m<(ultimate?6:4);m++){
+      ctx.globalAlpha=alpha*.86*clamp(remaining);
+      for(let m=0;m<(ultimate?7:5);m++){
         const g1=archGrain[(seedBase+m*19)&511],g2=archGrain[(seedBase+m*37+11)&511];
         const u=start+(end-start)*(.12+.72*g1);if(u>=progress-.05)continue;
         const idx=Math.min(points.length-1,Math.max(0,Math.round((u-start)/Math.max(1e-4,end-start)*(points.length-1))));
         const p=points[idx],a=points[Math.max(0,idx-1)],b=points[Math.min(points.length-1,idx+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
-        const spread=(widthAt(u)+2+3*g2)*(m%2?1:-1);
+        const spread=(widthAt(u)+2.5+3.5*g2)*(m%2?1:-1);
+        ctx.fillStyle=m%2?(ultimate?'#f0c4ff':'#c994ff'):'#7c42bd';
         ctx.fillRect(px2(p.x-dy/d*spread),px2(p.y+dx/d*spread),2,2);
       }
     }
