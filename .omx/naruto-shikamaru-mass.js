@@ -189,10 +189,11 @@
       }
     }
     if(v.heat>0){
-      const palette=['#661b16','#c9381c','#f58020','#ffd861'];
+      // Nara shadow-violet blast plumes matching Trap/Possession palette instead of orange fireballs.
+      const palette=['#180d29','#5d2a96','#a664eb','#e5c4ff'];
       const baseCount=detail?16:9;
       for(let layer=0;layer<4;layer++){
-        const ratio=1-layer*.2;ctx.globalAlpha=v.heat*(layer>=2?.92:.84);
+        const ratio=1-layer*.2;ctx.globalAlpha=v.heat*(layer>=2?.92:.86);
         const n=Math.max(4,Math.round(baseCount*(1-layer*.16)));
         for(let i=0;i<n;i++){
           const g1=mgrain(seed+layer*29+i*11),g2=mgrain(seed+layer*19+i*17),a=i*2.39996+layer*.34;
@@ -201,12 +202,12 @@
           mPixelCloud(ctx,x+Math.cos(a)*d,y+Math.sin(a)*d*.55-lift,w,w*.84,palette[layer]);
         }
       }
-      // Rising central pixel-art flame column
+      // Rising central shadow-violet pillar with crisp gold paper-tag core spark.
       const colH=r*(.44+.22*v.heat)*growth,steps=7;
       for(let s=0;s<steps;s++){
         const t=s/(steps-1),cw=r*.16*growth*(1-t*.68)*(.6+.4*v.heat);
         ctx.globalAlpha=v.heat*(.9-.1*t);
-        mPixelCloud(ctx,x+Math.sin(t*4+v.u*9)*4,y-colH*t,cw,cw*1.05,s<2?'#fff0a6':s<4?'#ffd861':s<6?'#f58020':'#c9381c');
+        mPixelCloud(ctx,x+Math.sin(t*4+v.u*9)*4,y-colH*t,cw,cw*1.05,s<2?'#fff0a6':s<4?'#d6a3ff':s<6?'#9652df':'#3c1c61');
       }
     }
     ctx.restore();
@@ -230,17 +231,18 @@
           ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+1,22+8*(1-pulse),11+4*(1-pulse),0,0,Math.PI*2);ctx.stroke();
         }
       }
-      // Subtle ground-skimming shadow tracks under active binding spears so rays feel anchored to the earth.
+      // Ground-skimming shadow tracks in the same pure-black + violet aura palette as Shadow Possession.
       if(b.age<b.releaseAt&&b.rays.size){
-        ctx.fillStyle='#5c2d91';ctx.globalAlpha=fade*.46;ctx.beginPath();
+        ctx.beginPath();
         for(const ray of b.rays.values()){
           if(!alive(ray.target)||!ray.linked||ray.travelled<=8)continue;
           const s=ray.source,gx=ray.hit?ray.target.x:ray.current.x,gy=ray.hit?ray.target.y:ray.current.y;
           const dx=gx-s.x,dy=gy-s.y,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,startOff=Math.min(14,d*.22);
           const ax=s.x+dx/d*startOff,ay=s.y+dy/d*startOff;
-          ctx.moveTo(ax+nx*3.8,ay+ny*3.8);ctx.lineTo(gx+nx*1.5,gy+ny*1.5);ctx.lineTo(gx-nx*1.5,gy-ny*1.5);ctx.lineTo(ax-nx*3.8,ay-ny*3.8);ctx.closePath();
+          ctx.moveTo(ax+nx*4.2,ay+ny*4.2);ctx.lineTo(gx+nx*1.8,gy+ny*1.8);ctx.lineTo(gx-nx*1.8,gy-ny*1.8);ctx.lineTo(ax-nx*4.2,ay-ny*4.2);ctx.closePath();
         }
-        ctx.fill();
+        ctx.strokeStyle='#8e52cc';ctx.lineWidth=4.6;ctx.globalAlpha=fade*.34;ctx.stroke();
+        ctx.fillStyle='#040307';ctx.globalAlpha=fade*.72;ctx.fill();
       }
       // Jagged shadow talons locking each bound enemy's feet with violet chakra rings.
       if(b.bound.size){
@@ -432,17 +434,18 @@
       if(b.exploded&&b.age<b.blastAt+b.spec.aftermath){
         const v=blastVisual(b),r=b.radius,x=b.center.x,y=b.center.y,seed=Math.abs(Math.round(x*17+y*31))&511;
         ctx.save();
-        // Thin razor shockwave arcs marking the real explosion perimeter (replaces the huge 16px opaque yellow hoop!).
-        ctx.globalAlpha=(1-v.u)*.68;ctx.strokeStyle='#ffe28a';ctx.lineWidth=2.4*(1-.5*v.u)+.8;
+        // Thin razor shockwave arcs marking the real explosion perimeter in Nara violet + gold highlight.
+        ctx.globalAlpha=(1-v.u)*.76;ctx.lineWidth=2.6*(1-.5*v.u)+.8;
         for(let i=0;i<8;i++){
           const a=i*Math.PI/4+v.u*.22+mgrain(seed+i)*.18,span=.3+.12*(1-v.u);
+          ctx.strokeStyle=i%3===0?'#ffd866':'#c084ff';
           ctx.beginPath();ctx.arc(x,y,r*v.front,a,a+span);ctx.stroke();
         }
         if(v.age>.07&&v.age<.65){
-          const u2=clamp01((v.age-.07)/.58);ctx.globalAlpha=(1-u2)*.42;ctx.strokeStyle='#fff6cc';ctx.lineWidth=1.4;
+          const u2=clamp01((v.age-.07)/.58);ctx.globalAlpha=(1-u2)*.48;ctx.strokeStyle='#ead0ff';ctx.lineWidth=1.5;
           for(let i=0;i<6;i++){const a=i*Math.PI/3-.2;ctx.beginPath();ctx.arc(x,y,r*(.45+.52*u2),a,a+.25);ctx.stroke();}
         }
-        // Flying pixel embers, scorched debris, and burning paper-tag fragments
+        // Flying pixel violet shadow motes & burning paper-tag fragments
         const count=v.detail?26:12;
         for(let i=0;i<count;i++){
           const g1=mgrain(seed+i*11+80),g2=mgrain(seed+i*19+150),a=i*2.39996+(g1-.5)*.35;
@@ -450,17 +453,18 @@
           const px=mpx(x+Math.cos(a)*d),py=mpx(y+Math.sin(a)*d*.68-pyLift);
           ctx.globalAlpha=(1-v.u)*.92;
           if(i%5===0){
-            ctx.fillStyle='#4a251d';ctx.fillRect(px-2,py-2,4,6);
-            ctx.fillStyle='#ff8c29';ctx.fillRect(px-2,py-2,4,2);
+            ctx.fillStyle='#1f162b';ctx.fillRect(px-2,py-2,4,6);
+            ctx.fillStyle='#ffd866';ctx.fillRect(px-2,py-2,4,2);
           }else{
-            const sz=i%3===0?4:2;ctx.fillStyle=i%2?'#fff2ad':'#ff8824';ctx.fillRect(px-sz/2,py-sz/2,sz,sz);
+            const sz=i%3===0?4:2;ctx.fillStyle=i%3===0?'#ffd866':i%2?'#ead0ff':'#b474f5';ctx.fillRect(px-sz/2,py-sz/2,sz,sz);
           }
         }
         if(v.age<.16){
           const flash=1-v.age/.16,fr=r*(.13+.1*(1-flash));
           ctx.globalAlpha=flash*.94;
-          mPixelCloud(ctx,x,y-4,fr*1.25,fr*.95,'#ffbf47');
-          mPixelCloud(ctx,x,y-4,fr*.68,fr*.55,'#fffdf0');
+          mPixelCloud(ctx,x,y-4,fr*1.32,fr*1.02,'#c084ff');
+          mPixelCloud(ctx,x,y-4,fr*.86,fr*.68,'#ffd866');
+          mPixelCloud(ctx,x,y-4,fr*.48,fr*.4,'#fffdf0');
         }
         ctx.restore();
       }

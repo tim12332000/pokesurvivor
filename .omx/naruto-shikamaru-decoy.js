@@ -117,49 +117,38 @@
   function ground(ctx){
     const detail=(G.Settings?.fx??1)>0;
     for(const d of decoys()){
-      const v=visualFor(d),r=(d.r+6)*v.spread,phase=d.age*2.6+d.seed;
+      const v=visualFor(d),r=(d.r+9)*v.spread,phase=d.age*2.6+d.seed;
       ctx.save();
-      // Vivid violet chakra meniscus matching the black-hole vortex palette.
-      ctx.globalAlpha=(.68+.16*(1-v.height))*v.opacity;ctx.fillStyle='#6c36a3';ctx.beginPath();
-      for(let i=0;i<=14;i++){
-        const a=i*Math.PI/7,lobe=1.22+.1*Math.sin(i*2.3+d.seed)+.05*Math.sin(phase+i*1.5);
-        const x=d.x+Math.cos(a)*r*lobe,y=d.y+1.5+Math.sin(a)*7.6*lobe;
-        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-      }ctx.closePath();ctx.fill();
       if(v.phase!=='hold'){
         const forming=v.phase==='form',travel=settle(v.progress),count=detail?6:3;
-        ctx.globalAlpha=.88*Math.sin(Math.PI*v.progress)*v.opacity;ctx.fillStyle='#b878f5';ctx.beginPath();
+        ctx.globalAlpha=.84*Math.sin(Math.PI*v.progress)*v.opacity;ctx.fillStyle='#c084ff';ctx.beginPath();
         for(let i=0;i<count;i++){
           const a=i*2.39996+d.seed*.39,ca=Math.cos(a),sa=Math.sin(a),distance=r*(forming?1.1+.78*(1-travel):.95+.72*travel);
-          const x=d.x+ca*distance,y=d.y+1+sa*distance*.38,nx=-sa,ny=ca*.38;
-          const ix=d.x+ca*r*.62,iy=d.y+1+sa*r*.24,mx=(x+ix)*.5,my=(y+iy)*.5;
-          ctx.moveTo(x,y);ctx.quadraticCurveTo(mx+nx*7.5,my+ny*7.5,ix,iy);
+          const x=d.x+ca*distance,y=d.y+1+sa*distance*.4,nx=-sa,ny=ca*.4;
+          const ix=d.x+ca*r*.62,iy=d.y+1+sa*r*.26,mx=(x+ix)*.5,my=(y+iy)*.5;
+          ctx.moveTo(x,y);ctx.quadraticCurveTo(mx+nx*7,my+ny*7,ix,iy);
           ctx.quadraticCurveTo(mx+nx*2,my+ny*2,x,y);ctx.closePath();
         }
         ctx.fill();
       }
-      if(v.phase==='hold'){
-        const spin=d.age*2.2+d.seed;
-        ctx.globalAlpha=.66*v.opacity;ctx.strokeStyle='#cfa0ff';ctx.lineWidth=2;
-        for(const a of [spin,spin+Math.PI]){
-          ctx.beginPath();ctx.ellipse(d.x,d.y+1.2,r*1.12,6.8,0,a,a+1.25);ctx.stroke();
-        }
-        if(d.enemies.size){
-          const pulse=(d.age*1.5)%1;
-          ctx.globalAlpha=(1-pulse)*.72*v.opacity;ctx.strokeStyle='#b878f5';ctx.lineWidth=2.2;
-          for(const a of [0.35,Math.PI+.35]){
-            ctx.beginPath();ctx.ellipse(d.x,d.y+1,r*(1+.62*pulse),6.6*(1+.5*pulse),0,a,a+1.25);ctx.stroke();
-          }
+      // Unified Nara shadow pool: pure black liquid core framed by the same dual-layer violet aura as Shikamaru's foot pool.
+      ctx.beginPath();
+      for(let i=0;i<=24;i++){
+        const a=i*Math.PI/12,lobe=1+.13*Math.sin(a*2-phase+d.seed)+.08*Math.cos(a*3+phase*1.2+d.seed);
+        const x=d.x+Math.cos(a)*r*lobe,y=d.y+1+Math.sin(a)*r*.52*lobe;
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }ctx.closePath();
+      ctx.lineJoin='round';
+      ctx.globalAlpha=.38*v.opacity;ctx.strokeStyle='#8e52cc';ctx.lineWidth=7.5;ctx.stroke();
+      ctx.globalAlpha=.68*v.opacity;ctx.strokeStyle='#c084ff';ctx.lineWidth=3.2;ctx.stroke();
+      ctx.globalAlpha=(.92+.08*v.height)*v.opacity;ctx.fillStyle='#040307';ctx.fill();
+      if(v.phase==='hold'&&d.enemies.size){
+        const pulse=(d.age*1.5)%1;
+        ctx.globalAlpha=(1-pulse)*.72*v.opacity;ctx.strokeStyle='#c084ff';ctx.lineWidth=2.2;
+        for(const a of [0.35,Math.PI+.35]){
+          ctx.beginPath();ctx.ellipse(d.x,d.y+1,r*(1+.65*pulse),r*.52*(1+.55*pulse),0,a,a+1.25);ctx.stroke();
         }
       }
-      // Solid deep-black living shadow pool anchored under the bait's feet
-      ctx.globalAlpha=(.88+.1*v.height)*v.opacity;ctx.fillStyle='#050408';ctx.beginPath();
-      for(let i=0;i<=14;i++){
-        const a=i*Math.PI/7,lobe=1+.11*Math.sin(i*2.1+d.seed)+.05*Math.sin(phase+i*1.7);
-        const x=d.x+Math.cos(a)*r*lobe,y=d.y+1+Math.sin(a)*5.8*lobe;
-        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-      }ctx.closePath();ctx.fill();
-      ctx.globalAlpha=.55*v.opacity;ctx.strokeStyle='#c792f0';ctx.lineWidth=1.3;ctx.stroke();
       ctx.restore();
     }
   }

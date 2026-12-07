@@ -111,11 +111,11 @@
   function insidePolygon(poly,x,y){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside;}return inside;}
   function readyBaseFor(actor){
     const scale=actor.anim?.scale||1,key='shika-ready-base:'+scale;if(readyBases.has(key))return readyBases.get(key);
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=Math.max(1,Math.ceil(80*scale));
-    const foot={x:40*scale,y:40*scale};
-    // Clean, grounded oval shadow pool centered under Shikamaru's feet (replaces
-    // the awkward 4-pronged star/amoeba cutout while keeping ground perspective).
-    const rx=21.5*scale,ry=18.8*scale,count=48;
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=Math.max(1,Math.ceil(140*scale));
+    const foot={x:70*scale,y:70*scale};
+    // Broad, grounded Nara shadow pool centered under Shikamaru's feet so the
+    // living shadow reads clearly at a glance while keeping ground perspective.
+    const rx=38*scale,ry=34*scale,count=64;
     const points=Array.from({length:count},(_,i)=>{
       const a=i*Math.PI*2/count;
       return {x:foot.x+Math.cos(a)*rx,y:foot.y+Math.sin(a)*ry};
@@ -169,14 +169,23 @@
     let activeLoad=0;
     for(const f of feeds)activeLoad=Math.max(activeLoad,clamp(f.pull/(22*scale)));
     const conserve=1-.13*activeLoad;
+    // Two roaming shadow tongues patrol around the pool perimeter, plus a broad
+    // liquid sway that keeps the caster's feet solidly anchored inside the shadow.
+    // While casting outward, roaming probes yield their mass to the active feeds.
+    const roamScale=1-.65*activeLoad;
+    const roamA=phase*1.25+seed,roamB=-phase*.9+seed*2.1+2.5;
+    const rAx=Math.cos(roamA),rAy=Math.sin(roamA),rBx=Math.cos(roamB),rBy=Math.sin(roamB);
+    const swayX=5.2*scale*Math.sin(phase*1.45+seed),swayY=3.1*scale*Math.cos(phase*1.1+seed*.8);
     return body.silhouette.map((p,idx)=>{
       const bx=(p.x-body.foot.x),by=(p.y-body.foot.y)*matrix.d;
-      const ang=Math.atan2(by,bx);
-      // Calm, organic liquid rim breathing (no erratic sideways sloshing).
-      const ripple=1+.055*Math.sin(ang*3-phase*3.2+seed)+.035*Math.cos(ang*2+phase*2.3+seed*.7);
-      const driftX=1.15*scale*Math.sin(phase*2.6+ang*2+seed);
-      const driftY=.7*scale*Math.cos(phase*2.2-ang*3+seed);
-      let x=bx*ripple*conserve+driftX,y=by*ripple*conserve+driftY;
+      const ang=Math.atan2(by,bx),ca=Math.cos(ang),sa=Math.sin(ang);
+      const ripple=1+.16*Math.sin(ang*2-phase*2.5+seed)+.11*Math.cos(ang*3+phase*3.2+seed*.7)+.055*Math.sin(ang*5-phase*4.1+seed*1.3);
+      const probeA=Math.pow(Math.max(0,ca*rAx+sa*rAy),3.4)*(16*scale*roamScale);
+      const probeB=Math.pow(Math.max(0,ca*rBx+sa*rBy),4)*(11.5*scale*roamScale);
+      const driftX=3.6*scale*Math.sin(phase*2.2+ang*2+seed);
+      const driftY=2.2*scale*Math.cos(phase*1.9-ang*3+seed);
+      let x=bx*ripple*conserve+ca*(probeA+probeB)+swayX+driftX;
+      let y=by*ripple*conserve+sa*(probeA+probeB)*matrix.d+swayY+driftY;
       const r=Math.hypot(x,y)||1,ux=x/r,uy=y/r;
       // Smooth liquid meniscus funnel pulled toward the active shadow cast direction.
       let strongest=0,moveX=0,moveY=0;
@@ -184,7 +193,7 @@
         const cosA=ux*feed.dx+uy*feed.dy;
         if(cosA<=0)continue;
         const focus=Math.pow(cosA,2.6);
-        const pullAmt=feed.pull*.68*focus;
+        const pullAmt=feed.pull*.62*focus;
         const sideProj=-x*feed.dy+y*feed.dx;
         const waist=Math.pow(cosA,1.4)*(1-focus*.45)*feed.pinch*.55;
         const influence=pullAmt+Math.abs(sideProj)*waist;
@@ -213,7 +222,7 @@
     else if(material){
       for(let y=0;y<body.height;y+=material.band){const h=Math.min(material.band,body.height-y),warp=flowRow(body,material,y+.5);for(const x of [0,body.width]){include(transform({x,y},warp));include(transform({x,y:y+h},warp));}}
     }else for(const [x,y]of [[0,0],[body.width,0],[body.width,body.height],[0,body.height]])include(transform({x,y}));
-    const left=Math.floor(minX)-1,top=Math.floor(minY)-1,w=Math.ceil(maxX)-left+2,h=Math.ceil(maxY)-top+2;
+    const pad=outline?6:1,left=Math.floor(minX)-pad,top=Math.floor(minY)-pad,w=Math.ceil(maxX)-left+pad*2,h=Math.ceil(maxY)-top+pad*2;
     const obstacle=obstacleState(actor,left-actor.x,top-actor.y,w,h,pathClear);
     if(old?.key===key&&old.world===G.World&&old.obstacleKey===obstacle.key&&old.clip===pathClear&&old.path===G.World?.projectilePathClear&&old.block===G.World?.projectileBlock)return old.projection;
     const clipRadius=Math.hypot(w,h)+Math.hypot(left-actor.x,top-actor.y)+2;
@@ -229,9 +238,11 @@
     if(clip){ctx.beginPath();clip.forEach((p,i)=>i?ctx.lineTo(p.x-left,p.y-top):ctx.moveTo(p.x-left,p.y-top));ctx.closePath();ctx.clip();}
     if(outline){
       ctx.beginPath();outline.forEach((p,i)=>i?ctx.lineTo(p.x-left,p.y-top):ctx.moveTo(p.x-left,p.y-top));ctx.closePath();
-      if(ctx.stroke){ctx.save();ctx.strokeStyle='#8e52cc';ctx.lineWidth=3.6;ctx.globalAlpha=.74;ctx.stroke();ctx.restore();}
+      if(ctx.stroke){
+        ctx.save();ctx.strokeStyle='#8e52cc';ctx.lineWidth=8.5;ctx.globalAlpha=.38;ctx.stroke();ctx.restore();
+        ctx.save();ctx.strokeStyle='#c084ff';ctx.lineWidth=3.8;ctx.globalAlpha=.68;ctx.stroke();ctx.restore();
+      }
       ctx.fillStyle='#040307';ctx.fill();
-      if(ctx.stroke){ctx.save();ctx.strokeStyle='#cfa2ff';ctx.lineWidth=1.4;ctx.globalAlpha=.48;ctx.stroke();ctx.restore();}
     }else if(material){
       ctx.setTransform(matrix.a,matrix.b,matrix.c,matrix.d,actor.x-left,actor.y-top);
       const source=opaqueShadow(body);
@@ -308,7 +319,7 @@
     };
     ctx.save();
     // Luminous violet shadow aura frames the needle silhouette over terrain and crowds.
-    ctx.globalAlpha=alpha*(ultimate?.82:.72);ctx.fillStyle=ultimate?'#a855f0':'#8244c2';ctx.beginPath();
+    ctx.globalAlpha=alpha*(ultimate?.82:.72);ctx.fillStyle=ultimate?'#a855f0':'#8e52cc';ctx.beginPath();
     for(let side=0;side<2;side++)for(let j=0;j<points.length;j++){
       const i=side?points.length-1-j:j,p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
       const u=start+(end-start)*i/(points.length-1),w=(widthAt(u)+(u<progress-.02?2.4:0))*(side?-1:1);

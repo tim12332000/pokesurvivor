@@ -241,14 +241,133 @@
     if (d < 2 || opacity <= 0) return;
     const nx = -dy / d * width, ny = dx / d * width;
     const x = (from.x + center.x) * .5, y = (from.y + center.y) * .5;
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = '#21162f';
     ctx.beginPath();
     ctx.moveTo(from.x + nx, from.y + ny);
     ctx.quadraticCurveTo(x + nx * 1.2, y + ny * 1.2, center.x, center.y);
     ctx.quadraticCurveTo(x - nx * 1.6, y - ny * 1.6, from.x - nx, from.y - ny);
     ctx.closePath();
+    ctx.strokeStyle = '#8e52cc';
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = opacity * .4;
+    ctx.stroke();
+    ctx.strokeStyle = '#c084ff';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = opacity * .74;
+    ctx.stroke();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = '#040307';
     ctx.fill();
+  }
+
+  function drawVortex(ctx, current) {
+    const { center, age, spec } = current;
+    const open = clamp(age / FIRST_PULL, 0, 1);
+    const closing = age >= spec.collapseAt ? clamp((age - spec.collapseAt) / CLOSE_TIME, 0, 1) : 0;
+    const scale = open * (1 - closing * .88);
+    if (scale <= .02) return;
+    const detail = (G.Settings?.fx ?? 1) > 0;
+    const rx = spec.radius * .78 * scale, ry = rx * .56;
+    const spin = age * 2.15 + current.serial * 1.1;
+    const cx = center.x, cy = center.y;
+
+    // 1. Soft dark gravity well & subtle tactical pull-radius rim.
+    const well = ctx.createRadialGradient(cx, cy, rx * .15, cx, cy, rx * 1.26);
+    well.addColorStop(0, 'rgba(6, 4, 12, .56)');
+    well.addColorStop(.68, 'rgba(54, 22, 92, .22)');
+    well.addColorStop(1, 'rgba(54, 22, 92, 0)');
+    ctx.fillStyle = well;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * 1.26, ry * 1.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Outer living shadow vortex body (crisp silhouette matching Shikamaru's foot pool & shadow streams).
+    ctx.beginPath();
+    const pts = 48;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i * Math.PI * 2) / pts;
+      const wave = 1 + .075 * Math.sin(a * 4 - spin * 2.2) + .045 * Math.cos(a * 6 + spin * 1.6);
+      const px = cx + Math.cos(a) * rx * .84 * wave;
+      const py = cy + Math.sin(a) * ry * .84 * wave;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#8e52cc';
+    ctx.lineWidth = 8;
+    ctx.globalAlpha = .36 * (1 - closing * .5);
+    ctx.stroke();
+    ctx.strokeStyle = '#c084ff';
+    ctx.lineWidth = 3.2;
+    ctx.globalAlpha = .72 * (1 - closing * .4);
+    ctx.stroke();
+    ctx.fillStyle = '#040307';
+    ctx.globalAlpha = .92 * (1 - closing * .35);
+    ctx.fill();
+
+    // 3. Crisp spiraling violet chakra arms swirling inward toward the abyss eye.
+    const arms = detail ? 5 : 3;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < arms; k++) {
+      const base = spin + (k * Math.PI * 2) / arms;
+      ctx.beginPath();
+      for (let s = 0; s <= 14; s++) {
+        const t = s / 14;
+        const rFrac = (.94 - .74 * t);
+        const a = base + t * 2.35;
+        const px = cx + Math.cos(a) * rx * rFrac;
+        const py = cy + Math.sin(a) * ry * rFrac;
+        s ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.strokeStyle = '#8e52cc';
+      ctx.lineWidth = 4.2;
+      ctx.globalAlpha = .42 * (1 - closing * .4);
+      ctx.stroke();
+      ctx.strokeStyle = k % 2 ? '#c084ff' : '#ead0ff';
+      ctx.lineWidth = 1.7;
+      ctx.globalAlpha = .78 * (1 - closing * .3);
+      ctx.stroke();
+    }
+
+    // 4. Deep pure-black event horizon eye & crisp inner lilac rim.
+    const eyeRx = rx * .32, eyeRy = ry * .32;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#020105';
+    ctx.globalAlpha = .98;
+    ctx.fill();
+    ctx.strokeStyle = closing > 0 ? '#fff2ff' : '#d6a3ff';
+    ctx.lineWidth = closing > 0 ? 3 : 1.8;
+    ctx.globalAlpha = .82;
+    ctx.stroke();
+
+    // 5. Fine 2px pixel shadow motes spiraling inward (matches the game's true pixel scale).
+    if (detail) {
+      const motes = 10;
+      for (let i = 0; i < motes; i++) {
+        const cyc = (age * .9 + i / motes) % 1;
+        const rFrac = 1.05 * (1 - cyc * .82);
+        const a = spin * 1.4 + i * 2.39996 + cyc * 2.2;
+        const mx = Math.round((cx + Math.cos(a) * rx * rFrac) * .5) * 2;
+        const my = Math.round((cy + Math.sin(a) * ry * rFrac) * .5) * 2;
+        ctx.fillStyle = i % 3 === 0 ? '#ead0ff' : '#b474f5';
+        ctx.globalAlpha = Math.sin(Math.PI * cyc) * .88;
+        ctx.fillRect(mx - 1, my - 1, 2, 2);
+      }
+    }
+
+    // 6. Collapse flash at the center when the black hole snaps shut.
+    if (closing > 0) {
+      const flash = Math.sin(Math.PI * closing);
+      ctx.globalAlpha = flash * .92;
+      ctx.fillStyle = '#c084ff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, spec.collapseRadius * .36 * flash, spec.collapseRadius * .22 * flash, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff8ff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, spec.collapseRadius * .16 * flash, spec.collapseRadius * .1 * flash, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawGround(ctx) {
@@ -257,24 +376,20 @@
       if (!current || !live(current)) continue;
       const { center, age, spec } = current;
       ctx.save();
-      if (age < FIRST_PULL && !center.decoy) drawRibbon(ctx, current.origin, center, .80 * (1 - age / FIRST_PULL), 7);
-      const response = clamp(1 - (age - current.tetherAt) / .20, 0, 1);
-      if (response > 0) for (const contact of current.tethers) drawRibbon(ctx, contact, center, .76 * response, 6);
-      const frame = frameFor(current), scale = spec.radius / SPRITE_RADIUS;
-      ctx.globalAlpha = 1;
-      ctx.imageSmoothingEnabled = false;
-      if (atlas?.complete && atlas.naturalWidth > 0) {
-        ctx.drawImage(atlas, frame % COLUMNS * FRAME_W, Math.floor(frame / COLUMNS) * FRAME_H, FRAME_W, FRAME_H,
-          Math.round(center.x - FRAME_W * scale / 2), Math.round(center.y - FRAME_H * scale / 2), FRAME_W * scale, FRAME_H * scale);
-      } else {
-        const size = clamp(age / FIRST_PULL, .06, 1) * clamp((spec.duration - age) / CLOSE_TIME, 0, 1);
-        if (size > EPS) {
-          ctx.fillStyle = '#110c1d';
-          ctx.beginPath();
-          ctx.ellipse(center.x, center.y, spec.radius * .68 * size, spec.radius * .27 * size, -.17, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      if (age < FIRST_PULL && !center.decoy) drawRibbon(ctx, current.origin, center, .86 * (1 - age / FIRST_PULL), 7);
+      const response = clamp(1 - (age - current.tetherAt) / .24, 0, 1);
+      if (response > 0) {
+        for (const contact of current.tethers) drawRibbon(ctx, contact, center, .82 * response, 6);
+        // Subtle Nara violet pulse ring echoing the pull / collapse beat in the same palette.
+        const ringR = current.collapsed ? spec.collapseRadius * (1.15 - .65 * response) : spec.radius * (.32 + .68 * response);
+        ctx.strokeStyle = current.collapsed ? '#ead0ff' : '#c084ff';
+        ctx.lineWidth = current.collapsed ? 3.2 : 2;
+        ctx.globalAlpha = response * (current.collapsed ? .82 : .42);
+        ctx.beginPath();
+        ctx.ellipse(center.x, center.y, ringR, ringR * .58, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
+      drawVortex(ctx, current);
       ctx.restore();
     }
   }
