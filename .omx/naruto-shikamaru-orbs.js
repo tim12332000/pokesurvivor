@@ -134,47 +134,58 @@
       ctx.save();
       for (const orb of orbs) {
         const ox = orb.x, oy = orb.y - 16;
-        // Trailing violet chakra arc along the orbital path.
-        ctx.strokeStyle = '#9b54e6';
-        ctx.lineWidth = 4.2;
+        // Layered violet-and-ink shadow wake matching Shikamaru's unified palette.
         ctx.lineCap = 'round';
-        ctx.globalAlpha = .58;
+        ctx.strokeStyle = '#8e52cc';
+        ctx.lineWidth = 6.2;
+        ctx.globalAlpha = .34;
         ctx.beginPath();
-        ctx.arc(owner.x, owner.y - 16, spec.orbitRadius, orb.angle - .38, orb.angle);
+        ctx.arc(owner.x, owner.y - 16, spec.orbitRadius, orb.angle - .46, orb.angle);
         ctx.stroke();
 
-        ctx.strokeStyle = '#e5c4ff';
+        ctx.strokeStyle = '#040307';
+        ctx.lineWidth = 3.2;
+        ctx.globalAlpha = .72;
+        ctx.beginPath();
+        ctx.arc(owner.x, owner.y - 16, spec.orbitRadius, orb.angle - .32, orb.angle);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#c084ff';
         ctx.lineWidth = 1.6;
-        ctx.globalAlpha = .75;
+        ctx.globalAlpha = .78;
         ctx.beginPath();
-        ctx.arc(owner.x, owner.y - 16, spec.orbitRadius, orb.angle - .24, orb.angle);
+        ctx.arc(owner.x, owner.y - 16, spec.orbitRadius, orb.angle - .26, orb.angle);
         ctx.stroke();
 
-        // Outer violet shadow halo.
-        ctx.globalAlpha = .68;
-        ctx.fillStyle = '#7f3ec7';
+        // Living liquid-ink shadow orb (wavy silhouette with dual-layer violet halo + pure black core).
         ctx.beginPath();
-        ctx.arc(ox, oy, 11.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Pure black ink core with crisp violet crescent rim.
+        const wobblePhase = state.clock * 5.2 + orb.index * 1.9;
+        for (let k = 0; k <= 16; k++) {
+          const a = (k * Math.PI * 2) / 16;
+          const r = 9.2 + 1.15 * Math.sin(a * 3 - wobblePhase) + .65 * Math.cos(a * 2 + wobblePhase * .8);
+          const px = ox + Math.cos(a) * r, py = oy + Math.sin(a) * r;
+          k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = .38;
+        ctx.strokeStyle = '#8e52cc';
+        ctx.lineWidth = 6.5;
+        ctx.stroke();
+        ctx.globalAlpha = .74;
+        ctx.strokeStyle = '#c084ff';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#06040b';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 8.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#040307';
         ctx.fill();
-
-        ctx.strokeStyle = '#d4a3ff';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(ox, oy, 8.8, orb.angle - 1.1, orb.angle + 1.1);
-        ctx.stroke();
 
         if (detail) {
-          const pulse = .5 + .5 * Math.sin(state.clock * 8 + orb.index * 1.7);
-          ctx.fillStyle = '#efd8ff';
-          ctx.globalAlpha = .55 + .4 * pulse;
-          ctx.fillRect(Math.round(ox - 2), Math.round(oy - 2), 3, 3);
+          const trailA = orb.angle - .16;
+          const mx = Math.round(owner.x + Math.cos(trailA) * spec.orbitRadius + Math.sin(wobblePhase) * 3);
+          const my = Math.round(owner.y - 16 + Math.sin(trailA) * spec.orbitRadius + Math.cos(wobblePhase) * 3);
+          ctx.fillStyle = '#ead0ff';
+          ctx.globalAlpha = .82;
+          ctx.fillRect(mx - 1, my - 1, 2, 2);
         }
       }
 

@@ -4,7 +4,7 @@
   const C=G.Combat,DEX=30017,EPS=1e-8,states=new Map(),casts=[],leases=new Map(),effects=[];
   const Ref=G.ShikamaruReferenceGeometry;
   if(!Ref)throw Error('Shikamaru reference geometry must load before combat');
-  const modes=new Set(['shikamaru-shadow','shikamaru-sewing','shikamaru-trap','shikamaru-strangle','shikamaru-tactics','shikamaru-checkmate']);
+  const modes=new Set(['shikamaru-shadow','shikamaru-sewing','shikamaru-trap','shikamaru-strangle','shikamaru-tactics']);
   let serial=0;
   const alive=a=>!!a&&!a.dead&&a.hp>0;
   const valid=a=>alive(a)&&(a===G.Game.player||!!G.SelfClones?.isActor(a))&&(a.mon?.dex??a.dex)===DEX;
@@ -573,14 +573,12 @@
         if(!hit(net,e,2))break;if(s.contacts.length)s.contacts[s.contacts.length-1].geometry={kind:'ground-alpha-net',point:contact,bodyKey:projection?.body.key};
       }
       if(states.get(a)!==s)return;
-      const ultimate=moveFor(a,'checkmate');
-      const finishing=ultimate&&cast(a,ultimate)?casts.at(-1):relay(s,'sewing',true);
-      if(finishing?.ultimate){s.ultimate=finishing;p.checkmate=true;}
+      relay(s,'sewing',true);
       let scheduled=0,last=s.clock;
       for(const t of s.board){if(!legal(t.cast)||Number.isFinite(t.blastAt)||s.clock-t.born<t.cast.spec.trapArm)continue;
         t.blastAt=s.clock+scheduled*t.cast.spec.chainInterval;last=t.blastAt+(t.cast.spec.blastRounds-1)*t.cast.spec.blastInterval;scheduled++;
       }
-      p.phase='blast';p.at=s.clock;p.end=Math.max(s.clock+.4,last+.2,finishing?.ultimate?s.clock+finishing.duration:0);p.nodes=scheduled;
+      p.phase='blast';p.at=s.clock;p.end=Math.max(s.clock+.4,last+.2);p.nodes=scheduled;
     }else if(p.phase==='blast'&&s.clock>=p.end&&!activeFront(s)&&!activeSewing(s)){const finish=relay(s,'strangle',true);p.phase='finish';p.at=s.clock;p.finishDuration=finish?finish.spec.release+(finish.spec.pulses-1)*finish.spec.interval+.25:.45;for(const [,l]of ownedCaptures(s))l.until=Math.max(l.until,s.clock+p.finishDuration+.1);}
     else if(p.phase==='finish'&&age>=p.finishDuration){p.phase='recover';p.at=s.clock;for(const [e]of ownedCaptures(s))leases.delete(e);}
     else if(p.phase==='recover'&&s.clock-p.at>=(p.empty?.18:spec.recoverTime)){s.plan=null;s.sewingQueued=false;}
@@ -800,40 +798,41 @@
     const u=clamp01(e.age/e.life),growth=1-Math.pow(1-clamp01(u/(ultimate?.22:.28)),3),r=e.radius*growth,fade=Math.pow(1-u,1.1);
     const detail=(G.Settings?.fx??1)>0,seed=Math.abs(Math.round(e.x*13+e.y*29+(e.castId||1)*7))&511;
     ctx.save();
-    // 1. Subtle ground scorch & violet-rimmed radial fissures.
-    ctx.globalAlpha=fade*.42;
-    drawPixelCloud(ctx,e.x,e.y+2,r*.54,r*.3,'#27143b');
-    ctx.strokeStyle=ultimate?'#b874f5':'#9152cf';ctx.lineWidth=ultimate?2.6:2.2;ctx.globalAlpha=fade*.82;
+    // 1. Dark shadow scorch & luminous violet radial fissures.
+    ctx.globalAlpha=fade*.5;
+    drawPixelCloud(ctx,e.x,e.y+2,r*.58,r*.32,'#140b21');
+    ctx.strokeStyle='#b474f5';ctx.lineWidth=ultimate?2.8:2.4;ctx.globalAlpha=fade*.86;
     for(let i=0;i<(detail?7:4);i++){
-      const a=i*Math.PI*2/(detail?7:4)+grain(seed+i)*.5,len=r*(.46+.36*grain(seed+i+20));
+      const a=i*Math.PI*2/(detail?7:4)+grain(seed+i)*.5,len=r*(.48+.38*grain(seed+i+20));
       ctx.beginPath();ctx.moveTo(px(e.x+Math.cos(a)*6),px(e.y+Math.sin(a)*4));
       ctx.lineTo(px(e.x+Math.cos(a+.12)*len*.55),px(e.y+Math.sin(a+.12)*len*.34));
       ctx.lineTo(px(e.x+Math.cos(a)*len),px(e.y+Math.sin(a)*len*.6));ctx.stroke();
     }
-    // 2. Bold violet-and-gold shockwave arcs at true blast radius.
-    ctx.globalAlpha=fade*(u<.38?.9:.52);ctx.lineWidth=ultimate?3.6:2.4;
+    // 2. Bold violet shadow shockwave arcs with subtle gold tag-spark accents.
+    ctx.globalAlpha=fade*(u<.38?.92:.56);ctx.lineWidth=ultimate?3.6:2.6;
     const arcs=ultimate?7:5;
     for(let i=0;i<arcs;i++){
       const a=i*Math.PI*2/arcs+u*.35+grain(seed+i+40)*.25,span=.34+.14*grain(seed+i+60)*(1-.4*u);
-      ctx.strokeStyle=i%3===0?(ultimate?'#ffe49e':'#f7c97e'):(ultimate?'#d6a3ff':'#b678f0');
+      ctx.strokeStyle=i%4===0?'#ffd866':'#c084ff';
       ctx.beginPath();ctx.arc(e.x,e.y,r,a,a+span);ctx.stroke();
     }
-    // 3. Classic pixel-art billowing fireball clusters framed by violet shadow smoke.
+    // 3. Nara shadow-burst plumes: pure ink core + deep violet clouds + crisp gold paper-tag flash.
     const puffs=detail?(ultimate?15:10):(ultimate?9:6);
-    if(u>.06){
-      ctx.globalAlpha=fade*clamp01((u-.04)*3.2)*.72;
-      for(let i=0;i<Math.ceil(puffs*.8);i++){
+    if(u>.04){
+      ctx.globalAlpha=fade*clamp01((u-.02)*3.4)*.82;
+      for(let i=0;i<Math.ceil(puffs*.9);i++){
         const g1=grain(seed+i*7+90),g2=grain(seed+i*13+120),a=i*2.39996+g1*.5;
-        const dist=r*(.24+.56*g2)*Math.pow(u,.52),lift=(14+30*g1)*u*(ultimate?1.35:1);
-        const sz=(ultimate?17:11)*(.7+.55*g2)*(1+.3*u);
-        drawPixelCloud(ctx,e.x+Math.cos(a)*dist,e.y+Math.sin(a)*dist*.58-lift,sz,sz*.78,i%2?(ultimate?'#5b2c87':'#4e2773'):'#28153d');
+        const dist=r*(.22+.58*g2)*Math.pow(u,.52),lift=(14+30*g1)*u*(ultimate?1.35:1);
+        const sz=(ultimate?18:12)*(.7+.55*g2)*(1+.3*u);
+        drawPixelCloud(ctx,e.x+Math.cos(a)*dist,e.y+Math.sin(a)*dist*.58-lift,sz,sz*.78,i%3===0?'#050408':i%2?'#4f247d':'#28143d');
       }
     }
     const heat=clamp01(1-u/.78);
     if(heat>0){
-      const palette=['#691c17','#c9381c','#f58020','#ffd659'];
+      // Violet-dominant Nara blast layers instead of orange fire-style fireballs.
+      const palette=['#180d29','#5d2a96','#a664eb','#e5c4ff'];
       for(let layer=0;layer<4;layer++){
-        const ratio=1-layer*.2;ctx.globalAlpha=heat*(layer>=2?.94:.86);
+        const ratio=1-layer*.2;ctx.globalAlpha=heat*(layer>=2?.92:.88);
         const count=Math.max(3,Math.round(puffs*(1-layer*.18)));
         for(let i=0;i<count;i++){
           const g1=grain(seed+layer*31+i*11),g2=grain(seed+layer*17+i*23),a=i*2.39996+layer*.38;
@@ -843,22 +842,15 @@
           drawPixelCloud(ctx,e.x+Math.cos(a)*dist,e.y+Math.sin(a)*dist*.55-lift,w,w*.86,palette[layer]);
         }
       }
-      if(ultimate){
-        const spireH=Math.min(e.radius*.76,88)*Math.sin(Math.PI*Math.min(1,u*1.55)),steps=6;
-        for(let s=0;s<steps;s++){
-          const t=s/(steps-1),sw=Math.max(4,(1-t*.72)*r*.16*heat);
-          ctx.globalAlpha=heat*(.9-.1*t);
-          drawPixelCloud(ctx,e.x+Math.sin(t*4+u*8)*3,e.y-spireH*t,sw,sw*1.15,s<2?'#ffd659':s<4?'#f58020':'#c9381c');
-        }
-      }
     }
-    if(u<.22){
-      const flash=1-u/.22,fr=Math.max(6,(ultimate?22:14)*flash);
+    if(u<.24){
+      const flash=1-u/.24,fr=Math.max(6,(ultimate?22:15)*flash);
       ctx.globalAlpha=flash*.95;
-      drawPixelCloud(ctx,e.x,e.y-4,fr*1.25,fr,'#ffe678');
-      drawPixelCloud(ctx,e.x,e.y-4,fr*.72,fr*.62,'#fffdf0');
+      drawPixelCloud(ctx,e.x,e.y-4,fr*1.35,fr*1.05,'#c084ff');
+      drawPixelCloud(ctx,e.x,e.y-4,fr*.86,fr*.72,'#ffd866');
+      drawPixelCloud(ctx,e.x,e.y-4,fr*.48,fr*.42,'#fffdf0');
     }
-    // 4. Pixelated flying embers & burning paper-tag scraps.
+    // 4. Pixelated violet shadow motes & burning paper-tag scraps.
     const sparks=detail?(ultimate?16:10):6;
     ctx.globalAlpha=fade*.95;
     for(let i=0;i<sparks;i++){
@@ -866,10 +858,10 @@
       const dist=r*(.26+.74*g2)*Math.pow(u,.68),arcLift=Math.sin(Math.PI*Math.min(1,u*1.2))*(16+28*g1)*(ultimate?1.3:1);
       const sx=px(e.x+Math.cos(a)*dist),sy=px(e.y+Math.sin(a)*dist*.64-arcLift);
       if(i%4===0){
-        ctx.fillStyle='#4a261e';ctx.fillRect(sx-2,sy-2,4,4);
-        ctx.fillStyle='#ff8c2e';ctx.fillRect(sx,sy-2,2,2);
+        ctx.fillStyle='#1f162b';ctx.fillRect(sx-2,sy-2,4,4);
+        ctx.fillStyle='#ffd866';ctx.fillRect(sx,sy-2,2,2);
       }else{
-        ctx.fillStyle=i%2===0?'#d6a3ff':i%3===0?'#a05ce6':'#ff9929';ctx.fillRect(sx,sy,2,2);
+        ctx.fillStyle=i%2===0?'#ead0ff':i%3===0?'#b474f5':'#ffd866';ctx.fillRect(sx,sy,2,2);
       }
     }
     ctx.restore();
@@ -878,9 +870,11 @@
     if(polygon.length<3||points.length<2||fade<=0)return;
     const a=points[0],b=points[Math.min(points.length-1,2)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
     ctx.save();
-    // Luminous violet chakra rim outlines the entire shadow stream before filling the black core.
+    // Dual-layer violet chakra rim matching Shikamaru's foot pool before filling the pure black core.
     ctx.beginPath();polygon.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
-    ctx.strokeStyle='#8e4fd1';ctx.lineWidth=3.4;ctx.lineJoin='round';ctx.globalAlpha=fade*.76;ctx.stroke();
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#8e52cc';ctx.lineWidth=7;ctx.globalAlpha=fade*.36;ctx.stroke();
+    ctx.strokeStyle='#c084ff';ctx.lineWidth=3.2;ctx.globalAlpha=fade*.72;ctx.stroke();
     // Main unified shadow mass (#040307, identical to the foot pool!).
     ctx.fillStyle='#040307';ctx.globalAlpha=fade;
     // Concave liquid-meniscus funnel bridge from inside Shikamaru's foot pool smoothly
@@ -1027,7 +1021,7 @@
         const strength=rank(tactics),phase=s.clock*4.2,count=3+Math.floor(strength/2);
         ctx.save();
         for(let i=0;i<count;i++){
-          const a=i*Math.PI*2/count+Math.sin(phase*.4+i)*.25,rx=s.owner.x+Math.cos(a)*17,ry=s.owner.y+Math.sin(a)*9+2;
+          const a=i*Math.PI*2/count+Math.sin(phase*.4+i)*.25,rx=s.owner.x+Math.cos(a)*32,ry=s.owner.y+Math.sin(a)*18+2;
           const h=8+strength*1.8+3*Math.sin(phase+i*1.7),sway=Math.cos(phase+i)*2.5;
           ctx.globalAlpha=.84;ctx.fillStyle='#07050c';ctx.strokeStyle='#a866eb';ctx.lineWidth=1.2;
           ctx.beginPath();ctx.moveTo(rx-3.5,ry);ctx.quadraticCurveTo(rx-sway,ry-h*.55,rx+sway,ry-h);ctx.quadraticCurveTo(rx+3.5,ry-h*.4,rx+3.5,ry);ctx.closePath();ctx.fill();ctx.stroke();
@@ -1079,7 +1073,7 @@
       }
       for(const node of armedNodes){
         const heat=Number.isFinite(node.blastAt)?clamp01(1-(node.blastAt-s.clock)/.5):0;
-        if(heat>0){ctx.save();ctx.strokeStyle='#f29b43';ctx.lineWidth=1.2;ctx.globalAlpha=.28*heat;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.arc(node.x,node.y,node.cast.spec.radius,a,a+.28);ctx.stroke();}ctx.restore();}
+        if(heat>0){ctx.save();ctx.strokeStyle='#c084ff';ctx.lineWidth=1.8;ctx.globalAlpha=.42*heat;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.arc(node.x,node.y,node.cast.spec.radius,a,a+.28);ctx.stroke();}ctx.restore();}
         drawPaperPacket(ctx,node.x,node.y,1.02,.1,heat,Math.max(1,node.cast.spec.blastRounds-node.round),true);
       }
       for(const b of casts)if(b.owner===s.owner&&b.kind==='trap'&&legal(b)&&b.age>=.55)for(const t of b.traps)if(!t.detonated)drawPaperPacket(ctx,t.x,t.y,1.02,.1,clamp01((b.age-.55)/.5),1,true);
@@ -1314,7 +1308,6 @@
   function statusFor(a,m){
     const s=states.get(a);if(!s)return {label:'影網待命',fraction:0};
     if(m?.digiMode==='shikamaru-tactics')return {label:'戰術被動',fraction:0};
-    if(m?.digiMode==='shikamaru-checkmate'){const b=s.ultimate,cd=profile(a,m).cd,remaining=s.cooldowns[m.id]||0;return {label:b&&legal(b)&&b.age<b.duration?(b.age<b.blastAt?'詰將連刺':'終局爆破'):remaining>0?'詰將 '+Math.ceil(remaining)+'s':'待收網・詰將',fraction:1-Math.min(1,remaining/cd)};}
     const c=s.cue;if(!c)return {label:'影網待命',fraction:0};
     const kind=m?.digiMode?.replace('shikamaru-',''),label=kind==='trap'?(c.phase==='blast'&&s.plan?.nodes?'連爆':'札'+c.board):kind==='sewing'?(skillAction(s,'sewing')?'影縫刺擊':'待接影縫'):kind==='strangle'?(skillAction(s,'strangle')?'首縛收緊':'待收網'):c.phase==='net'?'收網':c.phase==='recover'?'整備':'捕捉'+c.captured;
     return {label,fraction:c.phase==='drag'?Math.max(0,Math.min(1,1-c.remaining/2.4)):c.phase==='net'?Math.max(0,Math.min(1,1-c.remaining/.28)):c.phase==='blast'?1:0};

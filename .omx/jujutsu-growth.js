@@ -29,7 +29,6 @@
       const pfile=G.NarutoShikamaru.profile(p,m);
       if(mode==='shikamaru-trap')return {札位容量:pfile.traps,每札爆破輪次:pfile.blastRounds,爆破半徑:pfile.radius};
       if(mode==='shikamaru-sewing')return {高拱穿刺輪次:pfile.pulses};
-      if(mode==='shikamaru-checkmate')return {詰將連刺輪次:pfile.pulses,終局爆破半徑:pfile.blastRadius,終局爆破倍率:pfile.blastScale};
       if(mode==='shikamaru-strangle')return {收緊目標:pfile.chainTargets,收緊波次:pfile.pulses};
       return {同時捕捉:pfile.branches,每目標苦無:pfile.kunaiRounds,捕捉射程:pfile.range};
     }
