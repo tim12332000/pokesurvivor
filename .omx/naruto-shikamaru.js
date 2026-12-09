@@ -17,10 +17,12 @@
     const L=rank(m),Q=Math.max(0,Math.min(16,Math.floor(G.Quantity?.bonus(a)??a.quantityPicks??a.quantityBonus??0)));
     const tactics=a.moves?.find(x=>x.digiMode==='shikamaru-tactics'),T=tactics?rank(tactics):0;
     const kind=(m?.digiMode||'shikamaru-shadow').replace('shikamaru-','');
-    const ultimate=kind==='checkmate';
-    return {kind,L,Q,T,range:(m?.range||300)+24*(L-1)+12*Q,
+    const shadow=kind==='shadow',ultimate=kind==='checkmate',base=shadow?G.Moves.BY_ID['naruto-shikamaru']:null;
+    const range=(m?.range||base?.range||300)+(24*(L-1)+12*Q)*(shadow ? .5 : 1);
+    const branches=Math.min(16,(base?.count??1)+L-1+Q+Math.floor(T/2));
+    return {kind,L,Q,T,range,
       shadowWidthMin:(4.5+.65*(L-1))*(a.anim?.scale||1),shadowWidthMax:(14+1.4*(L-1))*(a.anim?.scale||1),
-      branches:Math.min(16,L+Q+Math.floor(T/2)),chainTargets:Math.min(16,L+Q+Math.floor(T/2)),chainHops:0,simultaneousRoots:Math.min(16,L+Q+Math.floor(T/2)),chainRange:Math.min(240,((m?.range||300)+24*(L-1)+12*Q)*.75),pulses:ultimate?3+Math.floor((L-1)/2)+Math.min(2,Q):kind==='sewing'?2+Math.floor((L-1)/2)+Math.min(2,Q):kind==='strangle'?2+L:1,
+      branches,chainTargets:branches,chainHops:0,simultaneousRoots:branches,chainRange:Math.min(shadow?120:240,range*.75),pulses:ultimate?3+Math.floor((L-1)/2)+Math.min(2,Q):kind==='sewing'?2+Math.floor((L-1)/2)+Math.min(2,Q):kind==='strangle'?2+L:1,
       traps:Math.min(24,3+2*Q+Math.floor((L-1)/2)),radius:(kind==='trap'?108:kind==='strangle'?70:22)+7*(L-1)+(kind==='trap'?8*Q:0),
       damage:(m?.dmg??(kind==='shadow'?12:kind==='sewing'?17:kind==='trap'?65:35))*(a.atk??1),
       bindDuration:1.25+.23*L+.12*T,cd:Math.max(.2,(m?.cd??(kind==='shadow'?1.5:kind==='sewing'?4:kind==='trap'?5.5:7))*(a.cdMul??1)),
