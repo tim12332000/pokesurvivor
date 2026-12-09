@@ -8,14 +8,21 @@ OUT=Path(os.environ.get('SHIKAMARU_KUNAI_OUT',base.ROOT/'art-review/shikamaru/qa
 CHECK=r'''() => {
  const A=Acceptance,p=A.p(),S=G.NarutoShikamaru,result={};
  const setup=(rank=3,q=0)=>{A.reset();const m=A.fixture('naruto-shikamaru',rank);p.quantityPicks=q;return m};
- let m=setup(),es=[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)],hits=es.map(A.watch);A.cast(m);let b=S.casts.at(-1);
- A.assert(b.chain.segments.length===3&&b.chain.segments.every(s=>s.sourceActor===null&&s.origin.x===p.x&&s.origin.y===p.y),'parallel roots missing');
+ let m=setup(1);
+ const tooFar=A.spawn(260,0),farHits=A.watch(tooFar);
+ A.assert(!S.canCast(p,m),'starter can cast beyond its reduced range');
+ let es=[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)],hits=es.map(A.watch);
+ const fourth=A.spawn(0,-175),fourthHits=A.watch(fourth);
+ A.cast(m);let b=S.casts.at(-1);
+ A.assert(b.spec.branches===3&&b.spec.range===180,'starter count or range mismatch');
+ A.assert(b.chain.segments.length===3&&b.chain.segments.every(s=>es.includes(s.target)&&s.sourceActor===null&&s.origin.x===p.x&&s.origin.y===p.y),'parallel roots missing');
  A.assert(!hits.some(h=>h.length),'cast caused instant damage');
  for(let i=0;i<90&&!b.chain.segments.every(s=>s.contact);i++)A.step(.01);
  A.assert(b.chain.segments.every(s=>s.contact),'not all targets captured');
  A.assert(!hits.some(h=>h.length),'capture damaged before projectile flight');
  A.assert(b.kunai.length>0,'capture did not launch kunai');
  A.finish(1);A.assert(hits.every(h=>h.length===b.spec.kunaiRounds),'independent multi-hit rounds missing '+hits.map(h=>h.length));
+ A.assert(!S.held(fourth)&&!S.held(tooFar)&&!fourthHits.length&&!farHits.length,'starter exceeded target count or range');
  A.assert(S.stateFor(p).contacts.every(c=>c.geometry?.kind==='kunai-sweep'),'damage bypassed sweep');result.parallel={targets:3,rounds:b.spec.kunaiRounds,hits:hits.map(h=>h.length)};
  const body=G.ShikamaruReferenceGeometry.bodyFor(p);p.aim=0;const first=S.projectionFor(p);p.aim=2.7;const second=S.projectionFor(p);A.assert(JSON.stringify(first.matrix)===JSON.stringify(second.matrix),'aim rotated foot shadow');result.fixedDirection=true;
  m=setup();es=[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)];hits=es.map(A.watch);A.cast(m);b=S.casts.at(-1);es[0].dead=true;es[0].hp=0;A.finish(1.7);A.assert(hits[1].length&&hits[2].length,'dead A stopped independent B/C');result.independent=true;
@@ -35,7 +42,13 @@ CHECK=r'''() => {
   try{A.cast(m);A.finish(1.8);A.assert(hits.reduce((n,h)=>n+h.length,0)===1,'callback leaked '+mode)}finally{p.onDealt=dealt}
  }
  m=setup(5,16);es=Array.from({length:16},(_,i)=>A.spawn(Math.cos(i*Math.PI/8)*180,Math.sin(i*Math.PI/8)*180));hits=es.map(A.watch);A.cast(m);b=S.casts.at(-1);A.finish(1.7);A.assert(hits.every(h=>h.length===5),'maximum target budget dropped hits '+hits.map(h=>h.length));result.maximum={targets:16,hits:hits.reduce((n,h)=>n+h.length,0)};
- const growth=[];for(const [rank,q]of [[1,0],[1,1],[3,0],[5,0],[5,16]]){m=setup(rank,q);const spec=S.profile(p,m);growth.push({rank,q,targets:spec.branches,rounds:spec.kunaiRounds})}A.assert(growth[1].targets===growth[0].targets+1&&growth[4].targets===16,'quantity contract mismatch');result.growth=growth;
+ const growth=[];
+ for(const [rank,q]of [[1,0],[1,1],[3,0],[5,0],[5,16]]){
+  m=setup(rank,q);const spec=S.profile(p,m);
+  A.assert(spec.branches===Math.min(16,3+rank-1+q)&&spec.range===(360+24*(rank-1)+12*q)/2,'shadow growth mismatch');
+  growth.push({rank,q,targets:spec.branches,range:spec.range,rounds:spec.kunaiRounds});
+ }
+ result.growth=growth;
  setup();return result;
 }'''
 
@@ -48,11 +61,11 @@ def main():
   base.boot(page);page.evaluate('window.WarmEnemy=Acceptance.spawn(160,0)');page.wait_for_function('!!G.ShikamaruReferenceGeometry.bodyFor(WarmEnemy)',timeout=60000);report['checks']=page.evaluate(CHECK)
   for name,width,height in [('desktop',1100,850),('mobile390',390,844)]:
    page.set_viewport_size({'width':width,'height':height})
-   page.evaluate('''()=>{const A=Acceptance,p=A.p(),S=G.NarutoShikamaru;A.reset();A.fixture('naruto-shikamaru',3);[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)];A.cast(p.moves[0]);A.finish(.53)}''')
+   page.evaluate('''()=>{const A=Acceptance,p=A.p();A.reset();A.fixture('naruto-shikamaru',1);[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)];A.cast(p.moves[0]);A.finish(.53)}''')
    page.screenshot(path=str(OUT/(name+'.png')))
   page.set_viewport_size({'width':1100,'height':850})
-  page.evaluate("""()=>{const A=Acceptance,p=A.p(),S=G.NarutoShikamaru;A.reset();A.fixture('naruto-shikamaru',3);window.NativeTargets=[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)];window.NativeHits=NativeTargets.map(A.watch);Acceptance.resume()}""")
-  page.wait_for_function('NativeHits.every(h=>h.length>=4)',timeout=12000)
+  page.evaluate("""()=>{const A=Acceptance;A.reset();A.fixture('naruto-shikamaru',1);window.NativeTargets=[A.spawn(160,0),A.spawn(0,160),A.spawn(-160,0)];window.NativeHits=NativeTargets.map(A.watch);Acceptance.resume()}""")
+  page.wait_for_function('NativeHits.every(h=>h.length>=3)',timeout=12000)
   report['native']=page.evaluate("""()=>{const S=G.NarutoShikamaru,p=Acceptance.p();return {hits:NativeHits.map(h=>h.length),cycles:S.stateFor(p).cycles,clock:S.stateFor(p).clock}}""")
   page.keyboard.down('d');page.wait_for_timeout(500);page.keyboard.up('d')
   report['native']['moved']=page.evaluate('Math.abs(Acceptance.p().x)>10')
