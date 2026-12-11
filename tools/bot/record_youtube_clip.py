@@ -91,10 +91,22 @@ BROWSER_RECORDER_JS = r"""() => {
   }
 
   window.__psBrowserRec = {
-    start(fps = 60) {
-      const cv = document.getElementById('game');
-      if (!cv || !cv.captureStream) throw new Error('Game canvas not found');
-      const vStream = cv.captureStream(fps);
+    async start(fps = 60) {
+      let vStream = null;
+      let sourceKind = 'tab';
+      try {
+        // Full-tab compositor capture: includes HTML HUD, HP bar, skill bar, level-up card modal, and game-over screen!
+        vStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: fps, max: fps } },
+          audio: false,
+          preferCurrentTab: true
+        });
+      } catch (err) {
+        sourceKind = 'canvas-fallback';
+        const cv = document.getElementById('game');
+        if (!cv || !cv.captureStream) throw new Error('Tab & canvas capture both unavailable: ' + err);
+        vStream = cv.captureStream(fps);
+      }
       const tracks = [...vStream.getVideoTracks()];
       for (const aStream of (window.__psAudioStreams || [])) {
         for (const at of aStream.getAudioTracks()) tracks.push(at);
@@ -107,7 +119,7 @@ BROWSER_RECORDER_JS = r"""() => {
       mr = new MediaRecorder(combined, opts);
       mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mr.start(500);
-      return { ok: true, mime: chosenMime || mr.mimeType, audioTracks: tracks.length - vStream.getVideoTracks().length };
+      return { ok: true, sourceKind, mime: chosenMime || mr.mimeType, audioTracks: tracks.length - vStream.getVideoTracks().length };
     },
     stopAndUpload(uploadUrl) {
       return new Promise((resolve, reject) => {
@@ -267,6 +279,7 @@ def main():
     ap.add_argument('--die-around', type=float, default=150.0, help='Target game second for dramatic death (default: 150 / 2:30)')
     ap.add_argument('--speed', type=float, default=2.0, help='Recording playback speed (default: 2.0)')
     ap.add_argument('--fps', type=int, default=60, help='Capture FPS (default: 60)')
+    ap.add_argument('--card-pause-ms', type=int, default=850, help='Milliseconds to display level-up cards before bot clicks (default: 850)')
     ap.add_argument('--audio', default='system', choices=['system', 'none'], help='Audio capture mode for freecam (default: system)')
     ap.add_argument('--portrait', action='store_true', help='Record in 9:16 mobile portrait layout for YouTube Shorts')
     ap.add_argument('--out', default='', help='Custom output path (without/with extension)')
@@ -289,7 +302,7 @@ def main():
     layout_q = '' if args.portrait else '&layout=wide'
     url = f'http://127.0.0.1:{server.server_port}/.omx/digimon.html?lang=zh-TW{layout_q}&hero={args.hero}'
     upload_url = f'http://127.0.0.1:{server.server_port}/upload-clip'
-    win_w, win_h = (430, 860) if args.portrait else (1280, 720)
+    win_w, win_h = (450, 800) if args.portrait else (1280, 720)
     bot_source = BOT_JS.read_text(encoding='utf8')
     recording = False
     hwnd = None
@@ -297,11 +310,19 @@ def main():
     try:
         with sync_playwright() as pw:
             use_headless = (args.backend == 'browser')
-            launch_args = ['--autoplay-policy=no-user-gesture-required']
+            launch_args = [
+                '--autoplay-policy=no-user-gesture-required',
+                '--enable-usermedia-screen-capturing',
+                f'--auto-select-tab-capture-source-by-title={title_token}',
+                '--allow-http-screen-capture',
+            ]
             if not use_headless:
                 launch_args += [f'--window-size={win_w},{win_h + 72}', '--window-position=80,60']
             browser = pw.chromium.launch(executable_path=CHROME, headless=use_headless, args=launch_args)
-            context = browser.new_context(viewport={'width': win_w, 'height': win_h}, service_workers='block')
+            ctx_opts = {'viewport': {'width': win_w, 'height': win_h}, 'service_workers': 'block'}
+            if args.portrait:
+                ctx_opts.update(is_mobile=True, has_touch=True, device_scale_factor=1.5)
+            context = browser.new_context(**ctx_opts)
             if args.backend == 'browser':
                 context.add_init_script(f'({AUDIO_TAP_INIT_JS})();')
             page = context.new_page()
@@ -328,7 +349,7 @@ def main():
                 page.evaluate(BROWSER_RECORDER_JS)
 
             page.evaluate(bot_source)
-            page.evaluate('window.PSBot.setOverlay(false); window.PSBot.startLiveLoop(4, "human");')
+            page.evaluate('window.PSBot.setOverlay(false); window.PSBot.setCardPauseMs(200); window.PSBot.startLiveLoop(4, "human");')
             page.locator('#scr-menu [data-go="play"]').click()
             page.wait_for_function(f'G.Game.player?.dex === {args.hero} && G.Game.state === "playing"', timeout=25000)
             page.evaluate('window.PSBot.setSpeed(4);')
@@ -336,8 +357,9 @@ def main():
 
             climax_started = False
             wall0 = time.monotonic()
+            max_wall = max(240.0, (args.die_around / max(1.0, args.speed)) * 2.5 + 120.0)
 
-            while time.monotonic() - wall0 < 240:
+            while time.monotonic() - wall0 < max_wall:
                 st = page.evaluate('''() => ({
                   state: G.Game.state,
                   t: G.Game.st ? G.Game.st.time : 0,
@@ -350,7 +372,7 @@ def main():
                 t = st['t']
 
                 if not recording and t >= args.start_rec:
-                    page.evaluate(f'window.PSBot.setSpeed({args.speed});')
+                    page.evaluate(f'window.PSBot.setSpeed({args.speed}); window.PSBot.setCardPauseMs({args.card_pause_ms});')
                     if args.backend == 'freecam':
                         res = freecam_cmd(
                             'start', '--session', session_id, '--hwnd', str(hwnd),

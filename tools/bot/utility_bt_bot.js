@@ -1474,7 +1474,7 @@
 
   // ---------------- Browser-Native Live Auto-Driver ----------------
 
-  const live = { timer: null, rafId: null, simDrive: false, simAcc: 0, held: new Set(), lastCardTime: 0, origShow: null, currentOffer: null };
+  const live = { timer: null, rafId: null, simDrive: false, simAcc: 0, held: new Set(), lastCardTime: 0, cardPauseMs: 220, modalOpenedAt: 0, origShow: null, currentOffer: null };
 
   function startRafOverlay() {
     if (live.rafId) return;
@@ -1634,6 +1634,8 @@
         if (res.state === 'levelup' && isVisible('scr-levelup')) {
           syncDomKeys([]);
           const now = performance.now();
+          if (!live.modalOpenedAt) live.modalOpenedAt = now;
+          if (now - live.modalOpenedAt < live.cardPauseMs) return;
           if (now - live.lastCardTime < 220) return;
           const cards = document.querySelectorAll('#cards .card');
           if (cards.length > 0) {
@@ -1651,9 +1653,12 @@
               options: scored || []
             });
             live.lastCardTime = now;
+            live.modalOpenedAt = 0;
             cards[Math.min(idx, cards.length - 1)].click();
           }
           return;
+        } else {
+          live.modalOpenedAt = 0;
         }
         if (res.state === 'playing') {
           if (G.Judgment && G.Judgment.active) {
@@ -1683,6 +1688,7 @@
     stopLiveLoop,
     setSpeed,
     setPersona,
+    setCardPauseMs(ms) { live.cardPauseMs = Math.max(100, Number(ms) || 220); },
     PERSONAS: Object.keys(PERSONAS),
     enableSimDrive(v) { installTelemetryHooks(); startRafOverlay(); live.simDrive = !!v; },
     exportLog,
