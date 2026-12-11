@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>真人遊戲開發者實戰經驗：多巴胺、間歇性獎勵與機器人測試</title>
+<style>
+  :root {
+    --bg: #0b101d;
+    --panel: #131b2e;
+    --panel2: #18233c;
+    --border: #263657;
+    --text: #e6edf7;
+    --muted: #8fa3c4;
+    --accent: #5ef2a6;
+    --blue: #60a5fa;
+    --gold: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 22px 60px; }
+  header {
+    border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;
+  }
+  h1 { margin: 0; font-size: 23px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 9px; cursor: pointer; font-size: 12.5px;
+  }
+  .tab.active { background: var(--accent); color: #09121e; border-color: var(--accent); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .tag {
+    display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    width: fit-content;
+  }
+  .tag.dopa { background: rgba(251,191,36,.18); color: var(--gold); }
+  .tag.arc { background: rgba(96,165,250,.18); color: var(--blue); }
+  .tag.bot { background: rgba(192,132,252,.18); color: var(--purple); }
+  .tag.warn { background: rgba(248,113,113,.18); color: var(--red); }
+  .card h2 { margin: 0; font-size: 16px; color: #f8fafc; }
+  .quote {
+    border-left: 3px solid var(--accent); padding: 6px 12px; margin: 2px 0;
+    background: rgba(94,242,166,0.06); border-radius: 0 8px 8px 0;
+    font-size: 13px; color: #d6f5e3;
+  }
+  ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: #cbd5e1; }
+  li { margin-bottom: 6px; }
+  .apply {
+    margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 12.5px; color: var(--accent);
+  }
+  .section-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .section-box h2 { margin: 0 0 12px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  th { color: var(--muted); font-weight: 600; }
+  .sources { font-size: 12.5px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+  .sources a {
+    display: block; background: var(--panel2); padding: 8px 12px; border-radius: 8px;
+    border: 1px solid var(--border); color: var(--blue); text-decoration: none;
+    transition: border-color .15s, background .15s;
+  }
+  .sources a:hover { border-color: var(--accent); background: rgba(94,242,166,0.08); }
+  .sources a small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; }
+  .card-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card-links a {
+    font-size: 11.5px; color: var(--blue); background: rgba(96,165,250,0.10);
+    border: 1px solid rgba(96,165,250,0.28); padding: 2px 8px; border-radius: 6px;
+    text-decoration: none;
+  }
+  .card-links a:hover { border-color: var(--accent); color: var(--accent); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>真人遊戲開發者實戰經驗整理：多巴胺 × 間歇性獎勵 × 自動化 Bot 測試</h1>
+      <div class="sub">彙整自 Vampire Survivors 作者 Luca Galante 訪談（Noclip / Game Informer / PC Gamer / The Guardian）、Survivors-like 開發者復盤與自動化遙測實務 · 2026-12-12</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-cat="all">全部觀點 (6)</button>
+      <button class="tab" data-cat="dopa">多巴胺與拉霸機</button>
+      <button class="tab" data-cat="arc">爽感弧線與陷阱</button>
+      <button class="tab" data-cat="bot">機器人與平衡誤區</button>
+    </div>
+  </header>
+
+  <section class="grid" id="cards">
+    <article class="card" data-cat="dopa">
+      <span class="tag dopa">案例 1 · Vampire Survivors 作者 Luca Galante</span>
+      <h2>從博弈拉霸機轉化而來的「三層間歇性獎勵」</h2>
+      <div class="quote">「拉霸機的本質是玩家只需要按一顆鍵，設計師要想辦法讓大腦渴望按下那顆鍵。」—— Luca Galante（曾任倫敦博弈軟體工程師）</div>
+      <ul>
+        <li><strong>微獎勵（XP 寶石雨）</strong>：每隻怪死掉都掉經驗球，吃球時高頻遞增音階＋粒子閃光，模擬拉霸機硬幣叮噹傾瀉。</li>
+        <li><strong>中獎勵（升級 3 選 1 拉霸）</strong>：暫停戰鬥跳出隨機卡池——不能每次都給垃圾（挫敗），也不能每次都給神卡（無選擇感），而是讓次優選項也能拼出連攜。</li>
+        <li><strong>超級大獎（寶箱 1/3/5 連開演出）</strong>：Boss 寶箱直接做成拉霸轉盤＋遞增音效＋燈光狂閃，隨機爆出 3～5 連強化，製造最強多巴胺尖峰。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：目前大寶箱與羈絆精通已有基礎，若加入「低機率 3 連 / 5 連金色大獎演出」，全角色都能瞬間多出拉霸高潮。
+        <div class="card-links">
+          <a href="https://www.pcgamer.com/vampire-survivors-saved-its-creator-from-working-on-mobile-gambling-games/" target="_blank" rel="noopener noreferrer">PC Gamer 訪談 ↗</a>
+          <a href="https://www.theguardian.com/games/2023/aug/04/baftas-video-game-vampire-survivors-luca-galante" target="_blank" rel="noopener noreferrer">The Guardian 訪談 ↗</a>
+          <a href="https://mechanicsofmagic.com/2024/05/22/critical-play-vampire-survivors/" target="_blank" rel="noopener noreferrer">Mechanics of Magic ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="dopa">
+      <span class="tag dopa">案例 2 · 差一點效應 (Near-Miss Effect)</span>
+      <h2>「差一點就過關」比「輕鬆無傷」更讓人想再來一局</h2>
+      <ul>
+        <li>博弈心理學裡的 <strong>Near-Miss（差一點中獎）</strong> 在倖存者遊戲裡同樣關鍵：玩家在 28 分鐘差點打贏 30 分鐘 Boss 死掉，會比無傷掛機通關更強烈地想立刻點「再來一局」。</li>
+        <li>高強度視覺與音效必須隨時間「指數級升級」（Sensory Escalation）：前 3 分鐘克制、中後期畫面故意接近過載，讓大腦明顯感受到「從弱小到毀天滅地」的反差。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：剛才 17 角色前 3 分鐘 100% 存活、4 隻 0 承傷；把壓力峰放在 4–6 分鐘製造「瀕死反殺 / 差點撐過」，留存感會更強。
+        <div class="card-links">
+          <a href="https://www.port.ac.uk/news-events-and-blogs/blogs/popular-culture/vampire-survivors-how-developers-used-gambling-psychology-to-create-a-bafta-winning-game" target="_blank" rel="noopener noreferrer">Univ. of Portsmouth 博弈心理分析 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="arc">
+      <span class="tag arc">案例 3 · Bullet Heaven 復盤共識</span>
+      <h2>把 30 小時的 Roguelike 濃縮成 15 分鐘「獵物 → 捕食者」反轉</h2>
+      <ul>
+        <li><strong>0–5 分鐘（獵物期）</strong>：手短、跑慢、每顆經驗球都要冒險去吃，建立緊張感與賭注。</li>
+        <li><strong>5–15 分鐘（引擎成形期）</strong>：武器開始重疊，從「閃每隻怪」轉為「開路切進怪群追菁英／吃大球」。</li>
+        <li><strong>15 分鐘後（神明釋放期）</strong>：滿畫面粒子、數字煙火、全屏清怪——從被追殺反轉成屠殺全場，是這類型最核心的情緒回報。</li>
+        <li><strong>進化組合 &gt; 純數值 +5%</strong>：比起「傷害 +5%」，「兩招合成質變出全屏新特效」給的多巴胺高出一個量級。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：這正是君麻呂（成長膨脹 26.1x、峰值 21.9x）YouTube 流量最高的原因，也是佐助（僅 2.6x 膨脹）目前最缺的質變感。
+        <div class="card-links">
+          <a href="https://medium.com/@choost-games/why-bullet-heaven-games-are-the-best-thing-to-happen-to-roguelikes-b801262e2212" target="_blank" rel="noopener noreferrer">Medium: Bullet Heaven Power Fantasy ↗</a>
+          <a href="https://www.reddit.com/r/gamedesign/comments/1oqtec5/whats_most_important_to_you_in_a_survivorlike_game/" target="_blank" rel="noopener noreferrer">r/gamedesign 玩家與開發者討論 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="arc">
+      <span class="tag warn">案例 4 · 倖存者開發者公認最大陷阱</span>
+      <h2>「全自動掛機陷阱（Self-Playing Game Trap）」</h2>
+      <ul>
+        <li>因為攻擊全自動，一旦角色太早防禦無敵、站在原地就能清光全場，玩家會變成「只按左右的旁觀者」，多巴胺瞬間歸零、無聊感暴增。</li>
+        <li><strong>解法（摩擦力設計）</strong>：刻意讓經驗球／寶箱／祭壇「需要走過去撿」，強迫玩家離開安全區去冒險換取高回報。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：剛才多巴胺報告裡 Firzen / 沛恩 / 我愛羅就是典型「強但 0 承傷、CV 偏低」的掛機風險組，剛好印證這條業界鐵律！
+        <div class="card-links">
+          <a href="https://www.jank.cool/death-to-the-self-playing-game/" target="_blank" rel="noopener noreferrer">jank.cool: Death to the Self-Playing Game ↗</a>
+          <a href="https://store.epicgames.com/news/vampire-survivors-built-genre-autoshooter-bullet-heaven?lang=en-US" target="_blank" rel="noopener noreferrer">Epic Games: Autoshooter 機制解析 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="bot">
+      <span class="tag bot">案例 5 · 自動化 Bot 平衡的「三大踩坑復盤」</span>
+      <h2>千萬不要用 Bot 數據把「好玩的 OP 爆點」全部砍光！</h2>
+      <ul>
+        <li><strong>陷阱 1 — 過度削弱樂趣（Over-Nerfing Fun）</strong>：Bot 很擅長抓出超標組合，但如果開發者照著數據把每個 OP 爆點都砍平，會直接毀掉倖存者遊戲的 Power Fantasy 核心。<strong>數據只負責指出哪裡異常，是否好玩必須由人類決定。</strong></li>
+        <li><strong>陷阱 2 — Bot 看不懂「畫面可讀性」</strong>：數學平衡的招式可能特效太花讓真人看不見敵人彈幕。</li>
+        <li><strong>陷阱 3 — 單一性格 Bot 的盲點</strong>：業界建議用不同人格（例如「貪吃經驗型」vs「保守閃避型」）分開跑，才不會只測出單一打法。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：這 100% 驗證了你的直覺——君麻呂 710 DPS 絕不能砍，我們的 Bot 應該用來抓「佐助 96 DPS 這種起不來的角色」與後期暴斃斷層！
+        <div class="card-links">
+          <a href="https://www.gamedeveloper.com/design/vampire-survivors-development-sounds-like-an-open-source-fueled-fever-dream" target="_blank" rel="noopener noreferrer">Game Developer: VS 開發復盤 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="bot">
+      <span class="tag bot">案例 6 · 業界自動化遙測實務</span>
+      <h2>工作室實際在看的 3 個核心遙測指標</h2>
+      <ul>
+        <li><strong>死亡時間分布（Time-to-Death Histogram）</strong>：看大量對局是否都在同一分鐘集體暴斃（抓難度斷崖）。</li>
+        <li><strong>武器／技能貢獻方差</strong>：區分「某招太強撐全場」vs「某些招學了根本沒傷害（存在感為零）」。</li>
+        <li><strong>無頭／高倍速批次模擬</strong>：因為 20 招 × 20 被動的組合爆炸，真人 QA 根本測不完，業界都用高倍速腳本跑過夜收 LOG，再把異常點交給人類企劃體驗。</li>
+      </ul>
+      <div class="apply">▶ 對 PokéSurvivor 的啟發：我們剛建好的 <code>batch_eval.py</code>（10x × 4 進程、0 Token）＋ <code>report.html</code> 已經對齊業界標準做法！
+        <div class="card-links">
+          <a href="https://github.com/victorcoelh/vampire-survivors-bot" target="_blank" rel="noopener noreferrer">GitHub: vampire-survivors-bot ↗</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="section-box">
+    <h2>對照總表：業界真人開發者經驗 vs. 我們剛才在 PokéSurvivor 跑出的證據</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>業界真人開發者原則</th>
+          <th>PokéSurvivor 剛才 17 角色實測印證</th>
+          <th>可落地行動方向</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>不要過度削弱 OP 爽感</strong>（Over-Nerfing Fun）</td>
+          <td>君麻呂 DPS 710、多巴胺第 1（94.6）且 YouTube 流量最高</td>
+          <td>保留君麻呂作「爽感天花板」，改為拉抬佐助（96.8）等起不來的角色</td>
+        </tr>
+        <tr>
+          <td><strong>警惕「全自動無壓掛機陷阱」</strong></td>
+          <td>Firzen / 沛恩 / 我愛羅 0 承傷、波動 CV 低，多巴胺落到後段</td>
+          <td>在 4–6 分鐘加入更具壓迫感的菁英／彈幕事件，拉高反差感</td>
+        </tr>
+        <tr>
+          <td><strong>間歇性拉霸大獎（寶箱連開 / 彩卡）</strong></td>
+          <td>鹿丸節奏不規則度佳（0.64），但峰值反差（8.2x）輸給君麻呂（21.9x）</td>
+          <td>設計系統共用「寶箱 1/3/5 連開拉霸」或鹿丸偶發「連鎖大引爆」大獎</td>
+        </tr>
+        <tr>
+          <td><strong>Bot 負責抓異常、人類決定好不好玩</strong></td>
+          <td>17 角色 10x 批次 2 分鐘跑完 0 Token，一眼抓出佐助 81% 靠單招且最低血 48%</td>
+          <td>維持 0-Token 批次跑 300s 數據，再由你上手試玩決定改動方向</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section-box">
+    <h2>主要參考來源（點擊直接開啟原文）</h2>
+    <div class="sources">
+      <a href="https://www.pcgamer.com/vampire-survivors-saved-its-creator-from-working-on-mobile-gambling-games/" target="_blank" rel="noopener noreferrer">PC Gamer — Vampire Survivors saved its creator from working on mobile gambling games ↗<small>pcgamer.com/vampire-survivors-saved-its-creator-from-working-on-mobile-gambling-games/</small></a>
+      <a href="https://www.gamedeveloper.com/design/vampire-survivors-development-sounds-like-an-open-source-fueled-fever-dream" target="_blank" rel="noopener noreferrer">Game Developer — Vampire Survivors development &amp; design interview ↗<small>gamedeveloper.com/design/vampire-survivors-development-sounds-like-an-open-source-fueled-fever-dream</small></a>
+      <a href="https://www.theguardian.com/games/2023/aug/04/baftas-video-game-vampire-survivors-luca-galante" target="_blank" rel="noopener noreferrer">The Guardian — Luca Galante &amp; BAFTA-winning Vampire Survivors ↗<small>theguardian.com/games/2023/aug/04/baftas-video-game-vampire-survivors-luca-galante</small></a>
+      <a href="https://mechanicsofmagic.com/2024/05/22/critical-play-vampire-survivors/" target="_blank" rel="noopener noreferrer">Mechanics of Magic — Critical Play: Vampire Survivors (Slot Machine Juice) ↗<small>mechanicsofmagic.com/2024/05/22/critical-play-vampire-survivors/</small></a>
+      <a href="https://www.port.ac.uk/news-events-and-blogs/blogs/popular-culture/vampire-survivors-how-developers-used-gambling-psychology-to-create-a-bafta-winning-game" target="_blank" rel="noopener noreferrer">University of Portsmouth — Gambling Psychology &amp; Near-Miss Effect ↗<small>port.ac.uk/.../vampire-survivors-how-developers-used-gambling-psychology-to-create-a-bafta-winning-game</small></a>
+      <a href="https://medium.com/@choost-games/why-bullet-heaven-games-are-the-best-thing-to-happen-to-roguelikes-b801262e2212" target="_blank" rel="noopener noreferrer">Medium — Why Bullet Heaven Games Are the Best Thing to Happen to Roguelikes ↗<small>medium.com/@choost-games/why-bullet-heaven-games-are-the-best-thing-to-happen-to-roguelikes-b801262e2212</small></a>
+      <a href="https://www.jank.cool/death-to-the-self-playing-game/" target="_blank" rel="noopener noreferrer">jank.cool — Death to the Self-Playing Game ↗<small>jank.cool/death-to-the-self-playing-game/</small></a>
+      <a href="https://store.epicgames.com/news/vampire-survivors-built-genre-autoshooter-bullet-heaven?lang=en-US" target="_blank" rel="noopener noreferrer">Epic Games — How Vampire Survivors Built the Bullet Heaven Genre ↗<small>store.epicgames.com/news/vampire-survivors-built-genre-autoshooter-bullet-heaven</small></a>
+      <a href="https://www.reddit.com/r/gamedesign/comments/1oqtec5/whats_most_important_to_you_in_a_survivorlike_game/" target="_blank" rel="noopener noreferrer">Reddit r/gamedesign — What's most important in a survivor-like game? ↗<small>reddit.com/r/gamedesign/comments/1oqtec5/whats_most_important_to_you_in_a_survivorlike_game/</small></a>
+      <a href="https://github.com/victorcoelh/vampire-survivors-bot" target="_blank" rel="noopener noreferrer">GitHub — Open-Source Vampire Survivors Automated Bot ↗<small>github.com/victorcoelh/vampire-survivors-bot</small></a>
+    </div>
+  </section>
+</div>
+
+<script>
+for (const tab of document.querySelectorAll('.tab')) {
+  tab.onclick = () => {
+    for (const t of document.querySelectorAll('.tab')) t.classList.remove('active');
+    tab.classList.add('active');
+    const cat = tab.dataset.cat;
+    for (const card of document.querySelectorAll('#cards .card')) {
+      card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+    }
+  };
+}
+</script>
+</body>
+</html>

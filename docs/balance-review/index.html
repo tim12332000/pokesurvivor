@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PokéSurvivor 復盤與平衡調整參考資料中心</title>
+<style>
+  :root {
+    --bg: #0b101d; --panel: #131b2e; --panel2: #18233c;
+    --border: #263657; --text: #e6edf7; --muted: #8fa3c4;
+    --accent: #5ef2a6; --blue: #60a5fa; --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.55;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 22px 60px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 22px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h2 { margin: 0; font-size: 16.5px; }
+  .card p { margin: 0; font-size: 13px; color: #cbd5e1; }
+  .btn {
+    display: inline-block; margin-top: auto; width: fit-content;
+    background: var(--accent); color: #09121e; font-weight: 700;
+    padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 13px;
+  }
+  .btn.sec { background: var(--panel2); color: var(--blue); border: 1px solid var(--border); }
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .box h2 { margin: 0 0 12px; font-size: 16px; }
+  .cmd-row {
+    background: #0d1424; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .cmd-row .label { font-size: 12px; color: var(--gold); font-weight: 600; width: 100%; margin-bottom: 2px; }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: 12.5px; color: #dbeafe; word-break: break-all; }
+  .copy {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; white-space: nowrap;
+  }
+  .copy:hover { border-color: var(--accent); color: var(--accent); }
+  ul { margin: 0; padding-left: 18px; font-size: 13px; color: #cbd5e1; }
+  li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PokéSurvivor 復盤與平衡調整參考資料中心</h1>
+  <div class="sub">目錄位置：<code>docs/balance-review/</code>（僅供內部開發與復盤，不在公開 GitHub Pages 發布清單內）</div>
+
+  <section class="grid">
+    <div class="card">
+      <h2>📊 全 17 角色平衡 × 多巴胺儀表板（基準快照）</h2>
+      <p>2026-12-11 基準版（Lv1 × 180s × 10x 平行實測）。含多巴胺指數、平均 DPS、峰值反差、波動 CV、2s 最高清怪、成長膨脹、SVG 時序曲線與逐招傷害佔比。</p>
+      <a class="btn" href="./roster_dashboard_20261211.html">開啟基準互動儀表板 →</a>
+    </div>
+
+    <div class="card">
+      <h2>🧠 真人遊戲開發者實戰經驗研究</h2>
+      <p>彙整 Vampire Survivors 作者 Luca Galante 訪談、Bullet Heaven 復盤與自動化 Bot 平衡誤區（含 10 篇真實直連原文與 PokéSurvivor 落地對照）。</p>
+      <a class="btn" href="./human_dev_insights.html">開啟開發者經驗報告 →</a>
+    </div>
+
+    <div class="card">
+      <h2>📁 基準數據 JSON 與最新動態報表</h2>
+      <p><code>baseline_17heroes_180s_20261211.json</code> 保存 17 角色基準指標供改版前後比對；每次跑完批次測試的最新動態報表會自動輸出至 <code>output/bot-logs/report.html</code>。</p>
+      <a class="btn sec" href="./baseline_17heroes_180s_20261211.json">檢視基準 JSON →</a>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>⚡ 0-Token 本機常用指令速查（在 PowerShell 直接貼上執行）</h2>
+    <div class="cmd-row">
+      <div class="label">1. 全 17 位跨界角色高速批次測試（180s @ 10x，4 進程約 2 分鐘，自動更新 HTML 儀表板）</div>
+      <code>python tools/batch_eval.py --heroes all --seconds 180 --runs 1 --speed 10 --workers 4</code>
+      <button class="copy">複製</button>
+    </div>
+    <div class="cmd-row">
+      <div class="label">2. 鎖定特定角色跑 3 局 × 5 分鐘（300s 壓力測試取平均，例如佐助 / 天天 / 鹿丸）</div>
+      <code>python tools/batch_eval.py --heroes 30002,30009,30017 --seconds 300 --runs 3 --speed 10 --workers 4</code>
+      <button class="copy">複製</button>
+    </div>
+    <div class="cmd-row">
+      <div class="label">3. 單獨重新產生最新互動 HTML 儀表板（output/bot-logs/report.html）</div>
+      <code>python tools/bot/build_html_report.py</code>
+      <button class="copy">複製</button>
+    </div>
+    <div class="cmd-row">
+      <div class="label">4. 開啟本機即時觀看伺服器（瀏覽器開 http://127.0.0.1:8765/.omx/digimon.html?lang=zh-TW&amp;layout=wide&amp;bot=1&amp;speed=10）</div>
+      <code>python tools/bot/serve_live.py</code>
+      <button class="copy">複製</button>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>📌 目錄檔案清單</h2>
+    <ul>
+      <li><code>docs/balance-review/index.html</code> — 本導覽首頁</li>
+      <li><code>docs/balance-review/roster_dashboard_20261211.html</code> — 全 17 角色 180s @ 10x 基準互動報告快照</li>
+      <li><code>docs/balance-review/human_dev_insights.html</code> — 真人遊戲開發者多巴胺／間歇性獎勵／Bot 平衡實戰整理（含 10 篇原文連結）</li>
+      <li><code>docs/balance-review/baseline_17heroes_180s_20261211.json</code> — 17 角色基準多巴胺與 DPS 數據 JSON</li>
+      <li><code>output/bot-logs/</code> — 每次跑局即時產生的原始復盤 LOG（<code>*.json</code>、<code>index.jsonl</code>、<code>report.html</code>）</li>
+    </ul>
+  </section>
+</div>
+<script>
+for (const btn of document.querySelectorAll('.copy')) {
+  btn.onclick = () => {
+    const code = btn.parentElement.querySelector('code').textContent;
+    navigator.clipboard?.writeText(code);
+    btn.textContent = '已複製 ✓';
+    setTimeout(() => { btn.textContent = '複製'; }, 1400);
+  };
+}
+</script>
+</body>
+</html>
