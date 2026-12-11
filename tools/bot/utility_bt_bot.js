@@ -1474,7 +1474,91 @@
 
   // ---------------- Browser-Native Live Auto-Driver ----------------
 
-  const live = { timer: null, rafId: null, simDrive: false, simAcc: 0, held: new Set(), lastCardTime: 0, cardPauseMs: 220, modalOpenedAt: 0, origShow: null, currentOffer: null };
+  const live = { timer: null, rafId: null, simDrive: false, simAcc: 0, held: new Set(), lastCardTime: 0, cardPauseMs: 220, cardHighlightMs: 0, modalOpenedAt: 0, pendingClick: false, origShow: null, currentOffer: null };
+
+  function ensureCardFxStyle() {
+    if (document.getElementById('ps-bot-card-fx-style')) return;
+    const st = document.createElement('style');
+    st.id = 'ps-bot-card-fx-style';
+    st.textContent = `
+      @keyframes psBotTapRipple {
+        0% { transform: translate(-50%,-50%) scale(0.35); opacity: 0.95; }
+        100% { transform: translate(-50%,-50%) scale(1.7); opacity: 0; }
+      }
+      .ps-bot-picked {
+        position: relative !important;
+        transform: scale(1.035) !important;
+        outline: 3px solid #ffd84d !important;
+        box-shadow: 0 0 22px rgba(255, 216, 77, 0.85), inset 0 0 14px rgba(94, 242, 166, 0.35) !important;
+        transition: transform 0.14s ease-out, box-shadow 0.14s ease-out !important;
+        z-index: 5 !important;
+      }
+      .ps-bot-dim {
+        opacity: 0.42 !important;
+        transition: opacity 0.14s ease-out !important;
+      }
+      .ps-bot-tap-ring {
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        border: 3px solid #ffd84d;
+        background: rgba(255, 216, 77, 0.25);
+        pointer-events: none;
+        animation: psBotTapRipple 0.36s ease-out forwards;
+        z-index: 9;
+      }
+      .ps-bot-pick-tag {
+        position: absolute;
+        right: 8px; top: 6px;
+        background: #ffd84d;
+        color: #111827;
+        font-weight: 800;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 99px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+        pointer-events: none;
+        z-index: 10;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function clickWithHighlight(targetEl, siblingEls) {
+    if (!targetEl) return;
+    const dur = live.cardHighlightMs || 0;
+    if (dur <= 0) {
+      targetEl.click();
+      return;
+    }
+    ensureCardFxStyle();
+    live.pendingClick = true;
+    for (const s of (siblingEls || [])) {
+      if (s && s !== targetEl) s.classList.add('ps-bot-dim');
+    }
+    targetEl.classList.add('ps-bot-picked');
+    const ring = document.createElement('span');
+    ring.className = 'ps-bot-tap-ring';
+    const tag = document.createElement('span');
+    tag.className = 'ps-bot-pick-tag';
+    tag.textContent = '✓ 選擇';
+    targetEl.appendChild(ring);
+    targetEl.appendChild(tag);
+    setTimeout(() => {
+      try {
+        ring.remove();
+        tag.remove();
+        targetEl.classList.remove('ps-bot-picked');
+        for (const s of (siblingEls || [])) if (s) s.classList.remove('ps-bot-dim');
+        targetEl.click();
+      } finally {
+        live.pendingClick = false;
+        live.lastCardTime = performance.now();
+        live.modalOpenedAt = 0;
+      }
+    }, dur);
+  }
 
   function startRafOverlay() {
     if (live.rafId) return;
@@ -1581,9 +1665,15 @@
         if (telemetry.playerRef && res.state === 'playing' && performance.now() - telemetry.lastCheckpointWall >= 10000) {
           postLog(false);
         }
+        if (live.pendingClick) {
+          syncDomKeys([]);
+          return;
+        }
         if (isVisible('council-choice')) {
           syncDomKeys([]);
           const now = performance.now();
+          if (!live.modalOpenedAt) live.modalOpenedAt = now;
+          if (now - live.modalOpenedAt < live.cardPauseMs) return;
           if (now - live.lastCardTime < 260) return;
           const btns = [...document.querySelectorAll('#council-choice button')].filter(b => !b.disabled);
           if (btns.length > 0) {
@@ -1609,25 +1699,31 @@
               choices
             });
             live.lastCardTime = now;
-            bestBtn.click();
+            clickWithHighlight(bestBtn, btns);
           }
           return;
         }
         if (isVisible('scr-item')) {
           syncDomKeys([]);
-          const c = document.querySelector('#item-cards .card');
-          if (c) {
-            telemetry.events.push({ type: 'item_pick', t: +(res.time || 0).toFixed(2), title: (c.textContent || '').trim().slice(0, 60) });
-            c.click();
+          const now = performance.now();
+          if (!live.modalOpenedAt) live.modalOpenedAt = now;
+          if (now - live.modalOpenedAt < live.cardPauseMs) return;
+          const cards = [...document.querySelectorAll('#item-cards .card')];
+          if (cards.length > 0) {
+            telemetry.events.push({ type: 'item_pick', t: +(res.time || 0).toFixed(2), title: (cards[0].textContent || '').trim().slice(0, 60) });
+            clickWithHighlight(cards[0], cards);
           }
           return;
         }
         if (isVisible('scr-bond')) {
           syncDomKeys([]);
-          const c = document.querySelector('#bond-cards .card');
-          if (c) {
-            telemetry.events.push({ type: 'bond_pick', t: +(res.time || 0).toFixed(2), title: (c.textContent || '').trim().slice(0, 60) });
-            c.click();
+          const now = performance.now();
+          if (!live.modalOpenedAt) live.modalOpenedAt = now;
+          if (now - live.modalOpenedAt < live.cardPauseMs) return;
+          const cards = [...document.querySelectorAll('#bond-cards .card')];
+          if (cards.length > 0) {
+            telemetry.events.push({ type: 'bond_pick', t: +(res.time || 0).toFixed(2), title: (cards[0].textContent || '').trim().slice(0, 60) });
+            clickWithHighlight(cards[0], cards);
           }
           return;
         }
@@ -1637,7 +1733,7 @@
           if (!live.modalOpenedAt) live.modalOpenedAt = now;
           if (now - live.modalOpenedAt < live.cardPauseMs) return;
           if (now - live.lastCardTime < 220) return;
-          const cards = document.querySelectorAll('#cards .card');
+          const cards = [...document.querySelectorAll('#cards .card')];
           if (cards.length > 0) {
             let idx = 0;
             let scored = null;
@@ -1653,8 +1749,7 @@
               options: scored || []
             });
             live.lastCardTime = now;
-            live.modalOpenedAt = 0;
-            cards[Math.min(idx, cards.length - 1)].click();
+            clickWithHighlight(cards[Math.min(idx, cards.length - 1)], cards);
           }
           return;
         } else {
@@ -1689,6 +1784,7 @@
     setSpeed,
     setPersona,
     setCardPauseMs(ms) { live.cardPauseMs = Math.max(100, Number(ms) || 220); },
+    setCardHighlightMs(ms) { live.cardHighlightMs = Math.max(0, Number(ms) || 0); },
     PERSONAS: Object.keys(PERSONAS),
     enableSimDrive(v) { installTelemetryHooks(); startRafOverlay(); live.simDrive = !!v; },
     exportLog,

@@ -279,7 +279,8 @@ def main():
     ap.add_argument('--die-around', type=float, default=150.0, help='Target game second for dramatic death (default: 150 / 2:30)')
     ap.add_argument('--speed', type=float, default=2.0, help='Recording playback speed (default: 2.0)')
     ap.add_argument('--fps', type=int, default=60, help='Capture FPS (default: 60)')
-    ap.add_argument('--card-pause-ms', type=int, default=850, help='Milliseconds to display level-up cards before bot clicks (default: 850)')
+    ap.add_argument('--card-pause-ms', type=int, default=550, help='Milliseconds to preview cards before highlight (default: 550)')
+    ap.add_argument('--card-highlight-ms', type=int, default=380, help='Milliseconds for golden pick highlight + ripple animation (default: 380)')
     ap.add_argument('--audio', default='system', choices=['system', 'none'], help='Audio capture mode for freecam (default: system)')
     ap.add_argument('--portrait', action='store_true', help='Record in 9:16 mobile portrait layout for YouTube Shorts')
     ap.add_argument('--out', default='', help='Custom output path (without/with extension)')
@@ -372,7 +373,7 @@ def main():
                 t = st['t']
 
                 if not recording and t >= args.start_rec:
-                    page.evaluate(f'window.PSBot.setSpeed({args.speed}); window.PSBot.setCardPauseMs({args.card_pause_ms});')
+                    page.evaluate(f'window.PSBot.setSpeed({args.speed}); window.PSBot.setCardPauseMs({args.card_pause_ms}); window.PSBot.setCardHighlightMs({args.card_highlight_ms});')
                     if args.backend == 'freecam':
                         res = freecam_cmd(
                             'start', '--session', session_id, '--hwnd', str(hwnd),
