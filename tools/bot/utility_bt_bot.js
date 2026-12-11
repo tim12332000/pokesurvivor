@@ -73,8 +73,11 @@
   }
 
   /**
-   * UtilitySelector: scores each branch dynamically (0..100+) and executes the winner.
-   * Applies a small hysteresis bonus to the currently active branch to prevent thrashing.
+   * UtilitySelector (Bounded Rationality):
+   * - When temperature <= 0 (pro persona): pure argmax optimal choice.
+   * - When temperature > 0 (human personas): Softmax probabilistic sampling over
+   *   candidate branches so the bot naturally exhibits impulse, curiosity, and
+   *   human-like sub-optimality rather than robotic optimal play.
    */
   class UtilitySelector {
     constructor(name, branches, hysteresis = 11) {
@@ -85,99 +88,151 @@
     }
     tick(bb) {
       const scored = [];
-      let best = null;
-      let bestTotal = -Infinity;
       for (const b of this.branches) {
         const raw = Math.max(0, b.score(bb));
         const bonus = b.name === this.activeName && raw > 0 ? this.hysteresis : 0;
         const total = raw + bonus;
-        scored.push({ name: b.name, raw: Math.round(raw), bonus, total: Math.round(total) });
-        if (total > bestTotal) {
-          bestTotal = total;
-          best = b;
-        }
+        scored.push({ branch: b, name: b.name, raw: Math.round(raw), bonus, total: Math.round(total) });
       }
-      bb.utilityScores = scored;
-      if (!best || bestTotal <= 0) {
+      bb.utilityScores = scored.map(s => ({ name: s.name, raw: s.raw, bonus: s.bonus, total: s.total }));
+      const valid = scored.filter(s => s.total > 0);
+      if (!valid.length) {
         this.activeName = null;
         return { status: 'FAILURE', node: this.name };
       }
-      this.activeName = best.name;
-      const res = best.node.tick(bb);
+
+      const temp = (bb.persona && bb.persona.branchTemp) || 0;
+      let chosen = null;
+      if (temp <= 0.01) {
+        chosen = valid.reduce((a, b) => (b.total > a.total ? b : a));
+      } else {
+        const maxS = Math.max(...valid.map(v => v.total));
+        const weights = valid.map(v => Math.exp((v.total - maxS) / temp));
+        const sumW = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * sumW;
+        chosen = valid[valid.length - 1];
+        for (let i = 0; i < valid.length; i++) {
+          r -= weights[i];
+          if (r <= 0) { chosen = valid[i]; break; }
+        }
+      }
+
+      this.activeName = chosen.name;
+      const topScore = Math.max(...valid.map(v => v.total));
+      bb.pickedSuboptimal = chosen.total < topScore;
+      const res = chosen.branch.node.tick(bb);
       if (res && res.status === 'SUCCESS') {
-        bb.activeBranch = best.name;
-        return { status: 'SUCCESS', node: best.name };
+        bb.activeBranch = chosen.name;
+        return { status: 'SUCCESS', node: chosen.name };
       }
       return { status: 'FAILURE', node: this.name };
     }
   }
 
-  // ---------------- Human-like Player Personas ----------------
-  // Models realistic human reaction times (in GAME seconds, so 10x stays frame-independent),
-  // steering imprecision, awareness radius, and playstyle weights.
+  // ---------------- Human-like Player Personas (Bounded Rationality + Dopamine) ----------------
+  // Calibrated from real human telemetry (434s Shikamaru recording):
+  //   - Dual-speed reaction: ~0.48s game-time casual cruise vs ~0.25s crisis/hazard reflex
+  //   - Causal idle pauses (~18-20% when safe) instead of 100% hyperactive motion
+  //   - Camera-bounded perception (G.Camera.sees) instead of 360-deg off-screen omniscience
+  //   - Softmax probabilistic choice (branchTemp / cardTemp) instead of pure argmax optimal play
   const PERSONAS = {
     human: {
-      label: '一般真人',
-      decisionInterval: 0.24,   // ~240ms human visual reaction time
-      evadeMul: 0.92,
-      xpWeight: 1.05,
-      specialWeight: 1.05,
-      healWeight: 1.0,
-      projLookahead: 0.35,      // notices fast shots later than an aimbot
-      projReactChance: 0.72,    // occasionally misses a late projectile telegraph
-      steerNoiseRad: 0.16,      // ~9 deg human input imprecision
-      cardJitter: 14,
-      lethalPad: 22
+      label: '擬真玩家',
+      cruiseInterval: 0.46,     // ~0.46s game-time calm direction holds (measured human median: 0.48s)
+      crisisInterval: 0.25,     // ~0.25s game-time hazard/danger reflex (measured human median: 0.255s)
+      cameraOnly: true,         // only reacts to threats visible inside actual screen viewport
+      idleChanceWhenSafe: 0.24, // natural pause when no immediate threat (targets ~15-22% total idle)
+      evadeMul: 0.72,           // willing to fight closer (~90-140px) like real players
+      impulseMul: 1.35,         // hyperbolic discounting: tempted by chests/magnets/big XP
+      xpWeight: 1.15,
+      specialWeight: 1.3,
+      healWeight: 0.95,
+      curiosityBonus: 22,       // prefers trying unlearned skills / new combos
+      projLookahead: 0.34,
+      projReactChance: 0.72,
+      steerNoiseRad: 0.17,
+      branchTemp: 14,           // Softmax temperature for non-optimal human branch choice
+      cardTemp: 16,             // Softmax temperature for upgrade card curiosity/imperfection
+      cardJitter: 10,
+      lethalPad: 18
     },
     greedy: {
-      label: '貪吃搶球',
-      decisionInterval: 0.24,
-      evadeMul: 0.68,
-      xpWeight: 1.42,
-      specialWeight: 1.45,
-      healWeight: 0.75,
-      projLookahead: 0.28,
+      label: '衝動搶球',
+      cruiseInterval: 0.42,
+      crisisInterval: 0.26,
+      cameraOnly: true,
+      idleChanceWhenSafe: 0.12,
+      evadeMul: 0.52,
+      impulseMul: 1.75,
+      xpWeight: 1.5,
+      specialWeight: 1.6,
+      healWeight: 0.65,
+      curiosityBonus: 26,
+      projLookahead: 0.26,
       projReactChance: 0.55,
-      steerNoiseRad: 0.18,
-      cardJitter: 18,
-      lethalPad: 12
+      steerNoiseRad: 0.2,
+      branchTemp: 18,
+      cardTemp: 20,
+      cardJitter: 14,
+      lethalPad: 10
     },
     novice: {
       label: '新手休閒',
-      decisionInterval: 0.38,   // ~380ms slower reaction
-      evadeMul: 0.58,
-      xpWeight: 0.9,
-      specialWeight: 0.85,
-      healWeight: 0.85,
-      projLookahead: 0.22,
-      projReactChance: 0.4,
-      steerNoiseRad: 0.28,      // ~16 deg rougher movement
-      cardJitter: 28,
-      lethalPad: 8
+      cruiseInterval: 0.62,
+      crisisInterval: 0.38,
+      cameraOnly: true,
+      idleChanceWhenSafe: 0.34,
+      evadeMul: 0.48,
+      impulseMul: 1.2,
+      xpWeight: 0.95,
+      specialWeight: 0.9,
+      healWeight: 0.8,
+      curiosityBonus: 30,
+      projLookahead: 0.2,
+      projReactChance: 0.38,
+      steerNoiseRad: 0.28,
+      branchTemp: 24,
+      cardTemp: 28,
+      cardJitter: 20,
+      lethalPad: 6
     },
     cautious: {
       label: '保守老手',
-      decisionInterval: 0.15,   // ~150ms fast veteran reaction
-      evadeMul: 1.25,
-      xpWeight: 0.85,
-      specialWeight: 0.9,
+      cruiseInterval: 0.32,
+      crisisInterval: 0.16,
+      cameraOnly: true,
+      idleChanceWhenSafe: 0.10,
+      evadeMul: 1.15,
+      impulseMul: 0.9,
+      xpWeight: 0.9,
+      specialWeight: 0.95,
       healWeight: 1.25,
-      projLookahead: 0.55,
-      projReactChance: 0.9,
+      curiosityBonus: 12,
+      projLookahead: 0.5,
+      projReactChance: 0.88,
       steerNoiseRad: 0.08,
-      cardJitter: 8,
-      lethalPad: 34
+      branchTemp: 7,
+      cardTemp: 8,
+      cardJitter: 6,
+      lethalPad: 28
     },
     pro: {
       label: '極限AI',
-      decisionInterval: 0.05,   // 50ms superhuman upper-bound baseline
+      cruiseInterval: 0.05,
+      crisisInterval: 0.05,
+      cameraOnly: false,        // 360-deg full perception upper-bound reference
+      idleChanceWhenSafe: 0.0,
       evadeMul: 1.0,
+      impulseMul: 1.0,
       xpWeight: 1.0,
       specialWeight: 1.0,
       healWeight: 1.0,
+      curiosityBonus: 0,
       projLookahead: 0.65,
       projReactChance: 1.0,
       steerNoiseRad: 0.0,
+      branchTemp: 0,            // pure argmax optimal choice
+      cardTemp: 0,
       cardJitter: 0,
       lethalPad: 34
     }
@@ -196,11 +251,11 @@
   // ---------------- Hero Profiles ----------------
 
   const HERO_PROFILES = {
-    // Shikamaru (30017): mid-range shadow control + chain burst
+    // Shikamaru (30017): calibrated to real-human spacing (median 119px, P25 82px)
     30017: {
       name: '鹿丸',
-      idealMin: 115,
-      idealMax: 215,
+      idealMin: 82,
+      idealMax: 158,
       preferredSkills: [
         'naruto-shikamaru',
         'naruto-shikamaru-sewing',
@@ -309,10 +364,12 @@
 
     if (!p || p.dead || state_s !== 'playing') return bb;
 
-    // 1. Enemies within 480px
+    // 1. Enemies (camera-bounded for human personas — no off-screen omniscience!)
     const rawEnemies = G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 480) : [];
+    const canSee = (x, y) => !persona.cameraOnly || !G.Camera || !G.Camera.sees || G.Camera.sees(x, y, 24);
     for (const e of rawEnemies) {
       if (!e || e.dead) continue;
+      if (!canSee(e.x, e.y)) continue;
       const dx = e.x - p.x, dy = e.y - p.y;
       const d = Math.hypot(dx, dy);
       const held = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(e));
@@ -328,11 +385,12 @@
       }
     }
 
-    // 2. Hostile projectiles (with human-like awareness chance & shorter lookahead)
+    // 2. Hostile projectiles (camera-bounded + human awareness chance + shorter lookahead)
     const allProj = G.Projectiles ? G.Projectiles.all() : [];
     let soonestT = Infinity;
     for (const pr of allProj) {
       if (!pr || pr.friendly) continue;
+      if (!canSee(pr.x, pr.y)) continue;
       if (!projNoticed.has(pr)) {
         projNoticed.set(pr, Math.random() < persona.projReactChance);
       }
@@ -463,6 +521,7 @@
   function computeSteering(bb) {
     const p = bb.p;
     if (!p || !bb.intent) return { vx: 0, vy: 0, keys: [] };
+    if (bb.intent.kind === 'idle') return { vx: 0, vy: 0, keys: [] };
 
     const intent = bb.intent;
     const toX = intent.tx - p.x, toY = intent.ty - p.y;
@@ -629,7 +688,8 @@
       node: new Action('Action:SeekSpecial', bb => {
         const sp = bb.bestSpecial;
         if (!sp) return false;
-        bb.intent = { kind: 'special', tx: sp.x, ty: sp.y, weight: 1.3, evadeWeight: 1.25, label: `互動 (${sp.kind})` };
+        const imp = bb.persona.impulseMul || 1.0;
+        bb.intent = { kind: 'special', tx: sp.x, ty: sp.y, weight: 1.35 * imp, evadeWeight: Math.max(0.45, 1.15 / imp), label: `衝動搶誘餌 (${sp.kind})` };
         return true;
       })
     },
@@ -643,7 +703,23 @@
       node: new Action('Action:CollectXP', bb => {
         const xp = bb.bestXp;
         if (!xp) return false;
-        bb.intent = { kind: 'xp', tx: xp.x, ty: xp.y, weight: 1.15, evadeWeight: 1.35, label: `吸經驗 (${xp.count})` };
+        const imp = bb.persona.impulseMul || 1.0;
+        bb.intent = { kind: 'xp', tx: xp.x, ty: xp.y, weight: 1.15 * imp, evadeWeight: Math.max(0.55, 1.2 / imp), label: `吸經驗 (${xp.count})` };
+        return true;
+      })
+    },
+    {
+      name: 'CausalIdle',
+      score(bb) {
+        const chance = bb.persona.idleChanceWhenSafe || 0;
+        if (chance <= 0) return 0;
+        // Real players pause briefly when no enemy is close and no hazard/shot is active
+        const safe = !bb.insideHazard && !bb.incomingShot && bb.nearestThreatDist > 105;
+        if (!safe) return 0;
+        return Math.random() < chance ? 58 : 8;
+      },
+      node: new Action('Action:CausalIdle', bb => {
+        bb.intent = { kind: 'idle', tx: bb.p.x, ty: bb.p.y, weight: 0, evadeWeight: 0, label: '安全停頓觀望' };
         return true;
       })
     },
@@ -716,7 +792,7 @@
       const skillId = key.replace(/^(new|up):/, '');
       const isCore = corePool.includes(skillId);
       if (card.type === 'new') {
-        score = isCore ? w.newCore : 85;
+        score = (isCore ? w.newCore : 85) + (getPersona().curiosityBonus || 0);
         if (skillId === 'naruto-shikamaru-tactics') score += 12;
         if (skillId === 'naruto-shikamaru-sewing') score += 8;
         if (skillId === 'naruto-shikamaru-strangle') score += 10;
@@ -737,6 +813,32 @@
       return { idx, key, title: card.title, type: card.type, score: Math.round(score) };
     });
     scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+    // Softmax probabilistic pick for bounded-rationality human personas
+    const cTemp = getPersona().cardTemp || 0;
+    if (cTemp > 0.01 && scored.length > 1) {
+      const maxS = scored[0].score;
+      const ws = scored.map(c => Math.exp((c.score - maxS) / cTemp));
+      const sumW = ws.reduce((a, b) => a + b, 0);
+      let r = Math.random() * sumW, pickPos = 0;
+      for (let i = 0; i < scored.length; i++) {
+        r -= ws[i];
+        if (r <= 0) { pickPos = i; break; }
+      }
+      if (pickPos > 0) {
+        const [picked] = scored.splice(pickPos, 1);
+        picked.suboptimal = true;
+        scored.unshift(picked);
+        telemetry.rewardProcess.cardSuboptimalPicks++;
+      } else {
+        scored[0].suboptimal = false;
+        telemetry.rewardProcess.cardTopPicks++;
+      }
+      if (scored[0] && scored[0].type === 'new') telemetry.rewardProcess.cardCuriosityNewPicks++;
+    } else if (scored.length > 0) {
+      scored[0].suboptimal = false;
+      telemetry.rewardProcess.cardTopPicks++;
+      if (scored[0].type === 'new') telemetry.rewardProcess.cardCuriosityNewPicks++;
+    }
     return scored;
   }
 
@@ -1002,7 +1104,18 @@
     lastSampleDmg: 0,
     lastCheckpointWall: 0,
     finalSent: false,
-    deathContext: null
+    deathContext: null,
+    rewardProcess: {
+      optimalBranchPicks: 0,
+      suboptimalBranchPicks: 0,
+      impulseSpecialPicks: 0,
+      causalIdlePicks: 0,
+      crisisDecisions: 0,
+      cruiseDecisions: 0,
+      cardTopPicks: 0,
+      cardSuboptimalPicks: 0,
+      cardCuriosityNewPicks: 0
+    }
   };
 
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -1032,6 +1145,17 @@
     telemetry.lastCheckpointWall = performance.now();
     telemetry.finalSent = false;
     telemetry.deathContext = null;
+    telemetry.rewardProcess = {
+      optimalBranchPicks: 0,
+      suboptimalBranchPicks: 0,
+      impulseSpecialPicks: 0,
+      causalIdlePicks: 0,
+      crisisDecisions: 0,
+      cruiseDecisions: 0,
+      cardTopPicks: 0,
+      cardSuboptimalPicks: 0,
+      cardCuriosityNewPicks: 0
+    };
     state.branchTicks = {};
     state.totalTicks = 0;
     state.fpsSamples = [];
@@ -1114,8 +1238,15 @@
             G.Game.debugSpeed(state.targetSpeed);
           }
           live.simAcc += dt;
-          const interval = getPersona().decisionInterval || 0.24;
-          if (live.simAcc >= interval) { // game-time human reaction cadence — speed & FPS independent!
+          const pCfg = getPersona();
+          const curT = G.Game.st ? G.Game.st.time : 0;
+          const recentlyHurt = telemetry.events.length > 0 && (() => {
+            const last = telemetry.events[telemetry.events.length - 1];
+            return last && last.type === 'damage_taken' && (curT - last.t) < 2.0;
+          })();
+          const inCrisis = !!(recentlyHurt || (state.lastBB && (state.lastBB.lethalDanger || state.lastBB.insideHazard || state.lastBB.incomingShot)));
+          const interval = inCrisis ? (pCfg.crisisInterval || 0.25) : (pCfg.cruiseInterval || 0.46);
+          if (live.simAcc >= interval) { // dual-speed human reaction cadence (game-time, FPS-independent)
             live.simAcc = 0;
             const res = decideOnly();
             syncDomKeys(res.keys);
@@ -1158,6 +1289,8 @@
       bossAlive: !!(G.EnemyMgr && G.EnemyMgr.bossAlive && G.EnemyMgr.bossAlive()),
       projectilesNear: bb.projectiles.length,
       activeBranch: bb.activeBranch,
+      pickedSuboptimal: !!bb.pickedSuboptimal,
+      inCrisis: !!(bb.lethalDanger || bb.insideHazard || bb.incomingShot),
       utilityScores: (bb.utilityScores || []).reduce((acc, s) => { acc[s.name] = s.total; return acc; }, {}),
       x: Math.round(bb.p.x),
       y: Math.round(bb.p.y)
@@ -1194,7 +1327,8 @@
         startedAt: telemetry.startedAt || new Date().toISOString(),
         mode,
         persona: state.persona,
-        reactionMs: Math.round((getPersona().decisionInterval || 0.24) * 1000),
+        reactionMs: Math.round((getPersona().crisisInterval || 0.25) * 1000),
+        cruiseMs: Math.round((getPersona().cruiseInterval || 0.46) * 1000),
         heroDex: p ? p.dex : telemetry.heroDex,
         heroName: telemetry.heroName || getProfile(p).name,
         permanentUpgrades: telemetry.permanentUpgrades
@@ -1220,7 +1354,8 @@
       },
       btStats: {
         totalTicks: state.totalTicks,
-        branchSharesPct: shares
+        branchSharesPct: shares,
+        rewardProcess: telemetry.rewardProcess
       },
       skills,
       deathContext: telemetry.deathContext,
@@ -1265,6 +1400,12 @@
       bb.steering = computeSteering(bb);
       state.branchTicks[bb.activeBranch] = (state.branchTicks[bb.activeBranch] || 0) + 1;
       state.totalTicks++;
+      if (bb.pickedSuboptimal) telemetry.rewardProcess.suboptimalBranchPicks++;
+      else telemetry.rewardProcess.optimalBranchPicks++;
+      if (bb.activeBranch === 'SeekSpecial') telemetry.rewardProcess.impulseSpecialPicks++;
+      if (bb.activeBranch === 'CausalIdle') telemetry.rewardProcess.causalIdlePicks++;
+      if (bb.lethalDanger || bb.insideHazard || bb.incomingShot) telemetry.rewardProcess.crisisDecisions++;
+      else telemetry.rewardProcess.cruiseDecisions++;
       recordTimeline(bb);
     }
     state.lastBB = bb;
