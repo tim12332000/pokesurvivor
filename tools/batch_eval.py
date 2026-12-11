@@ -31,6 +31,7 @@ import time
 from playwright.sync_api import sync_playwright
 from test_animation_complete import CHROME
 from bot.serve_live import LOG_DIR, save_run_log
+from bot.build_html_report import build_report as build_html_report
 
 ROOT = Path(__file__).resolve().parents[1]
 BOT_JS = ROOT / 'tools' / 'bot' / 'utility_bt_bot.js'
@@ -302,9 +303,11 @@ def main():
         md_path = LOG_DIR / f'batch_{stamp}_summary.md'
         md_text = build_markdown_report(results, args, total_wall)
         md_path.write_text(md_text, encoding='utf8')
+        html_path = build_html_report()
 
         print('\n' + md_text)
         print(f'[BatchEval] Saved summary report -> {md_path}', flush=True)
+        print(f'[BatchEval] Updated HTML dashboard -> {html_path}', flush=True)
     finally:
         server.shutdown()
         server.server_close()

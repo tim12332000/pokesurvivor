@@ -27,4 +27,4 @@
 
 完整角色還須從正常Lv1、真選卡玩到招牌成形與完整核心循環；有變身／高潮則驗完整窗口及收束。受控高配、短靶場、測試全綠不能代替。總監未解的實際阻擋不可用舊通過結論蓋掉。已有有效發布授權即直接提交／部署／線上核對，不重複問確認；先查當前遠端來源，push／queued不算發布成功，部署決策可參考 [現行發布記錄](art-review/madara/publishing-v2.md)但不得硬套舊分支／hash。SOP不自動授權其他任務發文或變更服務保護。
 
-無新增依賴，除非使用者明確要求。提交遵守使用者的 Lore protocol：首行說明意圖，必要時用 `Tested:`、`Not-tested:`、`Directive:` 等 git trailers 記錄決策和驗證限制。
+無新增依賴，除非使用者明確要求。所有評估、統計與復盤報告一律產出為自包含互動式 HTML 報告（例如透過 `tools/bot/build_html_report.py` 產出至 `output/bot-logs/report.html`），不以純 Markdown 取代最終報告交付。提交遵守使用者的 Lore protocol：首行說明意圖，必要時用 `Tested:`、`Not-tested:`、`Directive:` 等 git trailers 記錄決策和驗證限制。
