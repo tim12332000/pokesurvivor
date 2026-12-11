@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>真人遊戲 AI 工程師怎麼設計「擬真測試機器人」</title>
+<style>
+  :root {
+    --bg: #0b101d; --panel: #131b2e; --panel2: #18233c;
+    --border: #263657; --text: #e6edf7; --muted: #8fa3c4;
+    --accent: #5ef2a6; --blue: #60a5fa; --gold: #fbbf24;
+    --red: #f87171; --purple: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 22px 60px; }
+  header {
+    border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;
+  }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .sub a { color: var(--blue); text-decoration: none; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 14px; border-radius: 9px; cursor: pointer; font-size: 12.5px;
+  }
+  .tab.active { background: var(--accent); color: #09121e; border-color: var(--accent); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .tag {
+    display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    width: fit-content;
+  }
+  .tag.flaw { background: rgba(248,113,113,.18); color: var(--red); }
+  .tag.persona { background: rgba(251,191,36,.18); color: var(--gold); }
+  .tag.arch { background: rgba(96,165,250,.18); color: var(--blue); }
+  .tag.studio { background: rgba(192,132,252,.18); color: var(--purple); }
+  .card h2 { margin: 0; font-size: 15.5px; color: #f8fafc; }
+  .quote {
+    border-left: 3px solid var(--accent); padding: 6px 12px; margin: 2px 0;
+    background: rgba(94,242,166,0.06); border-radius: 0 8px 8px 0;
+    font-size: 13px; color: #d6f5e3;
+  }
+  ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: #cbd5e1; }
+  li { margin-bottom: 6px; }
+  .apply {
+    margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 12.5px; color: var(--accent);
+  }
+  .card-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card-links a {
+    font-size: 11.5px; color: var(--blue); background: rgba(96,165,250,0.10);
+    border: 1px solid rgba(96,165,250,0.28); padding: 2px 8px; border-radius: 6px;
+    text-decoration: none;
+  }
+  .card-links a:hover { border-color: var(--accent); color: var(--accent); }
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .box h2 { margin: 0 0 12px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  th { color: var(--muted); font-weight: 600; }
+  .sources { font-size: 12.5px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+  .sources a {
+    display: block; background: var(--panel2); padding: 8px 12px; border-radius: 8px;
+    border: 1px solid var(--border); color: var(--blue); text-decoration: none;
+  }
+  .sources a:hover { border-color: var(--accent); background: rgba(94,242,166,0.08); }
+  .sources a small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>真人遊戲 AI 工程師怎麼設計「擬真測試機器人」</h1>
+      <div class="sub">彙整 EA SEED、Ubisoft La Forge / Reflections、Game AI Pro（Dave Mark &amp; Andrew Fray）與 Procedural Personas 論文 · <a href="./index.html">← 回參考資料中心</a></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-cat="all">全部架構與原則 (6)</button>
+      <button class="tab" data-cat="flaw">刻意加入人類缺陷</button>
+      <button class="tab" data-cat="persona">人格化 Bot</button>
+      <button class="tab" data-cat="arch">決策與移動架構</button>
+    </div>
+  </header>
+
+  <section class="grid" id="cards">
+    <article class="card" data-cat="flaw">
+      <span class="tag flaw">核心悖論 · EA SEED &amp; Ubisoft 共識</span>
+      <h2>1. 為什麼「太聰明的完美 Bot」是爛測試員？</h2>
+      <div class="quote">「測試機器人的終極目標，是盡可能貼近『人類玩家如何感知與犯錯』，而不是用 0ms 反射神經破關。」—— EA SEED Deep Testing</div>
+      <ul>
+        <li><strong>0ms 反應延遲的假象</strong>：完美 Bot 能輕鬆閃掉設計來「要打中人類 50%」的攻擊，導致難度數據完全失真。</li>
+        <li><strong>全知視野的盲點</strong>：直接讀記憶體全圖座標的 Bot 不會被視覺混亂或牆角視線死角騙到。</li>
+        <li><strong>過度最佳化會漏掉真實體驗</strong>：超人 Bot 總走最優路徑，測不到一般玩家貪心、猶豫或走錯路時會踩到的死亡陷阱。</li>
+      </ul>
+      <div class="apply">▶ 直接對應你的判斷：測試機器人不能太聰明、反應不能太快，必須刻意「降速與加入不完美」。
+        <div class="card-links">
+          <a href="https://media.contentapi.ea.com/content/dam/ea/seed/presentations/seed-gtc2021-towards-advanced-game-testing-with-ai.pdf" target="_blank" rel="noopener noreferrer">EA SEED GTC 2021 PDF ↗</a>
+          <a href="https://www.ubisoft.com/en-us/studio/laforge/news/4bmoklgq9Hynfa87doKFfQ/artificial-intelligence-through-learning-or-pavlovian-algorithm" target="_blank" rel="noopener noreferrer">Ubisoft La Forge ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="flaw">
+      <span class="tag flaw">實作三支柱 · Ubisoft &amp; 學術實證</span>
+      <h2>2. 怎麼把 Bot 變「像真人」？三大刻意限制</h2>
+      <ul>
+        <li><strong>生理反應延遲（150ms–400ms）</strong>：把決策節流到固定人類視覺反應窗（新手 ~350–400ms、一般玩家 ~220–260ms、老手 ~150ms），而不是每幀 16ms/50ms 瞬時反應。</li>
+        <li><strong>操作雜訊與抖動（Noise &amp; Variance）</strong>：在移動向量加入角度誤差（例如 ±8°–16°）與方向切換慣性，不會像雷射筆一樣貼著彈幕邊緣 1px 擦過。</li>
+        <li><strong>刻意次優決策（Intentional Sub-optimality）</strong>：偶爾選「第 2 名」而非理論最優解（例如升級選卡加隨機抖動、偶爾漏閃一顆高速子彈），模擬人類疲勞、分心與資訊不全。</li>
+      </ul>
+      <div class="apply">▶ 關鍵技術細節：這些延遲必須綁在<strong>遊戲時間軸</strong>（而非真實毫秒），這樣開 10x 倍速時依然維持完全真實的 240ms 人類反應！
+        <div class="card-links">
+          <a href="https://gdcvault.com/play/1026382/Automated-Testing-Using-AI-Controlled" target="_blank" rel="noopener noreferrer">GDC Vault: Ubisoft Client Bots ↗</a>
+          <a href="https://arxiv.org/abs/2501.00078" target="_blank" rel="noopener noreferrer">arXiv 2025: Human-like Bots &amp; Sensors ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="persona">
+      <span class="tag persona">經典框架 · Procedural Personas</span>
+      <h2>3. 用「程序化玩家人格」取代單一標準 Bot</h2>
+      <ul>
+        <li>真實玩家不是同一種人，論文提出用 <strong>Procedural Personas（程序化人格）</strong> 透過調整同一套評分權重，模擬不同族群：</li>
+        <li><strong>探索／貪吃型（Explorer / Greedy）</strong>：高權重追寶箱、經驗球與互動點，容易深入險境。</li>
+        <li><strong>速通／激進型（Aggressive）</strong>：優先貼近輸出與清怪，少繞遠路。</li>
+        <li><strong>休閒／保守型（Novice / Risk-Averse）</strong>：反應較慢、錯誤率高，用來測試前期會不會把新手勸退。</li>
+      </ul>
+      <div class="apply">▶ 落地做法：完全不需要為不同人格重寫行為樹，只要在 Utility BT 裡換一組權重參數（<code>human / greedy / novice / cautious</code>）就能同時測出新手與老手的體驗落差！
+        <div class="card-links">
+          <a href="https://arxiv.org/abs/1802.06881" target="_blank" rel="noopener noreferrer">arXiv: Procedural Personas 論文 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="arch">
+      <span class="tag arch">Game AI Pro 聖經 · Dave Mark</span>
+      <h2>4. 為什麼上層用「Utility Behavior Tree」？</h2>
+      <ul>
+        <li>純 Behavior Tree 在大量條件下容易變成僵硬的 `if/else` 巨樹；<strong>Utility AI</strong> 則把每個意圖轉成 0–100 的動態分數，線性擴充（$O(n)$）。</li>
+        <li>Game AI Pro 第 10 章專門介紹把 <strong>Utility 評分節點直接嵌進現有 Behavior Tree</strong>：硬規則用 `Selector`、需要權衡取捨（補血 vs 吃球 vs 拉打）的地方用 `UtilitySelector`，再加上慣性防抖（Hysteresis）。</li>
+        <li>改幾組曲線權重就能立刻生出不同玩家人格，同時在除錯面板把每個選項的分數透明印出來。</li>
+      </ul>
+      <div class="apply">▶ 我們目前在 <code>tools/bot/utility_bt_bot.js</code> 採用的正是這篇 Game AI Pro 第 10 章的標準架構！
+        <div class="card-links">
+          <a href="http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter10_Building_Utility_Decisions_into_Your_Existing_Behavior_Tree.pdf" target="_blank" rel="noopener noreferrer">Game AI Pro Ch.10 免費全文 PDF ↗</a>
+          <a href="https://tomlooman.com/unreal-engine-utility-ai-part1/" target="_blank" rel="noopener noreferrer">Tom Looman: Utility AI 實戰 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="arch">
+      <span class="tag arch">Game AI Pro 2 聖經 · Andrew Fray</span>
+      <h2>5. 為什麼底層移動用「Context Steering」？</h2>
+      <ul>
+        <li>傳統勢場法把所有斥力＋引力直接相加，常發生「引力跟斥力剛好抵銷 → 卡在原地不動」或「被逼進牆角抽搐」。</li>
+        <li><strong>Context Steering</strong> 把 360° 切成固定方向槽（例如 16 方向羅盤），分別建立 <strong>Interest Map（想去度）</strong> 與 <strong>Danger Map（危險度）</strong>，剔除高危方向後從安全方向平滑插值。</li>
+        <li>無狀態、計算極輕量，非常適合 2D 彈幕／多敵人＋地形障礙同時存在的倖存者遊戲。</li>
+      </ul>
+      <div class="apply">▶ 我們目前的 16 方向探測走位就是 Andrew Fray 的 Context Steering；只要把方向精度降低＋加微量角度雜訊，就能自然模擬真人 WASD 手感！
+        <div class="card-links">
+          <a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf" target="_blank" rel="noopener noreferrer">Game AI Pro 2 Ch.18 免費全文 PDF ↗</a>
+          <a href="https://andrewfray.dev/2018/09/10/game-ai-pro-chapter-on-context-steering/" target="_blank" rel="noopener noreferrer">Andrew Fray 個人開發者部落格 ↗</a>
+          <a href="https://alliekeats.com/portfolio/contextbhvr.html" target="_blank" rel="noopener noreferrer">Allie Keats 圖解分析 ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-cat="persona">
+      <span class="tag studio">實戰對照 · 我們的下一步設定</span>
+      <h2>6. 擬真玩家參數建議（對照 PokéSurvivor）</h2>
+      <ul>
+        <li><strong><code>human</code>（一般真人，建議預設）</strong>：240ms 反應、±9° 走位誤差、72% 彈幕即時反應率、選卡 ±14 分波動。</li>
+        <li><strong><code>novice</code>（新手休閒）</strong>：380ms 反應、±16° 走位誤差、40% 彈幕反應率、選卡 ±28 分波動。</li>
+        <li><strong><code>greedy</code>（貪吃搶球）</strong>：240ms 反應、XP／寶箱權重 ×1.45、較晚才逃跑。</li>
+        <li><strong><code>pro</code>（原本 50ms 極限 AI）</strong>：保留作「理論強度上限」對照組，不當預設難度基準。</li>
+      </ul>
+      <div class="apply">▶ 這樣跑同一套遊戲時，立刻就能同時看見「新手會不會被虐爆」與「一般真人打起來是不是剛剛好緊張」！</div>
+    </article>
+  </section>
+
+  <section class="box">
+    <h2>主要參考來源（全 10 篇真實直連原文／免費 PDF）</h2>
+    <div class="sources">
+      <a href="https://media.contentapi.ea.com/content/dam/ea/seed/presentations/seed-gtc2021-towards-advanced-game-testing-with-ai.pdf" target="_blank" rel="noopener noreferrer">EA SEED (GTC 2021) — Towards Advanced Game Testing with AI (PDF) ↗<small>media.contentapi.ea.com/.../seed-gtc2021-towards-advanced-game-testing-with-ai.pdf</small></a>
+      <a href="https://www.ubisoft.com/en-us/studio/laforge/news/4bmoklgq9Hynfa87doKFfQ/artificial-intelligence-through-learning-or-pavlovian-algorithm" target="_blank" rel="noopener noreferrer">Ubisoft La Forge — AI &amp; Human-Like Constraints in Game Testing ↗<small>ubisoft.com/en-us/studio/laforge/news/4bmoklgq9Hynfa87doKFfQ/...</small></a>
+      <a href="https://gdcvault.com/play/1026382/Automated-Testing-Using-AI-Controlled" target="_blank" rel="noopener noreferrer">GDC Vault — Ubisoft Reflections: Automated Testing Using AI-Controlled Bots ↗<small>gdcvault.com/play/1026382/Automated-Testing-Using-AI-Controlled</small></a>
+      <a href="http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter10_Building_Utility_Decisions_into_Your_Existing_Behavior_Tree.pdf" target="_blank" rel="noopener noreferrer">Game AI Pro Ch.10 (Dave Mark) — Building Utility Decisions into Your Existing Behavior Tree (PDF) ↗<small>gameaipro.com/GameAIPro/GameAIPro_Chapter10_Building_Utility_Decisions_into_Your_Existing_Behavior_Tree.pdf</small></a>
+      <a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf" target="_blank" rel="noopener noreferrer">Game AI Pro 2 Ch.18 (Andrew Fray) — Context Steering: Behavior-Driven Steering at the Macro Scale (PDF) ↗<small>gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf</small></a>
+      <a href="https://andrewfray.dev/2018/09/10/game-ai-pro-chapter-on-context-steering/" target="_blank" rel="noopener noreferrer">Andrew Fray Dev Blog — Game AI Pro Chapter on Context Steering ↗<small>andrewfray.dev/2018/09/10/game-ai-pro-chapter-on-context-steering/</small></a>
+      <a href="https://tomlooman.com/unreal-engine-utility-ai-part1/" target="_blank" rel="noopener noreferrer">Tom Looman — Utility AI vs Behavior Tree in Unreal Engine ↗<small>tomlooman.com/unreal-engine-utility-ai-part1/</small></a>
+      <a href="https://arxiv.org/abs/1802.06881" target="_blank" rel="noopener noreferrer">arXiv (1802.06881) — Automated Playtesting with Procedural Personas ↗<small>arxiv.org/abs/1802.06881</small></a>
+      <a href="https://arxiv.org/abs/2501.00078" target="_blank" rel="noopener noreferrer">arXiv (2501.00078) — Human-like Bots Using Compute-Efficient Sensors ↗<small>arxiv.org/abs/2501.00078</small></a>
+      <a href="https://alliekeats.com/portfolio/contextbhvr.html" target="_blank" rel="noopener noreferrer">Allie Keats — Context Steering Visual Breakdown ↗<small>alliekeats.com/portfolio/contextbhvr.html</small></a>
+    </div>
+  </section>
+</div>
+<script>
+for (const tab of document.querySelectorAll('.tab')) {
+  tab.onclick = () => {
+    for (const t of document.querySelectorAll('.tab')) t.classList.remove('active');
+    tab.classList.add('active');
+    const cat = tab.dataset.cat;
+    for (const card of document.querySelectorAll('#cards .card')) {
+      card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+    }
+  };
+}
+</script>
+</body>
+</html>

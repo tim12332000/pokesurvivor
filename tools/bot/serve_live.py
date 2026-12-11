@@ -22,8 +22,15 @@ INDEX_PATH = LOG_DIR / 'index.jsonl'
 SAFE_ID_RE = re.compile(r'[^a-zA-Z0-9._-]+')
 
 
-def build_inject_snippet() -> str:
+def build_inject_snippet(mode: str = 'bot') -> str:
     ts = int(time.time())
+    if mode == 'record':
+        return (
+            f'\n<script src="/tools/bot/human_recorder.js?t={ts}"></script>\n'
+            '<script>(function(){const iv=setInterval(function(){'
+            'if(window.PSHumanRec&&window.G&&window.G.Game){clearInterval(iv);window.PSHumanRec.start();}'
+            '},120);})();</script>\n'
+        )
     return (
         f'\n<script src="/tools/bot/utility_bt_bot.js?t={ts}"></script>\n'
         '<script>(function(){const iv=setInterval(function(){'
@@ -48,6 +55,7 @@ def save_run_log(payload: dict) -> dict:
         'savedAt': payload['savedAt'],
         'final': bool(payload.get('isFinal')),
         'mode': meta.get('mode', 'live-browser'),
+        'persona': meta.get('persona', 'pro'),
         'heroDex': meta.get('heroDex'),
         'heroName': meta.get('heroName'),
         'time': summary.get('time', 0),
@@ -94,11 +102,11 @@ class BotInjectHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parts = urlsplit(self.path)
         qs = parse_qs(parts.query)
-        if parts.path.endswith('.html') and qs.get('bot') == ['1']:
+        if parts.path.endswith('.html') and (qs.get('bot') == ['1'] or qs.get('record') == ['1']):
             fs_path = (ROOT / parts.path.lstrip('/')).resolve()
             if fs_path.is_file() and str(fs_path).startswith(str(ROOT)):
                 html = fs_path.read_text(encoding='utf8')
-                snippet = build_inject_snippet()
+                snippet = build_inject_snippet('record' if qs.get('record') == ['1'] else 'bot')
                 if '</body>' in html:
                     html = html.replace('</body>', snippet + '</body>', 1)
                 else:
@@ -163,8 +171,9 @@ class BotInjectHandler(SimpleHTTPRequestHandler):
 
 
 def main():
-    server = ThreadingHTTPServer(('127.0.0.1', 8765), BotInjectHandler)
-    print('Bot live server ready at http://127.0.0.1:8765/.omx/digimon.html?lang=zh-TW&layout=wide&bot=1', flush=True)
+    server = ThreadingHTTPServer(('0.0.0.0', 8765), BotInjectHandler)
+    print('Bot live server ready on 0.0.0.0:8765', flush=True)
+    print('  Desktop: http://127.0.0.1:8765/.omx/digimon.html?lang=zh-TW&layout=wide&record=1', flush=True)
     print(f'Logs directory: {LOG_DIR}', flush=True)
     server.serve_forever()
 

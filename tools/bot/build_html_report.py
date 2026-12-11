@@ -112,6 +112,8 @@ def load_runs() -> list[dict]:
             'runId': meta.get('runId') or idx.get('runId'),
             'savedAt': full.get('savedAt') or idx.get('savedAt') or '',
             'mode': meta.get('mode', ''),
+            'persona': meta.get('persona') or idx.get('persona') or 'pro',
+            'reactionMs': meta.get('reactionMs') or (50 if (meta.get('persona') or 'pro') == 'pro' else 240),
             'dex': dex,
             'name': zh,
             'engName': meta.get('heroName') or '',
@@ -437,7 +439,7 @@ function renderTable(runs) {
     const dClass = (d.score || 0) >= 82 ? 'ok' : (d.score || 0) < 60 ? 'dead' : 'warn';
     return `
       <tr class="${r.runId === selectedRunId ? 'selected' : ''}" data-run="${r.runId}">
-        <td><strong>${r.name}</strong><div style="font-size:11px;color:var(--muted)">${r.dead ? '陣亡' : '存活'} ${r.time.toFixed(0)}s · Lv.${r.level} · ${r.playbackSpeed}x</div></td>
+        <td><strong>${r.name}</strong><div style="font-size:11px;color:var(--muted)">${r.persona || 'pro'} (${r.reactionMs || 50}ms) · ${r.dead ? '陣亡' : '存活'} ${r.time.toFixed(0)}s · Lv.${r.level}</div></td>
         <td class="num"><code>${r.dex}</code></td>
         <td class="num"><span class="pill ${dClass}">${(d.score || 0).toFixed(1)}</span></td>
         <td class="num"><strong>${d.peakDps || 0}</strong> <span style="color:var(--muted);font-size:11px">(${d.peakRatio || 0}x)</span></td>

@@ -88,6 +88,7 @@ def run_single_job(job: dict) -> dict:
     run_idx = job['runIdx']
     seconds = job['seconds']
     speed = max(1.0, min(10.0, float(job['speed'])))
+    persona = job.get('persona', 'human')
     bot_source = BOT_JS.read_text(encoding='utf8')
     errors: list[str] = []
     wall_start = time.monotonic()
@@ -118,7 +119,7 @@ def run_single_job(job: dict) -> dict:
             page.evaluate(f'G.DB.save.partner = {dex}; G.MenuUI.refresh?.();')
 
         page.evaluate(bot_source)
-        page.evaluate(f'window.PSBot.setOverlay(false); window.PSBot.startLiveLoop({speed});')
+        page.evaluate(f'window.PSBot.setOverlay(false); window.PSBot.startLiveLoop({speed}, {json.dumps(persona)});')
 
         page.locator('#scr-menu [data-go="play"]').click()
         page.wait_for_function(f'G.Game.player?.dex === {dex} && G.Game.state === "playing"', timeout=25000)
@@ -232,6 +233,8 @@ def main():
     ap.add_argument('--runs', type=int, default=1, help='Runs per hero (default: 1)')
     ap.add_argument('--seconds', type=float, default=180.0, help='Target game seconds per run (default: 180)')
     ap.add_argument('--speed', type=float, default=10.0, help='Speed multiplier 1..10 (default: 10)')
+    ap.add_argument('--persona', default='human', choices=['human', 'novice', 'greedy', 'cautious', 'pro'],
+                    help='Player persona (default: human ~240ms reaction)')
     ap.add_argument('--workers', type=int, default=4, help='Parallel browser processes (default: 4)')
     ap.add_argument('--list-heroes', action='store_true', help='Print all discovered custom heroes and exit')
     args = ap.parse_args()
@@ -273,12 +276,13 @@ def main():
                     'name': h['name'],
                     'runIdx': r,
                     'seconds': args.seconds,
-                    'speed': args.speed
+                    'speed': args.speed,
+                    'persona': args.persona
                 })
 
         print(
             f'[BatchEval] {len(selected)} heroes × {args.runs} runs = {len(jobs)} jobs | '
-            f'{args.seconds:.0f}s @ {args.speed:g}x | workers={args.workers}',
+            f'{args.seconds:.0f}s @ {args.speed:g}x | persona={args.persona} | workers={args.workers}',
             flush=True
         )
         t0 = time.monotonic()

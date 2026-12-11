@@ -59,9 +59,15 @@
 
   <section class="grid">
     <div class="card">
-      <h2>📊 全 17 角色平衡 × 多巴胺儀表板（基準快照）</h2>
-      <p>2026-12-11 基準版（Lv1 × 180s × 10x 平行實測）。含多巴胺指數、平均 DPS、峰值反差、波動 CV、2s 最高清怪、成長膨脹、SVG 時序曲線與逐招傷害佔比。</p>
-      <a class="btn" href="./roster_dashboard_20261211.html">開啟基準互動儀表板 →</a>
+      <h2>📊 全 17 角色平衡 × 多巴胺儀表板（擬真人類 240ms 版）</h2>
+      <p>2026-12-12 擬真玩家基準（<code>persona=human</code>，240ms 反應、±9° 走位雜訊、72% 彈幕察覺率）。真實測出佐助 120s 陣亡、Firen 163s 陣亡、鳴人 6% 瀕死反殺！</p>
+      <a class="btn" href="./roster_dashboard_human_20261212.html">開啟擬真人類儀表板 →</a>
+    </div>
+
+    <div class="card">
+      <h2>📊 全 17 角色平衡 × 多巴胺儀表板（極限 AI 50ms 基準）</h2>
+      <p>2026-12-11 極限機器人基準（<code>persona=pro</code>，50ms 反應上限對照組）。可與擬真人類版對照哪些角色靠反應硬撐、哪些角色本身無壓。</p>
+      <a class="btn sec" href="./roster_dashboard_20261211.html">開啟極限 AI 基準 →</a>
     </div>
 
     <div class="card">
@@ -74,6 +80,24 @@
       <h2>📜 本遊戲原作者調整史（GDD 實錄）</h2>
       <p>整理 PokéSurvivor 原作者（JPTER78）在 <code>GDD.md</code> 與 <code>spawner.js</code> 留下的自動駕駛調平衡紀錄、怪海改精銳史、4–5 分鐘隨機事件與效能優化實錄。</p>
       <a class="btn" href="./upstream_author_notes.html">開啟原作者調整實錄 →</a>
+    </div>
+
+    <div class="card">
+      <h2>🧬 真人（你）vs 機器人：鹿丸行為 DNA 分析</h2>
+      <p>直接側錄你本人 7 分 14 秒（Lv.36、978 殺、峰值 64,700 DPS）實戰操作，量化出「雙速反應（0.48s 巡航 / 0.255s 紅圈）」、「20.9% 站定停頓」與「119px 貼怪距離」的真人 DNA！</p>
+      <a class="btn" href="./human_vs_bot_shikamaru.html">開啟真人 DNA 對比報告 →</a>
+    </div>
+
+    <div class="card">
+      <h2>📚 真人行為側錄 × Bot 校準文獻（BotPrize / EA SEED / 認知延遲）</h2>
+      <p>對應你剛側錄出的雙速反應、20.9% 停頓與統計分布對齊概念，整理 9 篇真實直連原文與免費 PDF（EA SEED、BotPrize、CHI PLAY、PLOS ONE、NIH、GDC）。</p>
+      <a class="btn" href="./human_behavior_profiling_refs.html">開啟文獻對照報告 →</a>
+    </div>
+
+    <div class="card">
+      <h2>🤖 擬真測試機器人設計指南（EA / Ubisoft / Game AI Pro）</h2>
+      <p>整理業界如何刻意加入人類反應延遲（150–400ms）、操作雜訊、次優決策、Procedural Personas 與 Utility BT + Context Steering（含 10 篇直連原文與免費 PDF）。</p>
+      <a class="btn" href="./humanlike_bot_design.html">開啟擬真機器人指南 →</a>
     </div>
 
     <div class="card">

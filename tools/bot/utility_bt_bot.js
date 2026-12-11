@@ -112,6 +112,87 @@
     }
   }
 
+  // ---------------- Human-like Player Personas ----------------
+  // Models realistic human reaction times (in GAME seconds, so 10x stays frame-independent),
+  // steering imprecision, awareness radius, and playstyle weights.
+  const PERSONAS = {
+    human: {
+      label: '一般真人',
+      decisionInterval: 0.24,   // ~240ms human visual reaction time
+      evadeMul: 0.92,
+      xpWeight: 1.05,
+      specialWeight: 1.05,
+      healWeight: 1.0,
+      projLookahead: 0.35,      // notices fast shots later than an aimbot
+      projReactChance: 0.72,    // occasionally misses a late projectile telegraph
+      steerNoiseRad: 0.16,      // ~9 deg human input imprecision
+      cardJitter: 14,
+      lethalPad: 22
+    },
+    greedy: {
+      label: '貪吃搶球',
+      decisionInterval: 0.24,
+      evadeMul: 0.68,
+      xpWeight: 1.42,
+      specialWeight: 1.45,
+      healWeight: 0.75,
+      projLookahead: 0.28,
+      projReactChance: 0.55,
+      steerNoiseRad: 0.18,
+      cardJitter: 18,
+      lethalPad: 12
+    },
+    novice: {
+      label: '新手休閒',
+      decisionInterval: 0.38,   // ~380ms slower reaction
+      evadeMul: 0.58,
+      xpWeight: 0.9,
+      specialWeight: 0.85,
+      healWeight: 0.85,
+      projLookahead: 0.22,
+      projReactChance: 0.4,
+      steerNoiseRad: 0.28,      // ~16 deg rougher movement
+      cardJitter: 28,
+      lethalPad: 8
+    },
+    cautious: {
+      label: '保守老手',
+      decisionInterval: 0.15,   // ~150ms fast veteran reaction
+      evadeMul: 1.25,
+      xpWeight: 0.85,
+      specialWeight: 0.9,
+      healWeight: 1.25,
+      projLookahead: 0.55,
+      projReactChance: 0.9,
+      steerNoiseRad: 0.08,
+      cardJitter: 8,
+      lethalPad: 34
+    },
+    pro: {
+      label: '極限AI',
+      decisionInterval: 0.05,   // 50ms superhuman upper-bound baseline
+      evadeMul: 1.0,
+      xpWeight: 1.0,
+      specialWeight: 1.0,
+      healWeight: 1.0,
+      projLookahead: 0.65,
+      projReactChance: 1.0,
+      steerNoiseRad: 0.0,
+      cardJitter: 0,
+      lethalPad: 34
+    }
+  };
+
+  function getPersona() {
+    return PERSONAS[state.persona] || PERSONAS.human;
+  }
+
+  function setPersona(name) {
+    const key = String(name || 'human').toLowerCase().trim();
+    state.persona = PERSONAS[key] ? key : 'human';
+    return state.persona;
+  }
+
   // ---------------- Hero Profiles ----------------
 
   const HERO_PROFILES = {
@@ -188,14 +269,18 @@
     return danger;
   }
 
+  const projNoticed = new WeakMap();
+
   function buildBlackboard() {
     const p = G.Game.player;
-    const state = G.Game.state;
+    const state_s = G.Game.state;
     const time = G.Game.st ? G.Game.st.time : 0;
+    const persona = getPersona();
     const bb = {
       p,
-      state,
+      state: state_s,
       time,
+      persona,
       profile: getProfile(p),
       hpRatio: p && p.maxHp ? p.hp / p.maxHp : 1,
       xpRatio: p && p.xpNext ? p.xp / p.xpNext : 0,
@@ -222,7 +307,7 @@
       steering: { vx: 0, vy: 0, keys: [] }
     };
 
-    if (!p || p.dead || state !== 'playing') return bb;
+    if (!p || p.dead || state_s !== 'playing') return bb;
 
     // 1. Enemies within 480px
     const rawEnemies = G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 480) : [];
@@ -243,22 +328,26 @@
       }
     }
 
-    // 2. Hostile projectiles
+    // 2. Hostile projectiles (with human-like awareness chance & shorter lookahead)
     const allProj = G.Projectiles ? G.Projectiles.all() : [];
     let soonestT = Infinity;
     for (const pr of allProj) {
       if (!pr || pr.friendly) continue;
+      if (!projNoticed.has(pr)) {
+        projNoticed.set(pr, Math.random() < persona.projReactChance);
+      }
+      if (!projNoticed.get(pr)) continue;
       const rx = pr.x - p.x, ry = pr.y - p.y;
       const dist = Math.hypot(rx, ry);
-      if (dist > 360) continue;
+      if (dist > 340) continue;
       const vx = pr.vx || 0, vy = pr.vy || 0;
       const spd2 = vx * vx + vy * vy;
       let tClosest = 0;
-      if (spd2 > 1) tClosest = clamp(-(rx * vx + ry * vy) / spd2, 0, 0.75);
+      if (spd2 > 1) tClosest = clamp(-(rx * vx + ry * vy) / spd2, 0, persona.projLookahead);
       const fx = rx + vx * tClosest, fy = ry + vy * tClosest;
       const missDist = Math.hypot(fx, fy);
-      const hitRadius = (pr.r || 6) + (p.r || 12) + 22;
-      const info = { pr, x: pr.x, y: pr.y, vx, vy, dist, tClosest, missDist, willHit: missDist < hitRadius && tClosest < 0.65 };
+      const hitRadius = (pr.r || 6) + (p.r || 12) + 20;
+      const info = { pr, x: pr.x, y: pr.y, vx, vy, dist, tClosest, missDist, willHit: missDist < hitRadius && tClosest <= persona.projLookahead };
       bb.projectiles.push(info);
       if (info.willHit && tClosest < soonestT) {
         soonestT = tClosest;
@@ -352,17 +441,17 @@
       if (s > bestXpScore) { bestXpScore = s; bb.bestXp = entry; }
     }
 
-    // Lethal danger check (hard priority)
-    const trapTooClose = bb.traps.some(t => t.d < 56);
+    // Lethal danger check (hard priority, scaled by persona reaction margin)
+    const trapTooClose = bb.traps.some(t => t.d < 36 + persona.lethalPad * 0.6);
     if (bb.insideHazard) {
       bb.lethalDanger = true; bb.lethalReason = 'Hazard';
     } else if (bb.incomingShot) {
       bb.lethalDanger = true; bb.lethalReason = 'Projectile';
     } else if (trapTooClose) {
       bb.lethalDanger = true; bb.lethalReason = 'Trap';
-    } else if (bb.nearestThreat && bb.nearestThreatDist < bb.nearestThreat.contactRisk + (bb.nearestThreat.boss ? 62 : 34)) {
+    } else if (bb.nearestThreat && bb.nearestThreatDist < bb.nearestThreat.contactRisk + (bb.nearestThreat.boss ? persona.lethalPad + 24 : persona.lethalPad)) {
       bb.lethalDanger = true; bb.lethalReason = bb.nearestThreat.boss ? 'BossClose' : 'Surrounded';
-    } else if (bb.closeDangerCount >= 4) {
+    } else if (bb.closeDangerCount >= (persona.evadeMul < 0.7 ? 6 : 4)) {
       bb.lethalDanger = true; bb.lethalReason = 'Swarm';
     }
 
@@ -407,8 +496,9 @@
       else if (!freeFar) danger[i] += 0.45;
     }
 
-    // 3. Enemy threat repulsion (held non-boss enemies have minimal danger for Shikamaru)
-    const evadeMul = intent.evadeWeight || 1.0;
+    // 3. Enemy threat repulsion (scaled by persona evade multiplier)
+    const persona = bb.persona || getPersona();
+    const evadeMul = (intent.evadeWeight || 1.0) * persona.evadeMul;
     for (const e of bb.enemies) {
       if (e.d > 240 || e.d < 0.001) continue;
       if (e.held && !e.boss) continue;
@@ -483,7 +573,16 @@
       }
     }
     const len = Math.hypot(sx, sy) || 1;
-    const rawVx = sx / len, rawVy = sy / len;
+    let rawVx = sx / len, rawVy = sy / len;
+
+    // Human-like directional noise (imprecision in WASD / stick input)
+    if (persona.steerNoiseRad > 0) {
+      const ang = (Math.random() * 2 - 1) * persona.steerNoiseRad;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const nx = rawVx * ca - rawVy * sa;
+      const ny = rawVx * sa + rawVy * ca;
+      rawVx = nx; rawVy = ny;
+    }
 
     // Exponential smoothing
     state.smoothVec.x = state.smoothVec.x * 0.45 + rawVx * 0.55;
@@ -511,7 +610,7 @@
         if (!bb.bestHeal || bb.hpRatio >= 0.92) return 0;
         const missing = 1 - bb.hpRatio; // 0.08..1.0
         const urgency = 25 + Math.pow(missing, 0.85) * 95;
-        return clamp(urgency + bb.bestHeal.net * 0.45 - 30, 0, 115);
+        return clamp((urgency + bb.bestHeal.net * 0.45 - 30) * bb.persona.healWeight, 0, 115);
       },
       node: new Action('Action:SeekHeal', bb => {
         const h = bb.bestHeal;
@@ -525,7 +624,7 @@
       score(bb) {
         if (!bb.bestSpecial) return 0;
         if (bb.hpRatio < 0.35 && bb.bestHeal) return 15; // survive first
-        return clamp(bb.bestSpecial.net, 0, 98);
+        return clamp(bb.bestSpecial.net * bb.persona.specialWeight, 0, 105);
       },
       node: new Action('Action:SeekSpecial', bb => {
         const sp = bb.bestSpecial;
@@ -539,7 +638,7 @@
       score(bb) {
         if (!bb.bestXp) return 0;
         const levelBoost = bb.xpRatio > 0.72 ? 18 : bb.xpRatio > 0.45 ? 7 : 0;
-        return clamp(28 + bb.bestXp.net + levelBoost, 0, 92);
+        return clamp((28 + bb.bestXp.net + levelBoost) * bb.persona.xpWeight, 0, 98);
       },
       node: new Action('Action:CollectXP', bb => {
         const xp = bb.bestXp;
@@ -633,6 +732,8 @@
       } else if (key === 'stat:maxHealthPercent') {
         score += hpRatio < 0.55 ? 26 : 0;
       }
+      const jitter = getPersona().cardJitter || 0;
+      if (jitter > 0) score += (Math.random() * 2 - 1) * jitter;
       return { idx, key, title: card.title, type: card.type, score: Math.round(score) };
     });
     scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
@@ -644,6 +745,7 @@
   const state = {
     enabled: true,
     showOverlay: true,
+    persona: 'human', // default: realistic human player (~240ms reaction)
     targetSpeed: null, // 1..10 (null = keep game default)
     smoothVec: { x: 1, y: 0 },
     lastBB: null,
@@ -844,10 +946,11 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = 'bold 12px "Segoe UI", "Microsoft JhengHei", sans-serif';
+    ctx.font = 'bold 11.5px "Segoe UI", "Microsoft JhengHei", sans-serif';
     ctx.fillStyle = '#e8f4ff';
     const curSpd = (window.G && G.Game) ? G.Game.playbackSpeed : (state.targetSpeed || 2);
-    ctx.fillText(`Utility BT Bot · ${bb.profile.name}  [${curSpd}x · ${state.fps} FPS]`, px + 10, py + 19);
+    const pLabel = getPersona().label;
+    ctx.fillText(`Bot · ${bb.profile.name} [${pLabel} · ${curSpd}x · ${state.fps}FPS]`, px + 10, py + 19);
 
     ctx.font = '11px "Segoe UI", "Microsoft JhengHei", sans-serif';
     ctx.fillStyle = bb.activeBranch === 'EmergencyEvade' ? '#ff7c89' : '#6ef2b4';
@@ -1011,7 +1114,8 @@
             G.Game.debugSpeed(state.targetSpeed);
           }
           live.simAcc += dt;
-          if (live.simAcc >= 0.05) { // fixed 20Hz in GAME TIME — frame-rate & speed independent!
+          const interval = getPersona().decisionInterval || 0.24;
+          if (live.simAcc >= interval) { // game-time human reaction cadence — speed & FPS independent!
             live.simAcc = 0;
             const res = decideOnly();
             syncDomKeys(res.keys);
@@ -1089,6 +1193,8 @@
         runId: telemetry.runId || makeRunId(p ? p.dex : 0),
         startedAt: telemetry.startedAt || new Date().toISOString(),
         mode,
+        persona: state.persona,
+        reactionMs: Math.round((getPersona().decisionInterval || 0.24) * 1000),
         heroDex: p ? p.dex : telemetry.heroDex,
         heroName: telemetry.heroName || getProfile(p).name,
         permanentUpgrades: telemetry.permanentUpgrades
@@ -1246,12 +1352,16 @@
     return cs.display !== 'none' && cs.visibility !== 'hidden';
   }
 
-  function startLiveLoop(speedOpt = null) {
+  function startLiveLoop(speedOpt = null, personaOpt = null) {
     installTelemetryHooks();
     hookOffers();
     startRafOverlay();
     live.simDrive = true;
-    const qsSpeed = new URLSearchParams(window.location.search).get('speed');
+    const qs = new URLSearchParams(window.location.search);
+    const qsSpeed = qs.get('speed');
+    const qsPersona = qs.get('persona');
+    if (personaOpt) setPersona(personaOpt);
+    else if (qsPersona) setPersona(qsPersona);
     if (speedOpt !== null && speedOpt !== undefined) setSpeed(speedOpt);
     else if (qsSpeed) setSpeed(qsSpeed);
     if (live.timer) return true;
@@ -1389,6 +1499,8 @@
     startLiveLoop,
     stopLiveLoop,
     setSpeed,
+    setPersona,
+    PERSONAS: Object.keys(PERSONAS),
     enableSimDrive(v) { installTelemetryHooks(); startRafOverlay(); live.simDrive = !!v; },
     exportLog,
     postLog,
