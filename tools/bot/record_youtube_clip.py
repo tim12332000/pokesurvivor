@@ -1,16 +1,20 @@
-"""Record a clean, 60 FPS, system-audio YouTube MP4 clip using FreeCamRecord CLI + v3 Bot.
+"""Record a clean, 60 FPS, audio-enabled YouTube clip using either FreeCamRecord CLI
+(on interactive Windows desktop) or Chromium-native MediaRecorder (--backend browser,
+works inside headless/sandboxed environments with zero external dependencies).
 
 Pacing for high YouTube retention:
-  - 0:00 -> start_rec (default 30s): warms up at 4x speed so skills are already active on frame 1
-  - start_rec -> climax (default 132s): switches to 2x speed, starts FreeCamRecord MP4 capture
-    (clean game client area, no bot overlay, 60 FPS + system audio)
+  - 0:00 -> start_rec (default 30s): warms up at 4x speed so skills are active on frame 1
+  - start_rec -> climax (default 128s): switches to 2x speed, starts 60 FPS recording
   - climax -> death (around ~150s / 2:30): switches bot into reckless crowd-rush so the hero
     naturally gets overwhelmed and dies right around 2:30 for dramatic YouTube suspense,
-    captures 2.5s of the game-over screen, then stops and saves the MP4.
+    holds 2.5s after death, then stops and saves the video + telemetry log.
 
 Usage:
-  python tools/bot/record_youtube_clip.py --hero 30017 --start-rec 30 --die-around 150
-  python tools/bot/record_youtube_clip.py --hero 30017 --portrait --start-rec 30 --die-around 150
+  # Browser-native 60 FPS + Web Audio (works anywhere, incl. sandbox/headless)
+  python tools/bot/record_youtube_clip.py --backend browser --hero 30017 --start-rec 30 --die-around 150
+
+  # FreeCamRecord CLI 60 FPS + System Audio MP4 (run from interactive Windows PowerShell)
+  python tools/bot/record_youtube_clip.py --backend freecam --hero 30017 --start-rec 30 --die-around 150
 """
 from __future__ import annotations
 
@@ -21,12 +25,12 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import subprocess
+import sys
 from threading import Thread
 import time
 
 from playwright.sync_api import sync_playwright
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_animation_complete import CHROME
 from bot.serve_live import save_run_log
@@ -36,18 +40,191 @@ BOT_JS = ROOT / 'tools' / 'bot' / 'utility_bt_bot.js'
 FREECAM_EXE = Path(r'C:\Git\FreeCamRecord\bin\cli-ready\freecam.exe')
 OUT_DIR = ROOT / 'output' / 'youtube-clips'
 
+# Injected before any game script runs so every Web Audio node connected to ctx.destination
+# is also mirrored into a MediaStreamAudioDestinationNode for recording.
+AUDIO_TAP_INIT_JS = r"""() => {
+  const taps = new WeakMap();
+  window.__psAudioStreams = [];
+  function ensureTap(ctx) {
+    if (!ctx || typeof ctx.createMediaStreamDestination !== 'function') return null;
+    let dest = taps.get(ctx);
+    if (!dest) {
+      dest = ctx.createMediaStreamDestination();
+      taps.set(ctx, dest);
+      window.__psAudioStreams.push(dest.stream);
+    }
+    return dest;
+  }
+  const origConnect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function(target, ...rest) {
+    const res = origConnect.call(this, target, ...rest);
+    try {
+      if (target && this.context && target === this.context.destination) {
+        const tap = ensureTap(this.context);
+        if (tap && this !== tap) {
+          origConnect.call(this, tap);
+        }
+      }
+    } catch (_) {}
+    return res;
+  };
+}"""
 
-class QuietHandler(SimpleHTTPRequestHandler):
-    protocol_version = 'HTTP/1.1'
+BROWSER_RECORDER_JS = r"""() => {
+  if (window.__psBrowserRec) return;
+  let mr = null, chunks = [], chosenMime = '';
 
-    def log_message(self, format, *args):
-        pass
+  function pickMime() {
+    const candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm'
+    ];
+    for (const m of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return '';
+  }
 
-    def do_GET(self):
-        try:
-            super().do_GET()
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+  window.__psBrowserRec = {
+    start(fps = 60) {
+      const cv = document.getElementById('game');
+      if (!cv || !cv.captureStream) throw new Error('Game canvas not found');
+      const vStream = cv.captureStream(fps);
+      const tracks = [...vStream.getVideoTracks()];
+      for (const aStream of (window.__psAudioStreams || [])) {
+        for (const at of aStream.getAudioTracks()) tracks.push(at);
+      }
+      const combined = new MediaStream(tracks);
+      chosenMime = pickMime();
+      chunks = [];
+      const opts = { videoBitsPerSecond: 8_000_000 };
+      if (chosenMime) opts.mimeType = chosenMime;
+      mr = new MediaRecorder(combined, opts);
+      mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      mr.start(500);
+      return { ok: true, mime: chosenMime || mr.mimeType, audioTracks: tracks.length - vStream.getVideoTracks().length };
+    },
+    stopAndUpload(uploadUrl) {
+      return new Promise((resolve, reject) => {
+        if (!mr) return resolve({ ok: false, error: 'not started' });
+        mr.onstop = async () => {
+          try {
+            const mime = chosenMime || mr.mimeType || 'video/webm';
+            const blob = new Blob(chunks, { type: mime });
+            const resp = await fetch(uploadUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': mime },
+              body: blob
+            });
+            const j = await resp.json();
+            resolve({ ok: true, mime, bytes: blob.size, ...j });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        mr.stop();
+      });
+    }
+  };
+}"""
+
+RECKLESS_RUSH_JS = r"""() => {
+  if (window.__psReckless) return;
+  window.__psReckless = true;
+  window.PSBot.stopLiveLoop();
+  const held = new Set();
+  function sync(keys) {
+    const want = new Set(keys);
+    for (const k of [...held]) if (!want.has(k)) {
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: k, key: k.replace('Key','').toLowerCase(), bubbles: true }));
+      held.delete(k);
+    }
+    for (const k of want) if (!held.has(k)) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k.replace('Key','').toLowerCase(), bubbles: true }));
+      held.add(k);
+    }
+  }
+  window.__psRecklessTimer = setInterval(() => {
+    const p = G.Game.player;
+    if (!p || p.dead || G.Game.state === 'over') {
+      sync([]);
+      clearInterval(window.__psRecklessTimer);
+      return;
+    }
+    const lu = document.getElementById('scr-levelup');
+    if (G.Game.state === 'levelup' && lu && !lu.classList.contains('hidden')) {
+      sync([]);
+      const c = document.querySelector('#cards .card');
+      if (c) c.click();
+      return;
+    }
+    const cc = document.getElementById('council-choice');
+    if (cc && !cc.classList.contains('hidden')) {
+      sync([]);
+      const b = cc.querySelector('button');
+      if (b) b.click();
+      return;
+    }
+    if (G.Game.state !== 'playing') { sync([]); return; }
+    const enemies = (G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 650) : []).filter(e => e && !e.dead);
+    enemies.sort((a, b) => {
+      const ah = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(a)) && !a.boss;
+      const bh = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(b)) && !b.boss;
+      if (ah !== bh) return ah ? 1 : -1;
+      return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
+    });
+    const target = enemies[0];
+    if (!target) { sync([]); return; }
+    const dx = target.x - p.x, dy = target.y - p.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const keys = [];
+    if (dx / d < -0.25) keys.push('KeyA');
+    else if (dx / d > 0.25) keys.push('KeyD');
+    if (dy / d < -0.25) keys.push('KeyW');
+    else if (dy / d > 0.25) keys.push('KeyS');
+    sync(keys);
+  }, 80);
+}"""
+
+
+def make_upload_handler(upload_target: dict):
+    class ClipHandler(SimpleHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, format, *args):
             pass
+
+        def do_GET(self):
+            try:
+                super().do_GET()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+
+        def do_POST(self):
+            if self.path != '/upload-clip':
+                self.send_error(404)
+                return
+            length = int(self.headers.get('Content-Length', '0'))
+            ctype = (self.headers.get('Content-Type') or '').lower()
+            data = self.rfile.read(length)
+            ext = '.mp4' if 'mp4' in ctype else '.webm'
+            dest = upload_target['base_path'].with_suffix(ext)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            upload_target['saved_path'] = dest
+            body = json.dumps({'saved': str(dest), 'ext': ext, 'size': len(data)}).encode('utf8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return ClipHandler
 
 
 class QuietServer(ThreadingHTTPServer):
@@ -81,112 +258,52 @@ def find_window_hwnd(title_token: str, retries: int = 12) -> str | None:
     return None
 
 
-RECKLESS_RUSH_JS = r"""() => {
-  // Dramatic climax mode: stop dodging and rush straight into the densest enemy pack / hazard
-  // so the hero naturally gets overwhelmed around 2:30 for YouTube suspense.
-  if (window.__psReckless) return;
-  window.__psReckless = true;
-  window.PSBot.stopLiveLoop();
-  const held = new Set();
-  function sync(keys) {
-    const want = new Set(keys);
-    for (const k of [...held]) if (!want.has(k)) {
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: k, key: k.replace('Key','').toLowerCase(), bubbles: true }));
-      held.delete(k);
-    }
-    for (const k of want) if (!held.has(k)) {
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k.replace('Key','').toLowerCase(), bubbles: true }));
-      held.add(k);
-    }
-  }
-  window.__psRecklessTimer = setInterval(() => {
-    const p = G.Game.player;
-    if (!p || p.dead || G.Game.state === 'over') {
-      sync([]);
-      clearInterval(window.__psRecklessTimer);
-      return;
-    }
-    // Keep auto-picking cards if a levelup triggers during climax
-    const lu = document.getElementById('scr-levelup');
-    if (G.Game.state === 'levelup' && lu && !lu.classList.contains('hidden')) {
-      sync([]);
-      const c = document.querySelector('#cards .card');
-      if (c) c.click();
-      return;
-    }
-    const cc = document.getElementById('council-choice');
-    if (cc && !cc.classList.contains('hidden')) {
-      sync([]);
-      const b = cc.querySelector('button');
-      if (b) b.click();
-      return;
-    }
-    if (G.Game.state !== 'playing') { sync([]); return; }
-    // Run toward nearest non-held enemy (or boss) so player naturally gets surrounded
-    const enemies = (G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 650) : []).filter(e => e && !e.dead);
-    enemies.sort((a, b) => {
-      const ah = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(a)) && !a.boss;
-      const bh = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(b)) && !b.boss;
-      if (ah !== bh) return ah ? 1 : -1;
-      return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
-    });
-    const target = enemies[0];
-    if (!target) { sync([]); return; }
-    const dx = target.x - p.x, dy = target.y - p.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const keys = [];
-    if (dx / d < -0.25) keys.push('KeyA');
-    else if (dx / d > 0.25) keys.push('KeyD');
-    if (dy / d < -0.25) keys.push('KeyW');
-    else if (dy / d > 0.25) keys.push('KeyS');
-    sync(keys);
-  }, 80);
-}"""
-
-
 def main():
-    ap = argparse.ArgumentParser(description='Record YouTube MP4 clip with FreeCamRecord CLI + v3 Bot.')
+    ap = argparse.ArgumentParser(description='Record YouTube clip with FreeCamRecord CLI or browser MediaRecorder.')
+    ap.add_argument('--backend', default='browser', choices=['browser', 'freecam'], help='Capture backend (default: browser)')
     ap.add_argument('--hero', type=int, default=30017, help='Hero dex ID (default: 30017 Shikamaru)')
     ap.add_argument('--start-rec', type=float, default=30.0, help='Game second to start recording (default: 30)')
     ap.add_argument('--climax-at', type=float, default=128.0, help='Game second to start reckless climax push (default: 128)')
     ap.add_argument('--die-around', type=float, default=150.0, help='Target game second for dramatic death (default: 150 / 2:30)')
     ap.add_argument('--speed', type=float, default=2.0, help='Recording playback speed (default: 2.0)')
-    ap.add_argument('--fps', type=int, default=60, help='FreeCamRecord FPS (default: 60)')
-    ap.add_argument('--audio', default='system', choices=['system', 'none'], help='Audio capture mode (default: system)')
+    ap.add_argument('--fps', type=int, default=60, help='Capture FPS (default: 60)')
+    ap.add_argument('--audio', default='system', choices=['system', 'none'], help='Audio capture mode for freecam (default: system)')
     ap.add_argument('--portrait', action='store_true', help='Record in 9:16 mobile portrait layout for YouTube Shorts')
-    ap.add_argument('--out', default='', help='Custom output .mp4 path')
+    ap.add_argument('--out', default='', help='Custom output path (without/with extension)')
     args = ap.parse_args()
 
-    if not FREECAM_EXE.is_file():
+    if args.backend == 'freecam' and not FREECAM_EXE.is_file():
         raise SystemExit(f'FreeCamRecord CLI not found at {FREECAM_EXE}')
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     slug = 'shikamaru' if args.hero == 30017 else f'dex{args.hero}'
-    out_mp4 = Path(args.out) if args.out else (OUT_DIR / f'{slug}_yt_{stamp}.mp4')
+    base_out = Path(args.out) if args.out else (OUT_DIR / f'{slug}_yt_{stamp}.mp4')
     session_id = f'yt_{slug}_{stamp}'
     title_token = f'PSYT_{stamp}'
+    upload_target = {'base_path': base_out, 'saved_path': None}
 
-    server = QuietServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(ROOT)))
+    handler_cls = make_upload_handler(upload_target)
+    server = QuietServer(('127.0.0.1', 0), partial(handler_cls, directory=str(ROOT)))
     Thread(target=server.serve_forever, daemon=True).start()
     layout_q = '' if args.portrait else '&layout=wide'
     url = f'http://127.0.0.1:{server.server_port}/.omx/digimon.html?lang=zh-TW{layout_q}&hero={args.hero}'
-    win_w, win_h = (430, 860) if args.portrait else (1280, 760)
+    upload_url = f'http://127.0.0.1:{server.server_port}/upload-clip'
+    win_w, win_h = (430, 860) if args.portrait else (1280, 720)
     bot_source = BOT_JS.read_text(encoding='utf8')
     recording = False
+    hwnd = None
 
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(
-                executable_path=CHROME,
-                headless=False,
-                args=[
-                    f'--window-size={win_w},{win_h}',
-                    '--window-position=80,60',
-                    '--autoplay-policy=no-user-gesture-required',
-                ]
-            )
-            context = browser.new_context(viewport={'width': win_w - 16, 'height': win_h - 88}, service_workers='block')
+            use_headless = (args.backend == 'browser')
+            launch_args = ['--autoplay-policy=no-user-gesture-required']
+            if not use_headless:
+                launch_args += [f'--window-size={win_w},{win_h + 72}', '--window-position=80,60']
+            browser = pw.chromium.launch(executable_path=CHROME, headless=use_headless, args=launch_args)
+            context = browser.new_context(viewport={'width': win_w, 'height': win_h}, service_workers='block')
+            if args.backend == 'browser':
+                context.add_init_script(f'({AUDIO_TAP_INIT_JS})();')
             page = context.new_page()
             page.goto(url, wait_until='domcontentloaded')
             page.wait_for_function(
@@ -202,18 +319,20 @@ def main():
                 quick.first.click()
                 page.wait_for_function(f'!(window.G?.NarutoAssets?.loading?.({args.hero}))', timeout=20000)
 
-            hwnd = find_window_hwnd(title_token)
-            if not hwnd:
-                raise RuntimeError(f'Could not find browser window matching "{title_token}" via freecam windows')
-            print(f'[YouTubeClip] Locked window HWND={hwnd} ({win_w}x{win_h})', flush=True)
+            if args.backend == 'freecam':
+                hwnd = find_window_hwnd(title_token)
+                if not hwnd:
+                    raise RuntimeError(f'Could not find browser window matching "{title_token}"')
+                print(f'[YouTubeClip] Locked window HWND={hwnd} ({win_w}x{win_h})', flush=True)
+            else:
+                page.evaluate(BROWSER_RECORDER_JS)
 
-            # Inject v3 bot with clean screen (no overlay) and warm up fast to start_rec
             page.evaluate(bot_source)
             page.evaluate('window.PSBot.setOverlay(false); window.PSBot.startLiveLoop(4, "human");')
             page.locator('#scr-menu [data-go="play"]').click()
             page.wait_for_function(f'G.Game.player?.dex === {args.hero} && G.Game.state === "playing"', timeout=25000)
             page.evaluate('window.PSBot.setSpeed(4);')
-            print(f'[YouTubeClip] Warming up 0s -> {args.start_rec:.0f}s at 4x...', flush=True)
+            print(f'[YouTubeClip] ({args.backend}) Warming up 0s -> {args.start_rec:.0f}s at 4x...', flush=True)
 
             climax_started = False
             wall0 = time.monotonic()
@@ -232,33 +351,29 @@ def main():
 
                 if not recording and t >= args.start_rec:
                     page.evaluate(f'window.PSBot.setSpeed({args.speed});')
-                    res = freecam_cmd(
-                        'start',
-                        '--session', session_id,
-                        '--hwnd', str(hwnd),
-                        '--client-area',
-                        '--bring-to-front',
-                        '--fps', str(args.fps),
-                        '--audio', args.audio,
-                        '-o', str(out_mp4),
-                        '--overwrite'
-                    )
-                    if not res.get('ok'):
-                        raise RuntimeError(f'freecam start failed: {res}')
+                    if args.backend == 'freecam':
+                        res = freecam_cmd(
+                            'start', '--session', session_id, '--hwnd', str(hwnd),
+                            '--client-area', '--bring-to-front', '--fps', str(args.fps),
+                            '--audio', args.audio, '-o', str(base_out), '--overwrite'
+                        )
+                        if not res.get('ok'):
+                            raise RuntimeError(f'freecam start failed: {res}')
+                    else:
+                        res = page.evaluate(f'window.__psBrowserRec.start({args.fps})')
+                        print(f'[YouTubeClip] Browser MediaRecorder: {res}', flush=True)
                     recording = True
-                    print(f'[YouTubeClip] REC STARTED at t={t:.1f}s (Lv{st["lv"]}, {args.speed:g}x) -> {out_mp4}', flush=True)
+                    print(f'[YouTubeClip] REC STARTED at t={t:.1f}s (Lv{st["lv"]}, {args.speed:g}x)', flush=True)
 
                 if recording and not climax_started and t >= args.climax_at:
                     climax_started = True
                     page.evaluate(RECKLESS_RUSH_JS)
                     print(f'[YouTubeClip] Climax crowd-rush started at t={t:.1f}s (HP {st["hp"]}/{st["maxHp"]})', flush=True)
 
-                # If still alive past target death window (e.g. high HP at 2:30), keep rushing and allow natural lethal wave
                 if recording and climax_started and t >= args.die_around + 2.0 and not st['dead']:
                     page.evaluate('''() => {
                       const p = G.Game.player;
                       if (p && !p.dead) {
-                        // Spawn a dense sudden ambush ring right around the hero so they get dramatically overwhelmed
                         for (let i = 0; i < 10; i++) {
                           const a = (i / 10) * Math.PI * 2;
                           const e = new G.Enemy({ dex: 19, hp: 350, spd: 135, dmg: 38, xp: 0, behavior: 'chase' },
@@ -271,15 +386,22 @@ def main():
 
                 if st['dead'] or st['state'] == 'over' or t >= args.die_around + 15.0:
                     print(f'[YouTubeClip] Run ended at t={t:.1f}s (dead={st["dead"]}, Lv{st["lv"]}, Kills={st["kills"]})', flush=True)
-                    time.sleep(2.5) # hold game-over screen for 2.5s
+                    time.sleep(2.5)
                     break
 
                 time.sleep(0.25)
 
+            final_file = None
             if recording:
-                stop_res = freecam_cmd('stop', '--session', session_id)
+                if args.backend == 'freecam':
+                    stop_res = freecam_cmd('stop', '--session', session_id)
+                    print(f'[YouTubeClip] REC STOPPED: {json.dumps(stop_res, ensure_ascii=False)}', flush=True)
+                    final_file = base_out
+                else:
+                    up_res = page.evaluate('u => window.__psBrowserRec.stopAndUpload(u)', upload_url)
+                    print(f'[YouTubeClip] REC UPLOADED: {json.dumps(up_res, ensure_ascii=False)}', flush=True)
+                    final_file = upload_target['saved_path']
                 recording = False
-                print(f'[YouTubeClip] REC STOPPED: {json.dumps(stop_res, ensure_ascii=False)}', flush=True)
 
             log_payload = page.evaluate('window.PSBot.exportLog(true, "youtube-clip")')
             saved = save_run_log(log_payload)
@@ -288,16 +410,16 @@ def main():
             context.close()
             browser.close()
     finally:
-        if recording:
+        if recording and args.backend == 'freecam':
             freecam_cmd('stop', '--session', session_id)
         server.shutdown()
         server.server_close()
 
-    if out_mp4.is_file():
-        mb = out_mp4.stat().st_size / (1024 * 1024)
-        print(f'\n=== DONE ===\nMP4: {out_mp4} ({mb:.2f} MB)', flush=True)
+    if final_file and Path(final_file).is_file():
+        mb = Path(final_file).stat().st_size / (1024 * 1024)
+        print(f'\n=== DONE ===\nVIDEO: {final_file} ({mb:.2f} MB)', flush=True)
     else:
-        raise RuntimeError(f'Expected MP4 not created: {out_mp4}')
+        raise RuntimeError(f'Expected video file not created: {final_file}')
 
 
 if __name__ == '__main__':
