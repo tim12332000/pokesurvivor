@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PokéSurvivor 原作者調整史與平衡決策整理（GDD.md / spawner.js）</title>
+<style>
+  :root {
+    --bg: #0b101d; --panel: #131b2e; --panel2: #18233c;
+    --border: #263657; --text: #e6edf7; --muted: #8fa3c4;
+    --accent: #5ef2a6; --blue: #60a5fa; --gold: #fbbf24; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.6;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 22px 60px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .tag {
+    display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(96,165,250,.18); color: var(--blue); width: fit-content;
+  }
+  .tag.gold { background: rgba(251,191,36,.18); color: var(--gold); }
+  .tag.green { background: rgba(94,242,166,.18); color: var(--accent); }
+  .card h2 { margin: 0; font-size: 15.5px; }
+  .quote {
+    border-left: 3px solid var(--gold); padding: 6px 12px; margin: 2px 0;
+    background: rgba(251,191,36,0.06); border-radius: 0 8px 8px 0;
+    font-size: 12.5px; color: #fde68a;
+  }
+  ul { margin: 0; padding-left: 18px; font-size: 13px; color: #cbd5e1; }
+  li { margin-bottom: 5px; }
+  .note {
+    margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border);
+    font-size: 12.5px; color: var(--accent);
+  }
+  .box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .box h2 { margin: 0 0 10px; font-size: 16px; }
+  code { background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 4px; font-size: 12px; color: #dbeafe; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PokéSurvivor 原作者（JPTER78）設計與平衡調整實錄</h1>
+    <div class="sub">整理自專案內原作者留下的 <code>GDD.md</code>（Registro de decisiones）與 <code>js/systems/spawner.js</code> 註解 · <a href="./index.html">← 回參考資料中心</a></div>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <span class="tag green">GDD.md L350 &amp; L482-483</span>
+      <h2>1. 原作者自己也用「自動駕駛機器人」調平衡！</h2>
+      <div class="quote">「Ajustados con un piloto automático: la supervivencia media es parecida a la de antes (89 s frente a 60 s).」<br>（用自動駕駛機器人調校過：平均存活時間與之前接近，89 秒對比 60 秒。）</div>
+      <ul>
+        <li>修掉近身敵人免疫投射物 bug 後，跑 <strong>10 分鐘自動模擬</strong>驗證「每局擊殺 Boss 從 0 隻變成 1 隻」。</li>
+        <li>加入治療師、護盾、召喚師與預告技能敵人後，用自動駕駛機器人核對平均存活曲線，確認難度沒有突然崩盤。</li>
+      </ul>
+      <div class="note">▶ 重要發現：原作者底層怪物難度是針對「原版寶可夢平均活 60–89 秒」設計的——這直接解釋了為什麼我們改版的 17 位跨界英雄前 3 分鐘 100% 存活！</div>
+    </article>
+
+    <article class="card">
+      <span class="tag">GDD.md L423, L474, L488 &amp; spawner.js</span>
+      <h2>2. 敵人密度與難度的三次大重調（怪海 → 精銳攔截）</h2>
+      <ul>
+        <li><strong>同屏上限三段下修</strong>：<code>420 → 280 → 64</code>，避免滿畫面糊成一團與手機掉幀；滿上限後改刷「菁英怪」保持難度。</li>
+        <li><strong>少怪但更硬更痛</strong>：刷怪量降至 <code>×0.24</code>，單怪血量從 <code>×3.3</code> 隨時間拉升至 6 分鐘的 <code>×5.0</code>、傷害 <code>×2.4</code>、經驗 <code>×5.6</code>。</li>
+        <li><strong>防無腦拉打機制</strong>：落後在身後的怪會消失並重新傳送到你前方攔截；每段時間刷高速脆弱「衝鋒怪」預判你走位；Boss 血量低於 50% 進入狂暴。</li>
+      </ul>
+      <div class="note">▶ 啟發：未來若要針對跨界英雄拉高難度，調 <code>spawner.js</code> 的 <code>hpK</code> / <code>DMG_K</code> / <code>rate(t)</code> 與 4 分鐘後的菁英比例最直接有效。</div>
+    </article>
+
+    <article class="card">
+      <span class="tag gold">GDD.md L444-455 &amp; L507-514</span>
+      <h2>3. 原作者早就埋了一整套「間歇性獎勵 &amp; 拉霸機」</h2>
+      <ul>
+        <li><strong>像素拉霸機轉蛋</strong>：明確把抽卡改做成拉霸機（<code>tragaperras pixel art</code>）。</li>
+        <li><strong>4–5 分鐘隨機事件（<code>systems/events.js</code>）</strong>：單屬性大潮（30s）、<strong>黃金時刻</strong>（30s 雙倍 XP＋金幣）、<strong>迷路寶可夢護送</strong>（20% 機率直接入隊）。</li>
+        <li><strong>寶藏哥布林（每局 1–2 隻）</strong>：喵喵掉大量金幣、賽富豪掉 10 連抽券，15 秒內逃跑，製造強烈追殺緊迫感。</li>
+        <li><strong>每 ~45 秒一次單側怪潮（marea）</strong>＋<strong>1/4096 閃光</strong>：刻意打破固定刷怪節奏。</li>
+      </ul>
+      <div class="note">▶ 啟發：因為我們之前只跑 180 秒（3 分鐘），剛好錯過原作者設在 4–5 分鐘的隨機事件與黃金時刻！跑 300–360 秒就能完整測到這些高潮事件。</div>
+    </article>
+
+    <article class="card">
+      <span class="tag">GDD.md L487, L513-514 &amp; L470-475</span>
+      <h2>4. 升級節奏與效能優化的血淚調整</h2>
+      <ul>
+        <li><strong>經驗需求連翻兩次</strong>：原作者覺得原本升太快，10 月 10 日先調慢一半（<code>×2</code>），同天稍晚再砍一半（變原本的 <code>×4</code>），抽券掉落也從 <code>1/260</code> 降至 <code>1/400</code>。</li>
+        <li><strong>效能實戰經驗</strong>：發現 <code>ctx.filter</code> 做受擊白閃比預先算好的白色剪影貴 <strong>95 倍</strong>；限制同時最多 70 個傷害數字、內部解析度上限 <code>×1.5</code>、低於 45 FPS 自動降畫質。</li>
+        <li><strong>視野拉遠 20%</strong>：世界寬度從 640 拉到 768，讓玩家有時間看清預告攻擊並走位。</li>
+      </ul>
+      <div class="note">▶ 啟發：鹿丸目前 10x 下 89 FPS（全場最低），若要優化鹿丸特效效能，原作者「預快取＋限制同屏繪製數」的思路非常值得沿用。</div>
+    </article>
+  </section>
+
+  <section class="box">
+    <h2>原文位置速查（都在本專案內）</h2>
+    <ul>
+      <li><code>GDD.md</code> 第 326–515 行（<code>## Registro de decisiones</code>）— 原作者完整開發與平衡調整日誌</li>
+      <li><code>js/systems/spawner.js</code> 第 1–37 行 — 刷怪密度、血量倍率曲線（<code>hpK</code>）、單側怪潮與菁英上限註解</li>
+      <li><code>js/systems/events.js</code> — 每 4–5 分鐘觸發的黃金時刻、寶藏哥布林與迷路寶可夢事件</li>
+      <li><code>novedades/index.html</code> — 面向玩家的歷次更新紀錄</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
