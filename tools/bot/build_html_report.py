@@ -530,7 +530,7 @@ function renderDetail(r) {
   `).join('') : '<div style="color:var(--muted);font-size:12px">無技能傷害紀錄</div>';
 
   const shares = (r.btStats && r.btStats.branchSharesPct) || {};
-  const btColors = { KiteAndFarm: '#60a5fa', CollectXP: '#5ef2a6', SeekSpecial: '#fbbf24', EmergencyEvade: '#f87171', SeekHeal: '#c084fc', CausalIdle: '#94a3b8' };
+  const btColors = { KiteAndFarm: '#60a5fa', HerdAndKite: '#60a5fa', CollectXP: '#5ef2a6', SeekSpecial: '#fbbf24', EmergencyEvade: '#f87171', SeekHeal: '#c084fc', CausalIdle: '#94a3b8', HoldForBurst: '#a78bfa' };
   const btSegs = Object.entries(shares).map(([k, pct]) =>
     `<div style="width:${pct}%;background:${btColors[k] || '#94a3b8'}" title="${k}: ${pct}%"></div>`
   ).join('');
@@ -546,11 +546,11 @@ function renderDetail(r) {
     const totCard = (rp.cardTopPicks || 0) + (rp.cardSuboptimalPicks || 0) || 1;
     const cardSubPct = ((rp.cardSuboptimalPicks || 0) / totCard * 100).toFixed(1);
     rpHtml = `
-      <div style="font-size:13px;font-weight:600;margin:16px 0 6px">BOT 獎勵與有限理性決策過程（rewardProcess）</div>
+      <div style="font-size:13px;font-weight:600;margin:16px 0 6px">BOT 意圖與多巴胺決策過程（rewardProcess${rp.buildPlan ? ' · 藍圖: ' + rp.buildPlan : ''}）</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
         <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">非最優衝動分支<br><strong style="color:var(--gold);font-size:15px">${subPct}%</strong> (${rp.suboptimalBranchPicks}/${totDec})</div>
-        <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">誘餌衝動 / 自然停頓<br><strong style="color:var(--accent);font-size:15px">${rp.impulseSpecialPicks || 0}次</strong> / <strong>${rp.causalIdlePicks || 0}次</strong></div>
-        <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">好奇學新卡 / 非最優選卡<br><strong style="color:var(--blue);font-size:15px">${rp.cardCuriosityNewPicks || 0}張</strong> / ${rp.cardSuboptimalPicks || 0}張 (${cardSubPct}%)</div>
+        <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">等引爆站定 / 總停頓 / 聚怪<br><strong style="color:var(--purple);font-size:15px">${rp.holdForBurstPicks || 0}</strong> / ${rp.causalIdlePicks || 0} / <strong style="color:var(--blue)">${rp.herdPackPicks || 0}</strong></div>
+        <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">誘餌衝動 / 好奇新卡<br><strong style="color:var(--accent);font-size:15px">${rp.impulseSpecialPicks || 0}次</strong> / ${rp.cardCuriosityNewPicks || 0}張 (${cardSubPct}%非最優)</div>
         <div style="background:var(--panel2);padding:8px 10px;border-radius:8px;border:1px solid var(--border)">危機 0.25s / 巡航 0.46s<br><strong style="color:var(--red);font-size:15px">${rp.crisisDecisions || 0}</strong> / ${rp.cruiseDecisions || 0} 次</div>
       </div>
     `;

@@ -367,12 +367,16 @@
     // 1. Enemies (camera-bounded for human personas — no off-screen omniscience!)
     const rawEnemies = G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 480) : [];
     const canSee = (x, y) => !persona.cameraOnly || !G.Camera || !G.Camera.sees || G.Camera.sees(x, y, 24);
+    let heldCount = 0;
+    let centroidX = 0, centroidY = 0;
     for (const e of rawEnemies) {
       if (!e || e.dead) continue;
       if (!canSee(e.x, e.y)) continue;
       const dx = e.x - p.x, dy = e.y - p.y;
       const d = Math.hypot(dx, dy);
       const held = !!(G.NarutoShikamaru && G.NarutoShikamaru.held && G.NarutoShikamaru.held(e));
+      if (held) heldCount++;
+      centroidX += e.x; centroidY += e.y;
       const contactRisk = (e.r || 14) + (p.r || 12);
       const item = { e, x: e.x, y: e.y, r: e.r || 14, d, dx, dy, boss: !!e.boss, held, contactRisk };
       bb.enemies.push(item);
@@ -384,6 +388,12 @@
         if (d < contactRisk + 64) bb.closeDangerCount++;
       }
     }
+    bb.heldCount = heldCount;
+    bb.packCenter = bb.enemies.length > 0
+      ? { x: centroidX / bb.enemies.length, y: centroidY / bb.enemies.length }
+      : null;
+    const shikaStats = (p.dex === 30017 && G.NarutoShikamaru && G.NarutoShikamaru.stats) ? G.NarutoShikamaru.stats(p) : null;
+    bb.shikaPhase = shikaStats ? shikaStats.phase : null;
 
     // 2. Hostile projectiles (camera-bounded + human awareness chance + shorter lookahead)
     const allProj = G.Projectiles ? G.Projectiles.all() : [];
@@ -709,47 +719,58 @@
       })
     },
     {
-      name: 'CausalIdle',
+      name: 'HoldForBurst',
       score(bb) {
-        const chance = bb.persona.idleChanceWhenSafe || 0;
-        if (chance <= 0) return 0;
-        // Real players pause briefly when no enemy is close and no hazard/shot is active
-        const safe = !bb.insideHazard && !bb.incomingShot && bb.nearestThreatDist > 105;
-        if (!safe) return 0;
-        return Math.random() < chance ? 58 : 8;
+        // Real human intent-driven pause (replaces random idle):
+        // Reason A: enemies are bound / Shikamaru blast-net-finish is going off -> hold to watch & collect detonation
+        // Reason B: low threat (<= 9 enemies, <= 1 projectile, high HP) -> conserve effort & let pack walk into range
+        if ((bb.persona.idleChanceWhenSafe || 0) <= 0) return 0;
+        if (bb.insideHazard || bb.incomingShot || bb.nearestThreatDist < 92) return 0;
+        const detonateReady = bb.heldCount >= 2 || bb.shikaPhase === 'net' || bb.shikaPhase === 'blast' || bb.shikaPhase === 'finish';
+        if (detonateReady && bb.nearestThreatDist > 96) {
+          bb.holdReason = '等影術引爆收割';
+          return 68;
+        }
+        if (bb.enemies.length <= 9 && bb.projectiles.length <= 1 && bb.hpRatio > 0.82 && !bb.bestSpecial) {
+          bb.holdReason = '安全省力觀望';
+          return 52;
+        }
+        return 0;
       },
-      node: new Action('Action:CausalIdle', bb => {
-        bb.intent = { kind: 'idle', tx: bb.p.x, ty: bb.p.y, weight: 0, evadeWeight: 0, label: '安全停頓觀望' };
+      node: new Action('Action:HoldForBurst', bb => {
+        bb.intent = { kind: 'idle', tx: bb.p.x, ty: bb.p.y, weight: 0, evadeWeight: 0, label: bb.holdReason || '站定等爆發' };
         return true;
       })
     },
     {
-      name: 'KiteAndFarm',
+      name: 'HerdAndKite',
       score(bb) {
+        // High-density pack -> actively herd enemies into a tight cluster for AoE/trap payoff
+        if (bb.enemies.length >= 12 || bb.shikaPhase === 'drag') return 54;
         return bb.enemies.length > 0 ? 40 : 22;
       },
-      node: new Action('Action:KiteAndFarm', bb => {
+      node: new Action('Action:HerdAndKite', bb => {
         const p = bb.p;
         const prof = bb.profile;
-        const target = bb.nearestThreat || bb.enemies[0];
-        if (!target) {
-          // Roam gently in wide arc to find enemies/specials
+        const anchor = (bb.enemies.length >= 10 && bb.packCenter) ? bb.packCenter : (bb.nearestThreat || bb.enemies[0]);
+        if (!anchor) {
           const a = bb.time * 0.25;
           bb.intent = { kind: 'roam', tx: p.x + Math.cos(a) * 180, ty: p.y + Math.sin(a) * 180, weight: 0.9, evadeWeight: 1.0, label: '巡邏尋敵' };
           return true;
         }
-        // Maintain Shikamaru's sweet spot (idealMin..idealMax) while orbiting the pack
-        const dx = p.x - target.x, dy = p.y - target.y;
+        // Orbit around the enemy pack centroid to herd them into a tight kill zone
+        const dx = p.x - anchor.x, dy = p.y - anchor.y;
         const d = Math.hypot(dx, dy) || 1;
         const ux = dx / d, uy = dy / d;
-        const orbitSign = Math.floor(bb.time / 9) % 2 === 0 ? 1 : -1;
+        const orbitSign = Math.floor(bb.time / 10) % 2 === 0 ? 1 : -1;
         const tx = -uy * orbitSign, ty = ux * orbitSign;
         let radial = 0;
-        if (d < prof.idealMin) radial = 1.0;        // back off
-        else if (d > prof.idealMax) radial = -0.75; // close in slightly so shadows connect
-        const goalX = p.x + (ux * radial + tx * 0.95) * 140;
-        const goalY = p.y + (uy * radial + ty * 0.95) * 140;
-        bb.intent = { kind: 'kite', tx: goalX, ty: goalY, weight: 1.05, evadeWeight: 1.4, label: '影術拉打' };
+        if (d < prof.idealMin) radial = 0.95;
+        else if (d > prof.idealMax) radial = -0.8;
+        const goalX = p.x + (ux * radial + tx * 1.0) * 150;
+        const goalY = p.y + (uy * radial + ty * 1.0) * 150;
+        const lbl = bb.enemies.length >= 12 ? '高速聚怪等炸' : '中距影術拉打';
+        bb.intent = { kind: 'kite', tx: goalX, ty: goalY, weight: 1.1, evadeWeight: 1.35, label: lbl };
         return true;
       })
     }
@@ -776,11 +797,19 @@
 
   // ---------------- Upgrade Card Scorer ----------------
 
+  // Per-run Build Plan (intent-driven card selection rather than pure random jitter)
+  const BUILD_PLANS = [
+    { id: 'full-kit-combo', label: '全套連攜＋數量膨脹', newBonus: 26, quantityBonus: 24, upBonus: 0, survBonus: 0 },
+    { id: 'burst-carry',    label: '主力爆發＋冷卻攻擊', newBonus: 8,  quantityBonus: 18, upBonus: 20, survBonus: -5 },
+    { id: 'bruiser-scale',  label: '穩健生存＋持續清場', newBonus: 14, quantityBonus: 12, upBonus: 10, survBonus: 22 }
+  ];
+
   function scoreUpgradeCards(options) {
     const p = G.Game.player;
     const prof = getProfile(p);
     const w = prof.cardWeights;
     const hpRatio = p && p.maxHp ? p.hp / p.maxHp : 1;
+    const plan = telemetry.buildPlan || BUILD_PLANS[0];
     // Dynamically detect any hero's native skill pool so all 17+ heroes build cleanly
     let corePool = prof.preferredSkills;
     if ((!corePool || corePool.length === 0) && p && p.mon && G.Moves && G.Moves.poolFor) {
@@ -792,21 +821,26 @@
       const skillId = key.replace(/^(new|up):/, '');
       const isCore = corePool.includes(skillId);
       if (card.type === 'new') {
-        score = (isCore ? w.newCore : 85) + (getPersona().curiosityBonus || 0);
+        score = (isCore ? w.newCore : 85) + (getPersona().curiosityBonus || 0) + plan.newBonus;
         if (skillId === 'naruto-shikamaru-tactics') score += 12;
+        if (skillId === 'naruto-shikamaru-trap') score += 14;
         if (skillId === 'naruto-shikamaru-sewing') score += 8;
         if (skillId === 'naruto-shikamaru-strangle') score += 10;
       } else if (card.type === 'up') {
-        score = isCore ? w.upCore : 72;
+        score = (isCore ? w.upCore : 72) + plan.upBonus;
+        if (skillId === 'naruto-shikamaru-trap') score += 12;
         if (skillId === 'naruto-shikamaru-tactics') score += 10;
         if (skillId === 'naruto-shikamaru') score += 6;
       } else if (w[key] !== undefined) {
         score = w[key];
       }
+      if (key === 'stat:quantity' || /clone|分身/.test(key + (card.title || ''))) {
+        score += plan.quantityBonus;
+      }
       if (key === 'stat:heal') {
-        score += hpRatio < 0.45 ? 65 : hpRatio < 0.7 ? 24 : -20;
+        score += (hpRatio < 0.45 ? 65 : hpRatio < 0.7 ? 24 : -20) + plan.survBonus;
       } else if (key === 'stat:maxHealthPercent') {
-        score += hpRatio < 0.55 ? 26 : 0;
+        score += (hpRatio < 0.55 ? 26 : 0) + plan.survBonus;
       }
       const jitter = getPersona().cardJitter || 0;
       if (jitter > 0) score += (Math.random() * 2 - 1) * jitter;
@@ -1145,11 +1179,15 @@
     telemetry.lastCheckpointWall = performance.now();
     telemetry.finalSent = false;
     telemetry.deathContext = null;
+    telemetry.buildPlan = BUILD_PLANS[Math.floor(Math.random() * BUILD_PLANS.length)];
     telemetry.rewardProcess = {
+      buildPlan: telemetry.buildPlan.id,
       optimalBranchPicks: 0,
       suboptimalBranchPicks: 0,
       impulseSpecialPicks: 0,
       causalIdlePicks: 0,
+      holdForBurstPicks: 0,
+      herdPackPicks: 0,
       crisisDecisions: 0,
       cruiseDecisions: 0,
       cardTopPicks: 0,
@@ -1403,7 +1441,11 @@
       if (bb.pickedSuboptimal) telemetry.rewardProcess.suboptimalBranchPicks++;
       else telemetry.rewardProcess.optimalBranchPicks++;
       if (bb.activeBranch === 'SeekSpecial') telemetry.rewardProcess.impulseSpecialPicks++;
-      if (bb.activeBranch === 'CausalIdle') telemetry.rewardProcess.causalIdlePicks++;
+      if (bb.activeBranch === 'HoldForBurst') {
+        telemetry.rewardProcess.causalIdlePicks++;
+        if (bb.holdReason === '等影術引爆收割') telemetry.rewardProcess.holdForBurstPicks++;
+      }
+      if (bb.activeBranch === 'HerdAndKite' && bb.enemies.length >= 12) telemetry.rewardProcess.herdPackPicks++;
       if (bb.lethalDanger || bb.insideHazard || bb.incomingShot) telemetry.rewardProcess.crisisDecisions++;
       else telemetry.rewardProcess.cruiseDecisions++;
       recordTimeline(bb);
