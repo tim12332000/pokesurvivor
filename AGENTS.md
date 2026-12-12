@@ -5,6 +5,7 @@
 ## 修改版主線與固定發布
 
 - 本修改版正式主線為 `mod-main`；原作者的 `upstream/main` 僅作獨立參照，不把它當作本修改版的整併目標。
+- 本遊戲預設為直式手機版：正式直式入口為 `.omx/portrait.html`（`.omx/digimon.html` 亦透過 `.omx/desktop-portrait.js` 自動重導向至此，內含「切換寬版」按鈕）。以後提供試玩連結與畫面驗收一律預設使用 `.omx/portrait.html`，不要預設加 `layout=wide`，也不要改用 `tools/bot/mobile_play.html` 外框。
 - GitHub Pages 固定使用 `gh-pages:/`。保留倉庫名稱、原網址、HTTPS與既有網域／服務保護；不要再為每個角色建立新的Pages發布分支或來回切換來源。
 - 從乾淨的 `mod-main` 來源建置，使用 `tools/publish_mod_pages.py` 準備／發布固定分支。先執行dry-run與必要檢查；發布後核對公開manifest、資產及正常入口。Actions失效時可本機走同一工具，不更動保護來繞過。
 - 每次正式發布使用release tag回溯；舊分支已封存在 `archive/2026-11-17/*`。清理分支前仍須確認沒有新commit或工作樹資料，不能直接刪除舊研究／QA／錄影目錄。

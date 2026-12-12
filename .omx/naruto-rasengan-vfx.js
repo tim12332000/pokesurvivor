@@ -82,15 +82,30 @@
     ctx.save();
     if(f.phase==='charge'){
       const q=Math.min(1,f.phaseAge/Math.max(.01,f.m.charge)),age=f.phaseAge;
-      for(let i=0;i<9;i++){
-        const a=i*TAU/9+age*8,r=(20+26*(1-q)+(i%2)*5)*p.scale;
-        ribbon(ctx,u=>{const angle=a-u*1.5,rr=r+u*16*p.scale;return {x:p.x+Math.cos(angle)*rr,y:p.y+Math.sin(angle)*rr*.65-u*u*10*p.scale}},colors[2+i%2],.45+q*.45,20,i%3===0?2:1);
+      const orbR=(16+q*26)*p.scale;
+      // Giant glowing Oodama-scale charging orb in hand!
+      ctx.globalAlpha=.35+q*.45;
+      ctx.fillStyle='#1f9eff';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*1.35,0,TAU);ctx.fill();
+      ctx.globalAlpha=.65+q*.35;
+      ctx.fillStyle='#9feaff';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.82,0,TAU);ctx.fill();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.42,0,TAU);ctx.fill();
+      for(let i=0;i<12;i++){
+        const a=i*TAU/12+age*11,r=(28+44*(1-q)+(i%2)*8)*p.scale;
+        ribbon(ctx,u=>{const angle=a-u*2.0,rr=r+u*22*p.scale;return {x:p.x+Math.cos(angle)*rr,y:p.y+Math.sin(angle)*rr*.7-u*u*12*p.scale}},colors[2+i%2],.55+q*.45,20,2);
       }
-      arc(ctx,p.x,p.y,p.r+5*p.scale,age*11,1.1,colors[2]);
+      arc(ctx,p.x,p.y,orbR+8*p.scale,age*14,1.8,colors[3]);
     }else if(f.phase==='strike'){
-      const q=Math.min(1,f.phaseAge/.16),dx=Math.cos(f.aim),dy=Math.sin(f.aim);
-      ctx.globalAlpha=.8;
-      for(let i=0;i<3;i++)arc(ctx,p.x+dx*Math.sin(q*Math.PI)*6,p.y+dy*Math.sin(q*Math.PI)*6,p.r+6+i*4,f.t*18+i*1.8,1.6,colors[i===0?3:2],.8);
+      const q=Math.min(1,f.phaseAge/.18),dx=Math.cos(f.aim),dy=Math.sin(f.aim);
+      const sx=p.x+dx*q*56,sy=p.y+dy*q*42;
+      ctx.globalAlpha=.85;
+      ctx.fillStyle='#35bfff';
+      ctx.beginPath();ctx.arc(sx,sy,40*p.scale,0,TAU);ctx.fill();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(sx,sy,22*p.scale,0,TAU);ctx.fill();
+      for(let i=0;i<4;i++)arc(ctx,sx,sy,(28+i*10)*p.scale,f.t*20+i*1.6,2.1,colors[i===0?3:2],.85);
     }else if(f.phase==='dash'){
       const dx=Math.cos(f.aim),dy=Math.sin(f.aim);
       for(let i=-2;i<=2;i++){
@@ -106,31 +121,63 @@
   }
   function drawGround(ctx,f){
     if(f.phase!=='impact')return;
-    const q=Math.min(1,f.phaseAge/.28),r=f.m.radius*.75*(1-(1-q)**3);
-    ctx.save();ctx.globalAlpha=(1-q)*.65;
-    for(let i=0;i<3;i++)arc(ctx,f.x,f.y,r,i*TAU/3+q*1.2,.85,colors[2],.6);
-    for(let i=0;i<5;i++){
-      const a=i*2.399+f.aim+q*.4,rr=12+q*(18+i%3*8);
-      const x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr*.6-Math.sin(q*Math.PI)*12;
-      dot(ctx,x,y,'#b7ba83',PX);
+    const q=Math.min(1,f.phaseAge/.95),ease=1-(1-q)**3,r=f.m.radius*ease;
+    ctx.save();
+    // Colossal glowing cyan-white shockwave floor fill + quadruple expanding rings
+    ctx.globalAlpha=(1-q)*.38;
+    ctx.fillStyle='#3cc8ff';
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.74,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=(1-q)*.95;
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=6;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.74,0,0,TAU);ctx.stroke();
+    ctx.strokeStyle='#35bfff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.78,r*.58,0,0,TAU);ctx.stroke();
+    ctx.strokeStyle='#9feaff';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.52,r*.38,0,0,TAU);ctx.stroke();
+    for(let i=0;i<6;i++)arc(ctx,f.x,f.y,r*.90,i*TAU/6+q*3.8,1.0,colors[3],.74);
+    // Heavy radial ground crater cracks + flying debris
+    ctx.globalAlpha=(1-q)*.82;
+    ctx.strokeStyle='#0f2c4c';ctx.lineWidth=3;
+    for(let i=0;i<14;i++){
+      const a=i*TAU/14+f.aim,len=r*(.42+(i%3)*.19);
+      ctx.beginPath();ctx.moveTo(f.x+Math.cos(a)*16,f.y+Math.sin(a)*10);
+      ctx.lineTo(f.x+Math.cos(a)*len,f.y+Math.sin(a)*len*.74);ctx.stroke();
+    }
+    for(let i=0;i<18;i++){
+      const a=i*2.399+f.aim+q*.8,rr=22+ease*(r*.72+(i%3)*22);
+      const x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr*.65-Math.sin(q*Math.PI)*(34+(i%3)*12);
+      dot(ctx,x,y,i%2?'#9feaff':'#d6cfa6',PX*2);
     }
     ctx.restore();
   }
   function drawImpact(ctx,f){
     if(f.phase!=='impact')return;
-    const q=Math.min(1,f.phaseAge/.28),expand=1-(1-q)**3,dx=Math.cos(f.aim),dy=Math.sin(f.aim);
-    const x=f.x+dx*22,y=f.y-30+dy*12;
-    ctx.save();ctx.globalAlpha=1-q;
-    // Brief compression retains contact weight; its energy unravels into open curls.
-    if(q<.3){
-      for(let i=0;i<5;i++)arc(ctx,x,y,6+i*3+expand*10,i*.9+q*5,3.6,colors[i%2?3:2],.85);
+    const q=Math.min(1,f.phaseAge/.95),expand=1-(1-q)**3,dx=Math.cos(f.aim),dy=Math.sin(f.aim);
+    const x=f.x,y=f.y-32;
+    ctx.save();
+    // Colossal Oodama Rasengan energy dome explosion!
+    if(q<.68){
+      const domeQ=q/.68,coreR=(42+expand*f.m.radius*.62)*(1-domeQ*.2);
+      ctx.globalAlpha=(1-domeQ)*.48;
+      ctx.fillStyle='#1d9bf0';
+      ctx.beginPath();ctx.arc(x,y,coreR*1.22,0,TAU);ctx.fill();
+      ctx.globalAlpha=(1-domeQ)*.72;
+      ctx.fillStyle='#7ce2ff';
+      ctx.beginPath();ctx.arc(x,y,coreR*.86,0,TAU);ctx.fill();
+      ctx.globalAlpha=(1-domeQ)*.92;
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(x,y,coreR*.52,0,TAU);ctx.fill();
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=5;
+      for(let i=0;i<6;i++)arc(ctx,x,y,coreR*(.45+i*.14),i*1.05+q*12,3.0,colors[i%2?3:2],.88);
     }
-    for(let i=0;i<6;i++){
+    // 16 violent spiraling chakra vortex ribbons tearing across the entire blast!
+    ctx.globalAlpha=1-q;
+    for(let i=0;i<16;i++){
       ribbon(ctx,u=>{
-        const angle=f.aim-1.5+i*TAU/6+q*3.4+u*2.6;
-        const r=Math.min(f.m.radius*.52,12+expand*(25+i*4)+u*(16+expand*16));
-        return {x:x+dx*expand*12+Math.cos(angle)*r,y:y+dy*expand*12+Math.sin(angle)*r*.75-u*u*(24+q*18)-Math.sin(q*Math.PI)*8};
-      },colors[i%2?2:3],(1-q)*(i===0?.95:.8),40,i%2===0?2:1);
+        const angle=f.aim-1.5+i*TAU/16+q*6.2+u*3.6;
+        const r=Math.min(f.m.radius*.98,20+expand*(f.m.radius*.62+i*3)+u*(32+expand*36));
+        return {x:x+dx*expand*18+Math.cos(angle)*r,y:y+dy*expand*14+Math.sin(angle)*r*.75-u*u*(46+q*34)-Math.sin(q*Math.PI)*16};
+      },colors[i%3===0?3:i%3===1?2:1],(1-q)*(i%2===0?.98:.85),38,2);
     }
     ctx.restore();
   }

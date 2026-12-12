@@ -46,17 +46,26 @@
 </head>
 <body>
   <div class="bar">
-    <span>手機解析度真人側錄（鹿丸）</span>
+    <span id="bar-title">手機解析度真人側錄（鹿丸）</span>
     <button class="btn active" id="btn-portrait">直屏 390×844</button>
     <button class="btn" id="btn-landscape">橫屏 844×390</button>
     <span style="color:#5ef2a6">點進畫面後直接用 WASD / 方向鍵玩</span>
   </div>
   <div class="phone" id="phone" style="width:390px;height:844px">
-    <iframe id="game-frame" src="/.omx/digimon.html?lang=zh-TW&hero=30017&record=1" allow="autoplay"></iframe>
+    <iframe id="game-frame" src="" allow="autoplay"></iframe>
   </div>
 <script>
+  const qs = new URLSearchParams(location.search);
+  const hero = qs.get('hero') || '30017';
+  const rec = qs.has('record') ? qs.get('record') : (qs.has('hero') ? '0' : '1');
+  const titleEl = document.getElementById('bar-title');
+  if (hero === '30001') {
+    document.title = '手機螢幕版 — 漩渦鳴人';
+    titleEl.textContent = '手機解析度試玩（漩渦鳴人）';
+  }
   const phone = document.getElementById('phone');
   const frame = document.getElementById('game-frame');
+  frame.src = `/.omx/digimon.html?lang=zh-TW&hero=${encodeURIComponent(hero)}${rec === '1' ? '&record=1' : ''}`;
   const bp = document.getElementById('btn-portrait');
   const bl = document.getElementById('btn-landscape');
   bp.onclick = () => {
