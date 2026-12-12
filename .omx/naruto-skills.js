@@ -7,7 +7,8 @@
     'naruto-red': ['#250b12', '#751626', '#d93443', '#ff8b83', '#ffe9d5'],
     'naruto-sand': ['#4d3014', '#91622b', '#c79a53', '#edd395', '#fff0ca'],
     'naruto-fireball': ['#601509', '#bf3010', '#f66b13', '#ffbd36', '#fff3b0'],
-    'naruto-fuma-steel': ['#090c10', '#171b22', '#46515d', '#bdc7ce', '#eef3f5']
+    'naruto-fuma-steel': ['#090c10', '#171b22', '#46515d', '#bdc7ce', '#eef3f5'],
+    'naruto-pink': ['#5e1438', '#b8286b', '#ff5ca8', '#ffb3d9', '#fff5fa']
   });
 
   // Chapter 223's broad exhaled fire mass, drawn separately from small Ember flames.
@@ -235,11 +236,30 @@
     }]
   ];
   const extra = [
+    ['naruto-sexy-jutsu', [30001], {
+      icon:'sexyJutsu', name:'色誘之術', mode:'sexy-jutsu', passive:true, autoCast:true, learnLevel:2, type:'fairy',
+      cd:9, minCooldown:3, dmg:52, range:220, radius:220, knock:202,
+      vis:{ pal:'naruto-pink' },
+      ups:[
+        {t:'傷害 +25%、半徑 245、變身持續 3.6 秒、後宮聯動上限 4 隻', m:{dmg:1.25, radius:245/220, range:245}},
+        {t:'冷卻 -12%、半徑 270、變身持續 4.0 秒、易傷 +25%、後宮聯動上限 5 隻', m:{cd:.88, radius:270/245, range:270}},
+        {t:'傷害 +25%、半徑 295、變身持續 4.4 秒、後宮聯動上限 6 隻', m:{dmg:1.25, radius:295/270, range:295}},
+        {t:'傷害 +30%、半徑 320、變身持續 4.8 秒、易傷 +35%、後宮聯動上限 8 隻', m:{dmg:1.3, radius:320/295, range:320}}
+      ],
+      desc:'學會後常駐自動施放，不需選招、不占主動槽，基礎冷卻 9 秒（最低 3 秒）。原地炸開粉白雲霧變身為金髮雙馬尾姿態維持 3.2～4.8 秒，本體保持自由移動；期間每 0.75 秒擴散飛吻愛心波，範圍 220／245／270／295／320 內且未被牆擋住的敵人持續受心動傷害、一般敵人魅惑減速 92%、Boss 減速 35% 並附加 20%～35% 易傷；變身結束瞬間觸發「鼻血大噴發」造成基傷 70% 並將敵人大幅擊飛。場上有存活影分身時自動升級為「後宮之術」，同步變身擴散愛心波，每隻參與分身使鼻血爆發傷害 +15%（最高 +120%）。數量卡提高後宮聯動分身數（×1.25，上限 16 隻）並追加最多 3 波額外愛心震盪。機制與數值為本作改編。',
+      source_url:'https://naruto-official.com/en/anime/naruto1/list/01_225'
+    }],
     ['naruto-naruto', [30001], {
-      icon:'rasengan', name: '螺旋丸', mode: 'dash', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 5, dmg: 48, charge: .6,
-      range: 80, cloneDashRange:125, radius: 125, width: 56, knock: 100,
+      icon:'rasengan', name: '螺旋丸', mode: 'dash', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 10, dmg: 220, charge: .55,
+      range: 440, cloneDashRange:190, radius: 440, width: 150, knock: 240,
       vis: { proj: 'wind', melee: 'impact', pal: 'naruto-blue' },
-      desc:`學會後常駐自動施放，不需選招、不占主動槽，基礎冷卻 5 秒。敵人進入近身範圍 80 時集氣 0.6 秒後向前出掌，本體不自動位移、不鎖走位；出掌中免傷，收招推開周圍一般敵人並獲得 0.5 秒保護，每個前方目標只受一次傷害。影分身保留接近與突進，傷害為本體 ${clones.damageMultiplier*100}%；冷卻縮減有效。`,
+      ups:[
+        {t:'傷害 +25%、原地超大玉爆裂半徑 490', m:{dmg:1.25, radius:490/440}},
+        {t:'傷害 +25%、冷卻 -10%、爆裂半徑 540', m:{dmg:1.25, cd:.9, radius:540/490}},
+        {t:'傷害 +25%、觸發距離 520、爆裂半徑 600', m:{dmg:1.25, range:520, radius:600/540}},
+        {t:'傷害 +30%、全螢幕超超大玉螺旋爆裂半徑 680', m:{dmg:1.3, radius:680/600}}
+      ],
+      desc:'本尊專屬重型大招，學會後常駐自動施放，不占主動槽，基礎冷卻 10 秒。敵人進入 440（高階 520）範圍時，鳴人在原地掌心凝聚超超大玉螺旋丸直接往地面轟下，以自身為中心引爆半徑 440～680 的全螢幕級螺旋風暴，造成巨額傷害並將周圍一般敵人猛烈轟飛；出掌中免傷，收招獲得 0.55 秒保護，全程不鎖走位。影分身不模仿螺旋丸；冷卻縮減有效。',
       source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-rasenshuriken', [30001], {
@@ -255,14 +275,14 @@
       source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-toad-summon', [30001], {
-      icon:'toadSummon', name:'通靈之術・蛤蟆文太', mode:'toad-summon', passive:true, autoCast:true, type:'normal', learnLevel:12,
-      cd:12, dmg:160, range:320, radius:115, windup:.65, duration:2.6, knock:90,
-      vis:{pal:'naruto-sand'},
-      ups:[{t:'加入短刀斬、傷害 +20%、支援3秒',m:{dmg:1.2,duration:3}},
-        {t:'登場升為屋台重壓、範圍 +12%、冷卻 -10%',m:{cd:.9,radius:1.12,windup:.9}},
-        {t:'加入文太直接噴出油炎、支援7.2秒',m:{duration:7.2}},
-        {t:'加入組合變化・巨狐突襲、傷害 +25%、支援8.8秒',m:{dmg:1.25,duration:8.8}}],
-      desc:'五階連段：①登場震擊＋3發鐵砲玉；②追加短刀斬；③登場升為屋台重壓；④文太從嘴部直接噴出油炎，油火一體，持續0.75秒、向前延伸240；⑤組合變化成巨狐突襲。震擊／重壓、每發水彈、刀斬、油炎、巨狐分別為當階基傷50%／75%、1/6、35%、50%、65%。基礎冷卻12秒，最高階支援8.8秒，切招保留；每次一隻且不吃數量卡，水彈只射嘴前方左右側目標；油炎每個敵人每次最多受傷一次，受障礙阻擋，連段開始後沒怪仍完成噴吐。',
+      icon:'toadSummon', name:'通靈之術・蛤蟆文太', mode:'toad-summon', passive:true, autoCast:true, type:'fire', learnLevel:12,
+      cd:25, dmg:180, range:380, radius:125, windup:.52, duration:2.55, knock:110,
+      vis:{pal:'naruto-fireball'},
+      ups:[{t:'油炎彈傷害 +25%、射程 400',m:{dmg:1.25,range:400}},
+        {t:'文太體型與火海寬度 +12%、冷卻 -12%、射程 440',m:{cd:.88,range:440}},
+        {t:'油炎彈傷害 +25%、射程 480',m:{dmg:1.25,range:480}},
+        {t:'油炎彈傷害 +30%、文太體型與火海再擴大、射程 520',m:{dmg:1.3,range:520}}],
+      desc:'學會後常駐自動施放，不占主動槽。超巨型蛤蟆文太（參考動漫 17 公尺體型大幅放大）從天重壓轟落造成震擊，隨即鼓囊朝敵群噴出覆蓋前方的超巨型「火遁・蝦蟇油炎彈」，持續 1.28 秒多段高溫轟燃並附加燃燒效果，噴完即以巨煙退場。射程 360／400／440／480／520，基礎冷卻 25 秒；牆會擋住火浪，每次僅召喚一隻、不吃數量卡。',
       source_url:'https://naruto-official.com/en/news/01_1287'
     }],
     ['naruto-nine-tails-cloak', [30001], {

@@ -14,7 +14,7 @@
   const valid = f => f.owner && controlled(f.owner) && !f.owner.dead && f.owner.hp > 0 && f.world === G.World;
   const cap = () => { const limit=G.Quantity?.count(G.Game.player,CAP)??CAP; while (fields.length > limit) fields.shift(); };
   const targets = (x, y, r) => [...new Set(G.EnemyMgr.queryCircle(x, y, r))].filter(e => !e.dead);
-  const techniqueFor = mode => [G.NarutoSummoning,G.NarutoGaara,G.NarutoSupport,G.NarutoLee,G.NarutoOffense,G.NarutoChidori,G.NarutoTenten,G.NarutoPain,G.NarutoTemari,G.NarutoTemariReflect,G.NarutoKimimaro].find(api=>api?.supports(mode));
+  const techniqueFor = mode => [G.NarutoSexyJutsu,G.NarutoSummoning,G.NarutoGaara,G.NarutoSupport,G.NarutoLee,G.NarutoOffense,G.NarutoChidori,G.NarutoTenten,G.NarutoPain,G.NarutoTemari,G.NarutoTemariReflect,G.NarutoKimimaro].find(api=>api?.supports(mode));
   function hit(pl, m, e, base, dx, dy, knock = m.knock || 0) {
     if (!e || e.dead) return 0;
     const k = G.Types.mult(m.type, e.types) * G.Weather.mult(m.type), crit = pl.critChance > 0 && Math.random() < pl.critChance;
@@ -188,28 +188,39 @@
     return true;
   }
   function rasenganImpact(f) {
-    const pl=f.owner,r=f.m.radius*.75;
-    f.phase='impact';f.phaseAge=0;f.x=pl.x;f.y=pl.y;
-    pl.invuln=Math.max(pl.invuln||0,.5);
-    for(const e of targets(pl.x,pl.y,r)) {
-      const dx=e.x-pl.x,dy=e.y-pl.y,d=Math.hypot(dx,dy);
-      if(d>r+(e.r||0)||!rasenganPath(pl.x,pl.y,e.x,e.y,1))continue;
+    const pl=f.owner,r=f.m.radius;
+    f.phase='impact';f.phaseAge=0;
+    // Slam straight down in place at Naruto's feet for a colossal 360° Oodama Rasengan explosion!
+    f.x=pl.x;f.y=pl.y;
+    pl.invuln=Math.max(pl.invuln||0,.55);
+    const blastBase=f.m.dmg*pl.atk*.85;
+    for(const e of targets(f.x,f.y,r)) {
+      const dx=e.x-f.x,dy=e.y-f.y,d=Math.hypot(dx,dy);
+      if(d>r+(e.r||0)||!rasenganPath(f.x,f.y,e.x,e.y,1))continue;
       const nx=d>1e-6?dx/d:Math.cos(f.aim),ny=d>1e-6?dy/d:Math.sin(f.aim);
-      // The shockwave makes room without dealing a second copy of the dash damage.
-      if(e.boss||e.legend||e.judge)continue;
-      e.kx+=nx*300;e.ky+=ny*300;
-      e.touchCd=Math.max(e.touchCd||0,.4);
+      const boss=!!(e.boss||e.legend||e.judge);
+      hit(pl,f.m,e,blastBase,nx,ny,boss?30:190);
+      if(!boss){
+        e.kx+=nx*420;e.ky+=ny*420;
+        e.touchCd=Math.max(e.touchCd||0,.45);
+      }
     }
-    G.FX.spark(pl.x+Math.cos(f.aim)*22,pl.y-G.LIFT+Math.sin(f.aim)*22,'#b9f5ff',Math.cos(f.aim),Math.sin(f.aim),12);
+    propHits(pl,f.m,f.x,f.y,r,blastBase);
+    G.FX.ring(f.x,f.y,18,r,'#9feaff',.65,7);
+    G.FX.ring(f.x,f.y,10,r*.78,'#ffffff',.48,5);
+    G.FX.ring(f.x,f.y,6,r*.52,'#35bfff',.35,4);
+    G.FX.burst(f.x,f.y-G.LIFT,'#66dbff',38,210);
+    G.FX.spark(f.x,f.y-G.LIFT,'#ffffff',Math.cos(f.aim),Math.sin(f.aim),28);
+    if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(f.x,f.y-72,'超・大玉螺旋丸！！','#ffffff');
     G.Audio.sfx('hit');
-    if(pl===G.Game.player)G.Camera.kick(.18);
+    if(pl===G.Game.player)G.Camera.kick(.60);
   }
   function updateRasengan(f, dt) {
     const learned=f.owner.moves.some(m=>m.id===f.m.id&&m.autoCast);
     if(f.m.autoCast?!learned:!f.owner.activeGroup().some(m=>m.id===f.m.id))return false;
     let remaining=dt;
     while(remaining>1e-9) {
-      const duration=f.phase==='charge'?Math.max(.01,f.m.charge||.6):['dash','strike'].includes(f.phase)?.16:.28;
+      const duration=f.phase==='charge'?Math.max(.01,f.m.charge||.55):['dash','strike'].includes(f.phase)?.18:1.05;
       const step=Math.min(remaining,duration-f.phaseAge);remaining-=step;f.phaseAge+=step;
       if(f.phase==='strike'){
         const reach=f.m.range-f.m.width/2;
@@ -325,6 +336,7 @@
     if(m.id==='naruto-naruto') {
       if(rasenganFor(pl))return false;
       field(pl,m,'rasengan',{phase:'charge',phaseAge:0,aim:pl.aim,hits:new Set(),stationary:pl===G.Game.player});
+      if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(pl.x,pl.y-68,'超大玉・螺旋丸…！','#7ce2ff');
       return true;
     }
     if(handler)return handler.cast(pl,m);

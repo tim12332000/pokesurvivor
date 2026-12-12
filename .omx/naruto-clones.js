@@ -5,7 +5,7 @@
   const actors = [], smoke = [], C = G.Combat, TAU = Math.PI * 2;
   // Balance knobs: UI descriptions, upgrades and actor limits all read this object.
   const config = Object.freeze({ counts: Object.freeze([8,10,12,14,16]), damageMultiplier: .3, cooldown: 12,
-    duration: 10, sealDuration: .4, punchDamage: 8, punchCooldown: .65, hitsToDismiss: 5 });
+    duration: 12, sealDuration: .4, punchDamage: 8, punchCooldown: .65, hitsToDismiss: 5 });
   const summons = [];
   let serial = 0;
   const valid = a => controlled(a.owner) && !a.owner.dead && a.owner.hp > 0 && a.world === G.World;
@@ -20,7 +20,7 @@
     const angle=(index%perRing)*TAU/slots+ring*.25,radius=90+ring*32;
     return {x:Math.cos(angle)*radius,y:Math.sin(angle)*radius*.87};
   }
-  const mimicIds = new Set(['naruto-naruto', 'naruto-rasenshuriken', 'naruto-kunai', 'naruto-shuriken']);
+  const mimicIds = new Set(['naruto-rasenshuriken', 'naruto-kunai', 'naruto-shuriken']);
   const techniquesFor = owner => [...new Set([
     ...(owner.moves||[]).filter(m=>m.autoCast&&mimicIds.has(m.id)),
     ...(owner.activeGroup?.()||[]).filter(m=>mimicIds.has(m.id)&&owner.moves?.some(learned=>learned===m||learned.id===m.id))
@@ -158,17 +158,13 @@
         let moving = false;
         if (a.target) {
           const e = a.target; claimed.add(e);
-          const reach = 35 + (e.r || 0), rasengan = technique?.id === 'naruto-naruto';
-          if ((!technique || rasengan) && distance(a, e) > reach) moving = moveToward(a, e.x, e.y, rasengan && a.cooldowns.get(technique.id) <= 0 ? 400 : Math.max(125, a.owner.spd || 0), sub);
+          const reach = 35 + (e.r || 0);
+          if (!technique && distance(a, e) > reach) moving = moveToward(a, e.x, e.y, Math.max(125, a.owner.spd || 0), sub);
           else {
             a.anim.dir = G.Sprites.dirFromAngle(Math.atan2(e.y - a.y, e.x - a.x));
             if (technique && a.cooldowns.get(technique.id) <= 0 && clearPath(a.x, a.y, e.x, e.y)) {
               const aim = Math.atan2(e.y - a.y, e.x - a.x);
-              if (rasengan) {
-                a.anim.play('Attack'); a.comboT = .4; a.comboAim = aim;
-                hit(a, e, technique.dmg * a.owner.atk * a.cloneTechniqueDamageMul, technique.type || 'fighting', technique.knock || 28, technique.id);
-                G.FX.sp('naruto-rasengan-contact','naruto-blue',e.x,e.y-G.LIFT,{life:.18,scale:.65,frameRate:24,fade:false});
-              } else if (G.DigimonSkills?.fireFrom) {
+              if (G.DigimonSkills?.fireFrom) {
                 const shots = G.DigimonSkills.fireFrom(a.owner, technique, a.x, a.y, aim, a.cloneTechniqueDamageMul) || [];
                 for (const p of shots) p.narutoClone = true;
                 a.anim.play('Shoot');

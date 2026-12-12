@@ -50,6 +50,9 @@ G.Icons = (() => {
     nineTailsCloak: { pal: { w:'#eef7ff', o:'#ffad47', r:'#e85863' }, rows: [
       '.kk......kk.', 'krrk....krrk', 'krork..krork', '.krorkkrork.', '.krrrrrrrrk.', 'krrwkrrkwrrk',
       'krrkkrrkkrrk', '.krrrrrrrrk.', '..krrkkrrk..', '...krrrrk...', '..krrkkrrk..', '.kkkk..kkkk.'] },
+    sexyJutsu: { pal: { w:'#fff5fa', p:'#ff6fb5', d:'#d82e7a', y:'#ffd75e' }, rows: [
+      '..yy....yy..', '.yppk..kppy.', 'kppppkkppppk', 'kppwppppppdk', 'kppppppppddk', '.kppppppddk.',
+      '..kwwwwwwk..', '.kwwwwwwwwk.', 'kwwpwwwwpwwk', '.kwwwwwwwwk.', '..kkwwwwkk..', '....kkkk....'] },
     chidori: { pal: { w:'#eef7ff', s:'#8495b6', b:'#58cfff' }, rows: [
       '...b.....b..', '..bwb...bwb.', '...b..b..b..', '.....bwb....', '.b..kkbkk...', 'bwbkwwwbbk..',
       '.b.kwwbbbk..', '...kwwbbk.b.', '...kkbbk.bwb', '..ksssk...b.', '.ksssk......', '..kkk.......'] },
