@@ -82,16 +82,16 @@
     ctx.save();
     if(f.phase==='charge'){
       const q=Math.min(1,f.phaseAge/Math.max(.01,f.m.charge)),age=f.phaseAge;
-      const orbR=(16+q*26)*p.scale;
-      // Giant glowing Oodama-scale charging orb in hand!
-      ctx.globalAlpha=.35+q*.45;
+      const orbR=(24+q*38)*p.scale;
+      // Colossal glowing Oodama charging orb in hand!
+      ctx.globalAlpha=.4+q*.45;
       ctx.fillStyle='#1f9eff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*1.35,0,TAU);ctx.fill();
-      ctx.globalAlpha=.65+q*.35;
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*1.45,0,TAU);ctx.fill();
+      ctx.globalAlpha=.72+q*.28;
       ctx.fillStyle='#9feaff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.82,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.9,0,TAU);ctx.fill();
       ctx.fillStyle='#ffffff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.42,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.48,0,TAU);ctx.fill();
       for(let i=0;i<12;i++){
         const a=i*TAU/12+age*11,r=(28+44*(1-q)+(i%2)*8)*p.scale;
         ribbon(ctx,u=>{const angle=a-u*2.0,rr=r+u*22*p.scale;return {x:p.x+Math.cos(angle)*rr,y:p.y+Math.sin(angle)*rr*.7-u*u*12*p.scale}},colors[2+i%2],.55+q*.45,20,2);
@@ -156,18 +156,18 @@
     const x=f.x,y=f.y-32;
     ctx.save();
     // Colossal Oodama Rasengan energy dome explosion!
-    if(q<.68){
-      const domeQ=q/.68,coreR=(42+expand*f.m.radius*.62)*(1-domeQ*.2);
-      ctx.globalAlpha=(1-domeQ)*.48;
+    if(q<.74){
+      const domeQ=q/.74,coreR=(64+expand*f.m.radius*.76)*(1-domeQ*.16);
+      ctx.globalAlpha=(1-domeQ)*.52;
       ctx.fillStyle='#1d9bf0';
-      ctx.beginPath();ctx.arc(x,y,coreR*1.22,0,TAU);ctx.fill();
-      ctx.globalAlpha=(1-domeQ)*.72;
+      ctx.beginPath();ctx.arc(x,y,coreR*1.25,0,TAU);ctx.fill();
+      ctx.globalAlpha=(1-domeQ)*.76;
       ctx.fillStyle='#7ce2ff';
-      ctx.beginPath();ctx.arc(x,y,coreR*.86,0,TAU);ctx.fill();
-      ctx.globalAlpha=(1-domeQ)*.92;
+      ctx.beginPath();ctx.arc(x,y,coreR*.88,0,TAU);ctx.fill();
+      ctx.globalAlpha=(1-domeQ)*.94;
       ctx.fillStyle='#ffffff';
-      ctx.beginPath();ctx.arc(x,y,coreR*.52,0,TAU);ctx.fill();
-      ctx.strokeStyle='#ffffff';ctx.lineWidth=5;
+      ctx.beginPath();ctx.arc(x,y,coreR*.54,0,TAU);ctx.fill();
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=6;
       for(let i=0;i<6;i++)arc(ctx,x,y,coreR*(.45+i*.14),i*1.05+q*12,3.0,colors[i%2?3:2],.88);
     }
     // 16 violent spiraling chakra vortex ribbons tearing across the entire blast!
