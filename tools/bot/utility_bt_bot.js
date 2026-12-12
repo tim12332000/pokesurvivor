@@ -102,9 +102,11 @@
       }
 
       const temp = (bb.persona && bb.persona.branchTemp) || 0;
+      const topItem = valid.reduce((a, b) => (b.total > a.total ? b : a));
+      const forcePriority = (topItem.name === 'EnterRift' || topItem.name === 'HuntBoss') && topItem.total >= 110;
       let chosen = null;
-      if (temp <= 0.01) {
-        chosen = valid.reduce((a, b) => (b.total > a.total ? b : a));
+      if (temp <= 0.01 || forcePriority) {
+        chosen = topItem;
       } else {
         const maxS = Math.max(...valid.map(v => v.total));
         const weights = valid.map(v => Math.exp((v.total - maxS) / temp));
@@ -354,6 +356,8 @@
       bestXp: null,
       bestHeal: null,
       bestSpecial: null,
+      rift: null,
+      bossTarget: null,
       lethalDanger: false,
       lethalReason: '',
       activeBranch: 'Idle',
@@ -394,6 +398,37 @@
       : null;
     const shikaStats = (p.dex === 30017 && G.NarutoShikamaru && G.NarutoShikamaru.stats) ? G.NarutoShikamaru.stats(p) : null;
     bb.shikaPhase = shikaStats ? shikaStats.phase : null;
+
+    // 1b. Purple Rift (HUD always announces & points to active rift)
+    if (G.Rift && G.Rift.rift && !G.Rift.inArena) {
+      const rf = G.Rift.rift;
+      const rx = rf.x, ry = rf.y - 10;
+      bb.rift = { x: rx, y: ry, d: Math.hypot(rx - p.x, ry - p.y), ttl: rf.ttl || 0 };
+    }
+
+    // 1c. Active Boss / Legendary / Elite target (HUD always shows boss bar & direction)
+    const bossCandidates = G.EnemyMgr
+      ? (typeof G.EnemyMgr.all === 'function' ? G.EnemyMgr.all() : G.EnemyMgr.queryCircle(p.x, p.y, 1800))
+      : [];
+    let bestBoss = null;
+    let bestBossRank = -1;
+    let bestBossDist = Infinity;
+    for (const e of bossCandidates) {
+      if (!e || e.dead || e.friendly) continue;
+      const isLegend = !!(e.legend || e.judge);
+      const isBoss = !!(e.boss || isLegend);
+      const isElite = !!e.elite;
+      if (!isBoss && !isElite) continue;
+      const tier = isLegend ? 3 : isBoss ? 2 : 1;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (tier > bestBossRank || (tier === bestBossRank && d < bestBossDist)) {
+        bestBossRank = tier;
+        bestBossDist = d;
+        bestBoss = { e, x: e.x, y: e.y, r: e.r || 22, d, dx, dy, isLegend, isBoss, isElite };
+      }
+    }
+    bb.bossTarget = bestBoss;
 
     // 2. Hostile projectiles (camera-bounded + human awareness chance + shorter lookahead)
     const allProj = G.Projectiles ? G.Projectiles.all() : [];
@@ -674,6 +709,76 @@
 
   const utilityCombat = new UtilitySelector('CombatUtility', [
     {
+      name: 'EnterRift',
+      score(bb) {
+        if (!bb.rift) return 0;
+        if (bb.hpRatio < 0.28 && bb.bestHeal && bb.bestHeal.d < 160) return 35;
+        return 135;
+      },
+      node: new Action('Action:EnterRift', bb => {
+        const rf = bb.rift;
+        if (!rf) return false;
+        const nearEntry = rf.d < 150;
+        bb.intent = {
+          kind: 'rift',
+          tx: rf.x,
+          ty: rf.y,
+          weight: nearEntry ? 2.1 : 1.75,
+          evadeWeight: nearEntry ? 0.55 : 0.95,
+          label: `衝進紫色裂縫 (${Math.round(rf.d)}px)`
+        };
+        return true;
+      })
+    },
+    {
+      name: 'HuntBoss',
+      score(bb) {
+        if (!bb.bossTarget) return 0;
+        if (bb.hpRatio < 0.30 && bb.bestHeal && bb.bestHeal.d < 180) return 35;
+        return bb.bossTarget.isBoss ? 126 : 114;
+      },
+      node: new Action('Action:HuntBoss', bb => {
+        const b = bb.bossTarget;
+        if (!b) return false;
+        const p = bb.p;
+        const prof = bb.profile;
+        const engageMax = Math.max(195, prof.idealMax + 25);
+        const engageMin = Math.max(105, prof.idealMin + 15);
+        if (b.d > engageMax) {
+          // Actively rush toward the boss so skills reach it ASAP
+          bb.intent = {
+            kind: 'boss_chase',
+            tx: b.x,
+            ty: b.y,
+            weight: 1.7,
+            evadeWeight: 1.0,
+            label: b.isLegend ? '優先追打傳說王' : (b.isBoss ? '優先追打頭目' : '優先追打菁英王')
+          };
+          return true;
+        }
+        // Within combat band: circle-kite tightly around the boss to land full skill rotations safely
+        const dx = p.x - b.x, dy = p.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const orbitSign = Math.floor(bb.time / 8) % 2 === 0 ? 1 : -1;
+        const tx = -uy * orbitSign, ty = ux * orbitSign;
+        let radial = 0;
+        if (d < engageMin) radial = 0.95;
+        else if (d > engageMax - 25) radial = -0.75;
+        const goalX = p.x + (ux * radial + tx * 1.0) * 140;
+        const goalY = p.y + (uy * radial + ty * 1.0) * 140;
+        bb.intent = {
+          kind: 'boss_kite',
+          tx: goalX,
+          ty: goalY,
+          weight: 1.45,
+          evadeWeight: 1.35,
+          label: b.isLegend ? '繞打傳說王' : (b.isBoss ? '繞打頭目' : '繞打菁英王')
+        };
+        return true;
+      })
+    },
+    {
       name: 'SeekHeal',
       score(bb) {
         if (!bb.bestHeal || bb.hpRatio >= 0.92) return 0;
@@ -725,6 +830,7 @@
         // Reason A: enemies are bound / Shikamaru blast-net-finish is going off -> hold to watch & collect detonation
         // Reason B: low threat (<= 9 enemies, <= 1 projectile, high HP) -> conserve effort & let pack walk into range
         if ((bb.persona.idleChanceWhenSafe || 0) <= 0) return 0;
+        if (bb.rift || (bb.bossTarget && bb.bossTarget.d > 220)) return 0;
         if (bb.insideHazard || bb.incomingShot || bb.nearestThreatDist < 92) return 0;
         const detonateReady = bb.heldCount >= 2 || bb.shikaPhase === 'net' || bb.shikaPhase === 'blast' || bb.shikaPhase === 'finish';
         if (detonateReady && bb.nearestThreatDist > 96) {

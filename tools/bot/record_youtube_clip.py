@@ -76,6 +76,9 @@ BROWSER_RECORDER_JS = r"""() => {
 
   function pickMime() {
     const candidates = [
+      'video/mp4;codecs=avc1.640032,mp4a.40.2',
+      'video/mp4;codecs=avc1.64002A,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D002A,mp4a.40.2',
       'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
       'video/mp4;codecs=avc1,mp4a.40.2',
       'video/mp4',
@@ -91,13 +94,17 @@ BROWSER_RECORDER_JS = r"""() => {
   }
 
   window.__psBrowserRec = {
-    async start(fps = 60) {
+    async start(fps = 60, targetW = 1080, targetH = 1920) {
       let vStream = null;
       let sourceKind = 'tab';
       try {
-        // Full-tab compositor capture: includes HTML HUD, HP bar, skill bar, level-up card modal, and game-over screen!
+        // Full-tab compositor capture at explicit HD/Full-HD resolution so Chromium never downscales to blurry CSS pixels.
         vStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: { ideal: fps, max: fps } },
+          video: {
+            width: { ideal: targetW },
+            height: { ideal: targetH },
+            frameRate: { ideal: fps, max: fps }
+          },
           audio: false,
           preferCurrentTab: true
         });
@@ -107,6 +114,17 @@ BROWSER_RECORDER_JS = r"""() => {
         if (!cv || !cv.captureStream) throw new Error('Tab & canvas capture both unavailable: ' + err);
         vStream = cv.captureStream(fps);
       }
+      const vTrack = vStream.getVideoTracks()[0];
+      if (vTrack && typeof vTrack.applyConstraints === 'function') {
+        try {
+          await vTrack.applyConstraints({
+            width: { ideal: targetW },
+            height: { ideal: targetH },
+            frameRate: { ideal: fps, max: fps }
+          });
+        } catch (_) {}
+      }
+      const vSettings = vTrack && typeof vTrack.getSettings === 'function' ? vTrack.getSettings() : {};
       const tracks = [...vStream.getVideoTracks()];
       for (const aStream of (window.__psAudioStreams || [])) {
         for (const at of aStream.getAudioTracks()) tracks.push(at);
@@ -114,12 +132,20 @@ BROWSER_RECORDER_JS = r"""() => {
       const combined = new MediaStream(tracks);
       chosenMime = pickMime();
       chunks = [];
-      const opts = { videoBitsPerSecond: 8_000_000 };
+      const opts = { videoBitsPerSecond: 16_000_000 };
       if (chosenMime) opts.mimeType = chosenMime;
       mr = new MediaRecorder(combined, opts);
       mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mr.start(500);
-      return { ok: true, sourceKind, mime: chosenMime || mr.mimeType, audioTracks: tracks.length - vStream.getVideoTracks().length };
+      return {
+        ok: true,
+        sourceKind,
+        mime: chosenMime || mr.mimeType,
+        width: vSettings.width || 0,
+        height: vSettings.height || 0,
+        fps: vSettings.frameRate || 0,
+        audioTracks: tracks.length - vStream.getVideoTracks().length
+      };
     },
     stopAndUpload(uploadUrl) {
       return new Promise((resolve, reject) => {
@@ -303,7 +329,9 @@ def main():
     layout_q = '' if args.portrait else '&layout=wide'
     url = f'http://127.0.0.1:{server.server_port}/.omx/digimon.html?lang=zh-TW{layout_q}&hero={args.hero}'
     upload_url = f'http://127.0.0.1:{server.server_port}/upload-clip'
-    win_w, win_h = (450, 800) if args.portrait else (1280, 720)
+    win_w, win_h = (540, 960) if args.portrait else (1280, 720)
+    dpr = 2 if args.portrait else 1
+    rec_w, rec_h = win_w * dpr, win_h * dpr
     bot_source = BOT_JS.read_text(encoding='utf8')
     recording = False
     hwnd = None
@@ -316,13 +344,14 @@ def main():
                 '--enable-usermedia-screen-capturing',
                 f'--auto-select-tab-capture-source-by-title={title_token}',
                 '--allow-http-screen-capture',
+                f'--force-device-scale-factor={dpr}',
             ]
             if not use_headless:
                 launch_args += [f'--window-size={win_w},{win_h + 72}', '--window-position=80,60']
             browser = pw.chromium.launch(executable_path=CHROME, headless=use_headless, args=launch_args)
             ctx_opts = {'viewport': {'width': win_w, 'height': win_h}, 'service_workers': 'block'}
             if args.portrait:
-                ctx_opts.update(is_mobile=True, has_touch=True, device_scale_factor=1.5)
+                ctx_opts.update(is_mobile=True, has_touch=True, device_scale_factor=dpr)
             context = browser.new_context(**ctx_opts)
             if args.backend == 'browser':
                 context.add_init_script(f'({AUDIO_TAP_INIT_JS})();')
@@ -383,7 +412,7 @@ def main():
                         if not res.get('ok'):
                             raise RuntimeError(f'freecam start failed: {res}')
                     else:
-                        res = page.evaluate(f'window.__psBrowserRec.start({args.fps})')
+                        res = page.evaluate(f'window.__psBrowserRec.start({args.fps}, {rec_w}, {rec_h})')
                         print(f'[YouTubeClip] Browser MediaRecorder: {res}', flush=True)
                     recording = True
                     print(f'[YouTubeClip] REC STARTED at t={t:.1f}s (Lv{st["lv"]}, {args.speed:g}x)', flush=True)
