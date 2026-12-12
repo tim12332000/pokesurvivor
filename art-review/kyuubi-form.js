@@ -1,33 +1,12 @@
-/* Valley of the End standing One-Tail Nine-Tails Chakra Cloak form. */
+/* Valley of the End One-Tail Nine-Tails Chakra Cloak: preserves 100% of Naruto's full directional, walk, attack, Rasengan & throw animations while wrapping him in a boiling crimson chakra cloak, fox ears, and fierce animated flame tail. */
 (() => {
   'use strict';
-  const script = new URL(document.currentScript.src), base = new URL('./', script), installed = new WeakSet();
-  const version = script.searchParams.get('v') || 'one-tail-standing-v1';
-  const assetURL = path => { const url = new URL(path, base); url.searchParams.set('v', version); return url; };
-  let metadata, image, directionalImage, pending;
+  const installed = new WeakSet();
+  let readyFlag = true;
 
   function load() {
-    if (pending) return pending;
-    pending = (async () => {
-      const source = new Image();
-      source.src = assetURL('naruto-kyuubi/one-tail-standing.png').href;
-      await source.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = source.width;
-      canvas.height = source.height;
-      canvas.dataset.source = source.src;
-      canvas.getContext('2d', { willReadFrequently: true }).drawImage(source, 0, 0);
-      image = directionalImage = canvas;
-      metadata = {
-        source: 'naruto-kyuubi/one-tail-standing.png',
-        bodyHeight: source.height * 0.76,
-        width: source.width,
-        height: source.height,
-        anchor: [Math.round(source.width * 0.56), source.height - 2]
-      };
-      return window.KyuubiForm;
-    })().catch(error => { pending = null; throw error; });
-    return pending;
+    readyFlag = true;
+    return Promise.resolve(window.KyuubiForm);
   }
 
   function install(G, { enabled = () => true } = {}) {
@@ -38,67 +17,53 @@
     const effect = owner => G.NarutoSupport?.effects.find(f => f.owner === source(owner) && f.world === G.World && f.mode === 'nine-tails-cloak' && f.age < f.ttl);
     const active = owner => {
       const root = source(owner);
-      return !!(image && enabled() && (root === G.Game.player || G.SelfClones?.isActor(root)) && root?.dex === 30001 && !root.dead && root.hp > 0 && !owner.dead && (!shadow(owner) || owner.world === G.World) && effect(owner));
+      return !!(readyFlag && enabled() && (root === G.Game.player || G.SelfClones?.isActor(root)) && root?.dex === 30001 && !root.dead && root.hp > 0 && !owner.dead && (!shadow(owner) || owner.world === G.World) && effect(owner));
     };
-    const smooth = value => { const t = Math.max(0, Math.min(1, value)); return t * t * (3 - 2 * t); };
 
-    function poseFor(animator) {
-      const owner = G.Game.player?.anim === animator ? G.Game.player : G.SelfClones?.actors().find(a => a.anim === animator) || G.NarutoClones?.actors.find(a => a.anim === animator);
-      if (owner?.anim !== animator || !active(owner)) return null;
-      const action = G.AnimationLab.stateFor(animator), buff = effect(owner);
-      const direction = action.direction;
-      const aim = owner.comboT > 0 ? owner.comboAim : owner.target ? Math.atan2(owner.target.y - owner.y, owner.target.x - owner.x) : source(owner).aim;
-      const mirror = direction === 'left' || (direction !== 'right' && Math.cos(aim || 0) < 0);
-      const blend = smooth((buff.age - .15) / .22) * smooth((buff.ttl - buff.age) / .25);
-      const moving = owner.walking || animator.base === 'Walk' || action.state === 'movement';
-      const bob = moving ? Math.abs(Math.sin(buff.age * 13)) * 3.5 : Math.sin(buff.age * 6) * 1.4;
-      const tilt = moving ? Math.sin(buff.age * 13) * 0.05 : 0;
-      const pulseScale = buff.pulseFlash > 0 ? 1 + (buff.pulseFlash / .18) * 0.08 : 1;
-      return {
-        key: 'naruto-one-tail',
-        animation: moving ? 'run' : 'idle',
-        frame: 0,
-        rect: [0, 0, metadata.width, metadata.height],
-        anchor: metadata.anchor,
-        mirror,
-        direction,
-        blend,
-        bob,
-        tilt,
-        pulseScale,
-        source: metadata.source,
-        bodyHeight: metadata.bodyHeight,
-        orb: null
-      };
-    }
+    // Return null from poseFor so Naruto & clones keep ALL native redrawn walk/run/attack/Rasengan/throw/seal animations!
+    function poseFor() { return null; }
 
-    const draw = G.Sprites.Animator.prototype.draw;
+    // Wrap Animator.prototype.draw to render the animated tail behind and boiling crimson chakra cloak + fox ears right onto every real animation frame!
+    const origDraw = G.Sprites.Animator.prototype.draw;
     G.Sprites.Animator.prototype.draw = function(ctx, x, y, options = {}) {
-      const pose = poseFor(this);
-      if (!pose) return draw.apply(this, arguments);
-      // Standing Valley of the End One-Tail sprite (crisp pixel art, upright fierce combat stance!)
-      const scale = 72 * (this.scale || 1) / metadata.height * pose.pulseScale;
-      const [sx, sy, w, h] = pose.rect;
-      if (pose.blend < 1) {
-        const opts = { ...options, alpha: (options.alpha ?? 1) * (1 - pose.blend) };
-        draw.call(this, ctx, x, y, opts);
+      const owner = G.Game.player?.anim === this ? G.Game.player
+        : G.SelfClones?.actors().find(a => a.anim === this)
+        || G.NarutoClones?.actors.find(a => a.anim === this);
+      if (!owner || !active(owner)) return origDraw.apply(this, arguments);
+
+      const buff = effect(owner);
+      const age = Math.max(0, buff?.age || 0);
+      const scale = Math.min(1.4, Math.max(.65, this.scale || 1));
+      const fade = Math.max(0, Math.min(1, age / .2, ((buff?.ttl || 1) - age) / .25));
+      const dir = this.dir ?? 0;
+
+      // 1. Draw fierce animated crimson-orange flame tail behind the real character
+      if (G.NarutoCloakVFX?.drawTail) {
+        G.NarutoCloakVFX.drawTail(ctx, x, y, age, dir, scale, (options.alpha ?? 1) * fade);
       }
+
+      // 2. Draw Naruto's FULL real animation (walk, run, attack, Rasengan, throw, seal) with warm crimson-orange rim glow!
       ctx.save();
-      ctx.translate(x, y - pose.bob);
-      if (pose.tilt) ctx.rotate(pose.tilt);
-      ctx.scale((pose.mirror ? -1 : 1) * scale, scale);
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha *= (options.alpha ?? 1) * pose.blend;
-      ctx.drawImage(options.flash ? G.Sprites.white(image) : image, sx, sy, w, h, -pose.anchor[0], -pose.anchor[1], w, h);
+      ctx.shadowColor = '#ff2a1a';
+      ctx.shadowBlur = 10 * scale;
+      origDraw.apply(this, arguments);
       ctx.restore();
-      const counters = G.AnimationLab.counters;
-      counters.candidate++;
-      counters.byState[pose.animation === 'run' ? 'movement' : 'idle'] = (counters.byState[pose.animation === 'run' ? 'movement' : 'idle'] || 0) + 1;
+
+      // 3. Draw glowing translucent crimson fox ears + boiling cloak rim accents tracking Naruto's actual moving body!
+      if (G.NarutoCloakVFX?.drawOverlay) {
+        G.NarutoCloakVFX.drawOverlay(ctx, x, y, age, dir, scale, (options.alpha ?? 1) * fade, !!shadow(owner));
+      }
     };
 
-    G.KyuubiForm = { active, poseFor, get image() { return image; }, get directionalImage() { return directionalImage; }, get metadata() { return metadata; } };
+    G.KyuubiForm = {
+      active,
+      poseFor,
+      get image() { return true; },
+      get directionalImage() { return true; },
+      get metadata() { return null; }
+    };
     return G.KyuubiForm;
   }
 
-  window.KyuubiForm = { load, install, get image() { return image; }, get metadata() { return metadata; } };
+  window.KyuubiForm = { load, install, get image() { return true; }, get metadata() { return null; } };
 })();
