@@ -10,8 +10,8 @@
   function profile(a,m){
     const L=Math.max(1,Math.min(5,Math.floor(m?.lvl||1))),Q=Math.max(0,Math.floor(G.Quantity?.bonus(a)??a.quantityPicks??a.quantityBonus??0));
     return {kind:'mass',L,Q,radius:260+20*(L-1)+5*Math.min(12,Q),range:m?.range??440,
-      bindDuration:3.6+.2*(L-1),cd:(m?.cd??44)*(a.cdMul??1),damage:(m?.dmg??140)*(a.atk??1),
-      prepare:.42,staggerSpan:.55,staggerStepMax:.065,conductStaggerSpan:.24,conductStaggerStepMax:.035,
+      bindDuration:3.6+.2*(L-1),cd:(m?.cd??32)*(a.cdMul??1),damage:(m?.dmg??140)*(a.atk??1),
+      prepare:.42,staggerSpan:0,staggerStepMax:0,conductStaggerSpan:0,conductStaggerStepMax:0,
       speed:900,spread:.45,throwDelay:.55,bombFlight:.7,fuse:.38,aftershockDelay:.28,aftermath:1.75,
       shockPulses:6,shockGap:.15,shockSpeed:320,shockMinDuration:.48,shockScale:.14,
       bombScale:2.2,aftershockScale:.95,boundBonusPerTarget:.08,boundBonusCap:1.6};
@@ -117,8 +117,8 @@
           if(b.rays.has(e)||!alive(e)||e.friendly||!inRadius(e)||!centerClear(e))continue;
           const sched=b.launchSchedule?.get(e);
           const order=sched?sched.order:(b.nextOrder++);
-          const launchAt=sched?sched.launchAt:(b.age+.04);
-          const conductOffset=sched?sched.conductOffset:Math.min(b.spec.conductStaggerSpan,order*b.spec.conductStaggerStepMax);
+          const launchAt=sched?sched.launchAt:b.age;
+          const conductOffset=sched?sched.conductOffset:0;
           b.rays.set(e,{target:e,born:b.age-dt,order,launchAt,conductOffset,travelled:0,source:{x:ox,y:oy,z:0},current:{x:ox,y:oy,z:0},previous:{x:ox,y:oy,z:0},hit:false,linked:true,shocks:[],shockEvents:[]});
         }
         for(const ray of b.rays.values()){
@@ -570,7 +570,7 @@
       }
     }
   }
-  function statusFor(a,m){const s=states.get(a),b=s?.cast,cd=profile(a,m).cd,remaining=s?.cooldown||0;return {label:b&&legal(b)&&b.age<b.duration?(b.age<b.spec.prepare?'結印蓄影':b.age<b.full?'交錯展影':!b.bomb?(b.conductAt!==null?'影線導電':'捕縛 '+b.bound.size):b.age<b.landAt?'投彈':b.age<b.blastAt?'影網收束':!b.aftershocked?'核心核爆':b.age<b.aftershockAt+b.spec.aftermath*.85?'餘震清場':'收勢'):remaining>0?'大捕縛 '+Math.ceil(remaining)+'s':'大捕縛待命',fraction:1-Math.min(1,remaining/cd)};}
+  function statusFor(a,m){const s=states.get(a),b=s?.cast,cd=profile(a,m).cd,remaining=s?.cooldown||0;return {label:b&&legal(b)&&b.age<b.duration?(b.age<b.spec.prepare?'結印蓄影':b.age<b.full?'全場展影':!b.bomb?(b.conductAt!==null?'影線導電':'捕縛 '+b.bound.size):b.age<b.landAt?'投彈':b.age<b.blastAt?'影網收束':!b.aftershocked?'核心核爆':b.age<b.aftershockAt+b.spec.aftermath*.85?'餘震清場':'收勢'):remaining>0?'大捕縛 '+Math.ceil(remaining)+'s':'大捕縛待命',fraction:1-Math.min(1,remaining/cd)};}
   const oldTick=C.tick,oldUpdate=C.updateFields,oldClear=C.clearFields,oldGround=C.drawGroundFields,oldAir=C.drawAirFields;
   C.tick=function(dt,a,...args){const result=oldTick.call(this,dt,a,...args);if(G.Game.state==='playing'&&valid(a)&&!a.frozen&&Number.isFinite(dt)&&dt>0){const m=learned(a);if(m){const s=state(a);s.cooldown=Math.max(0,s.cooldown-dt);m.t=s.cooldown;if(s.cooldown<=1e-8)cast(a,m);}}return result;};
   C.updateFields=function(dt){const result=oldUpdate.call(this,dt);update(dt);return result;};
