@@ -1,106 +1,69 @@
-/* Red one-tail Valley of the End chakra cloak VFX: animated swirling flame tail, translucent fox ears, boiling crimson bubbles, feral ground vortex, and fierce shockwave pulses. */
+/* Crisp 2px pixel-art Valley of the End One-Tail chakra cloak VFX: no smooth vector strokes or blur, matching the game's native pixel grid. */
 (() => {
   'use strict';
   const G = window.G, TAU = Math.PI * 2;
-  const snap = value => Math.round(value / 2) * 2;
+  const P = 2;
+  const snap = value => Math.round(value / P) * P;
 
   function drawTail(ctx, x, y, age, direction, scale = 1, alpha = 1) {
+    // 8-direction exact facing angles: 0:down, 1:down-right, 2:right, 3:up-right, 4:up, 5:up-left, 6:left, 7:down-left
     const angles = [Math.PI / 2, Math.PI / 4, 0, -Math.PI / 4, -Math.PI / 2, -Math.PI * 3 / 4, Math.PI, Math.PI * 3 / 4];
-    const angle = angles[direction] ?? 0;
-    const back = -Math.cos(angle);
-    const side = Math.abs(back) < .25 ? (direction === 4 ? 1 : -1) : Math.sign(back);
+    const angle = angles[direction] ?? Math.PI / 2;
+    const bx = -Math.cos(angle), by = -Math.sin(angle);
+    // Perpendicular vector for S-curve flame wave
+    const nx = -by, ny = bx;
     const pts = [];
-    for (let i = 0; i <= 20; i++) {
-      const t = i / 20;
-      const sway = Math.sin(age * 6.5 - t * 4.2) * 8 * t;
-      const px = side * (6 + 44 * t + Math.sin(t * Math.PI) * 10) + sway;
-      const py = -16 - 46 * t + Math.sin(t * Math.PI) * 18 - Math.sin(angle) * 6 * t;
-      pts.push([px, py]);
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      const len = 6 + 38 * t;
+      const sway = Math.sin(age * 6.5 - t * 4.0) * 7 * t + Math.sin(t * Math.PI) * 5 * (bx >= 0 ? 1 : -1);
+      // Extend behind facing direction + natural upward flame lift
+      const px = bx * len + nx * sway;
+      const py = -15 + by * len * 0.72 + ny * sway * 0.65 - 18 * t;
+      pts.push([px, py, t]);
     }
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(snap(x), snap(y));
     ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha * .88;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const [color, wMult, aMult] of [['#8f0e18', 1.0, .85], ['#eb2620', .72, .92], ['#ff8833', .36, .95]]) {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const t = i / (pts.length - 1);
-        const w = Math.max(2, (16 * (1 - t * .82) + Math.sin(t * Math.PI) * 5) * wMult);
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = alpha * aMult * (1 - t * .15);
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(pts[i][0], pts[i][1]);
-        ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
-        ctx.stroke();
+    ctx.imageSmoothingEnabled = false;
+    // Pixel-snapped 3-pass translucent chakra flame tail: dark outline -> crimson body -> bright orange-gold core
+    for (const [color, factor, aMult] of [['#8f141e', 1.0, .42], ['#f03228', .72, .50], ['#ff9e48', .36, .58]]) {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha * aMult;
+      for (const [px, py, t] of pts) {
+        const w = Math.max(P, snap((14 * (1 - t * .78) + Math.sin(t * Math.PI) * 3) * factor));
+        ctx.fillRect(snap(px - w / 2), snap(py - w / 2), w, w);
       }
     }
     ctx.restore();
   }
 
-  function drawFoxEar(ctx, bx, by, tx, ty, w, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha * .85;
-    ctx.fillStyle = '#d91c24';
-    ctx.beginPath();
-    ctx.moveTo(bx - w, by);
-    ctx.quadraticCurveTo(bx - w * .6, (by + ty) * .5, tx, ty);
-    ctx.quadraticCurveTo(bx + w * .6, (by + ty) * .5, bx + w, by);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.globalAlpha = alpha * .75;
-    ctx.fillStyle = '#ff7b33';
-    ctx.beginPath();
-    ctx.moveTo(bx - w * .52, by - 1);
-    ctx.lineTo(tx, ty + 3);
-    ctx.lineTo(bx + w * .52, by - 1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
   function drawOverlay(ctx, x, y, age, direction, scale = 1, alpha = 1, isClone = false) {
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(snap(x), snap(y));
     ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = false;
 
-    // Translucent crimson chakra fox ears rising above Naruto's spiky hair
-    const earBob = Math.sin(age * 11) * 1.4;
-    const headTop = -49;
-    drawFoxEar(ctx, -8, headTop + 4, -15, headTop - 13 + earBob, 6, alpha);
-    drawFoxEar(ctx, 8, headTop + 4, 15, headTop - 13 - earBob, 6, alpha);
-
-    // Subtle translucent crimson chakra sheen wrapping the moving silhouette
-    ctx.globalAlpha = alpha * (.16 + Math.sin(age * 10) * .04);
-    ctx.fillStyle = '#ff3822';
-    ctx.beginPath();
-    ctx.ellipse(0, -27, 15, 25, 0, 0, TAU);
-    ctx.fill();
-
-    // Glowing red Kyuubi eyes when facing forward/side
+    // Glowing red pixel eyes when not facing away
     if (direction !== 4) {
-      const lookX = direction === 2 ? 3 : direction === 6 ? -3 : 0;
-      ctx.globalAlpha = alpha * .92;
-      ctx.fillStyle = '#ff2222';
-      ctx.fillRect(snap(-5 + lookX), snap(-39), 3, 2);
-      ctx.fillRect(snap(2 + lookX), snap(-39), 3, 2);
+      const lookX = direction === 2 ? 2 : direction === 6 ? -2 : 0;
+      ctx.globalAlpha = alpha * .95;
+      ctx.fillStyle = '#ff2424';
+      ctx.fillRect(snap(-5 + lookX), snap(-39), P * 1.5, P);
+      ctx.fillRect(snap(2 + lookX), snap(-39), P * 1.5, P);
     }
 
-    // Boiling crimson chakra bubbles clinging to the moving body
-    const count = isClone ? 6 : 12;
+    // Crisp 2px pixel boiling crimson motes rising around Naruto
+    const count = isClone ? 5 : 10;
     for (let i = 0; i < count; i++) {
-      const life = (age * 1.2 + i * .173) % 1;
+      const life = (age * 1.1 + i * .193) % 1;
       const side = i % 2 ? -1 : 1;
-      const bx = side * (10 + (i % 3) * 4 + Math.sin(age * 7 + i * 2.1) * 3);
-      const by = -6 - life * 52;
-      const r = (1 - life) * (i % 3 === 0 ? 4 : 2.6);
-      ctx.globalAlpha = alpha * (1 - life) * .85;
-      ctx.fillStyle = i % 3 === 0 ? '#ff9944' : i % 3 === 1 ? '#ff2c24' : '#b8101c';
-      ctx.beginPath();
-      ctx.arc(snap(bx), snap(by), Math.max(1.4, r), 0, TAU);
-      ctx.fill();
+      const bx = side * (11 + (i % 3) * 4 + Math.sin(age * 6 + i * 2.1) * 2);
+      const by = -6 - life * 48;
+      const sz = life < .6 ? (i % 3 === 0 ? 4 : 2) : 2;
+      ctx.globalAlpha = alpha * (1 - life) * .88;
+      ctx.fillStyle = i % 3 === 0 ? '#ff9944' : i % 3 === 1 ? '#e82e25' : '#8a141c';
+      ctx.fillRect(snap(bx), snap(by), sz, sz);
     }
     ctx.restore();
   }
@@ -110,14 +73,14 @@
     const t = 1 - Math.min(1, flash / .18);
     const r = Math.max(20, Math.min(500, radius)) * (.45 + t * .55);
     ctx.save();
-    ctx.globalAlpha *= (1 - t) * .30;
-    ctx.fillStyle = '#e62222';
-    ctx.beginPath(); ctx.ellipse(0, 0, r, r * .72, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = Math.min(1, (1 - t) * .92);
-    ctx.strokeStyle = '#ff9855'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 0, r, r * .72, 0, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 0, r * .74, r * .53, 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha *= (1 - t) * .85;
+    for (let i = 0; i < 36; i++) {
+      const a = i * TAU / 36 + t * .8;
+      ctx.fillStyle = i % 2 === 0 ? '#ff8c42' : '#e82e25';
+      ctx.fillRect(snap(Math.cos(a) * r), snap(Math.sin(a) * r * .72), 4, 4);
+      ctx.fillStyle = '#ff4433';
+      ctx.fillRect(snap(Math.cos(a) * r * .76), snap(Math.sin(a) * r * .55), 2, 2);
+    }
     ctx.restore();
   }
 
@@ -129,23 +92,19 @@
     if (!fade) return;
 
     ctx.save();
-    ctx.translate(owner.x, owner.y);
+    ctx.translate(snap(owner.x), snap(owner.y));
+    ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha *= fade;
 
     if (ground) {
-      // Swirling Valley of the End dark-crimson chakra ground vortex
-      const pulse = 1 + Math.sin(age * 9) * .08;
-      ctx.save();
-      ctx.globalAlpha *= .28;
-      ctx.fillStyle = '#c8141e';
-      ctx.beginPath(); ctx.ellipse(0, 0, 32 * scale * pulse, 20 * scale * pulse, 0, 0, TAU); ctx.fill();
-      ctx.globalAlpha *= 2.2;
-      ctx.strokeStyle = '#ff4b2b'; ctx.lineWidth = 2.5;
-      for (let i = 0; i < 3; i++) {
-        const a0 = age * 4.5 + i * TAU / 3;
-        ctx.beginPath(); ctx.ellipse(0, 0, 28 * scale * pulse, 17 * scale * pulse, 0, a0, a0 + 1.2); ctx.stroke();
+      // Crisp pixel-dotted crimson ground chakra ring
+      const r = 24 * scale;
+      for (let i = 0; i < 16; i++) {
+        const a = age * 4 + i * TAU / 16;
+        ctx.fillStyle = i % 2 === 0 ? '#e82e25' : '#ff8c42';
+        ctx.globalAlpha = fade * .65;
+        ctx.fillRect(snap(Math.cos(a) * r), snap(Math.sin(a) * r * .62), 4, 2);
       }
-      ctx.restore();
       drawPulse(ctx, f.m?.radius || 96, f.pulseFlash);
     }
     ctx.restore();

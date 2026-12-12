@@ -36,18 +36,20 @@
       const scale = Math.min(1.4, Math.max(.65, this.scale || 1));
       const fade = Math.max(0, Math.min(1, age / .2, ((buff?.ttl || 1) - age) / .25));
       const dir = this.dir ?? 0;
+      const tailInFront = dir === 3 || dir === 4 || dir === 5; // facing north: tail trails south in front of body
 
-      // 1. Draw fierce animated crimson-orange flame tail behind the real character
-      if (G.NarutoCloakVFX?.drawTail) {
+      // 1. Draw fierce animated crimson-orange flame tail behind (when facing south/left/right)
+      if (!tailInFront && G.NarutoCloakVFX?.drawTail) {
         G.NarutoCloakVFX.drawTail(ctx, x, y, age, dir, scale, (options.alpha ?? 1) * fade);
       }
 
-      // 2. Draw Naruto's FULL real animation (walk, run, attack, Rasengan, throw, seal) with warm crimson-orange rim glow!
-      ctx.save();
-      ctx.shadowColor = '#ff2a1a';
-      ctx.shadowBlur = 10 * scale;
+      // 2. Draw Naruto's FULL real crisp pixel animation (no blurry shadowBlur!)
       origDraw.apply(this, arguments);
-      ctx.restore();
+
+      // 2b. When facing north, tail trails behind the back (foreground on screen)
+      if (tailInFront && G.NarutoCloakVFX?.drawTail) {
+        G.NarutoCloakVFX.drawTail(ctx, x, y, age, dir, scale, (options.alpha ?? 1) * fade);
+      }
 
       // 3. Draw glowing translucent crimson fox ears + boiling cloak rim accents tracking Naruto's actual moving body!
       if (G.NarutoCloakVFX?.drawOverlay) {
