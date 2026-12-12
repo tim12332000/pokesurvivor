@@ -211,16 +211,16 @@
     G.FX.ring(f.x,f.y,6,r*.52,'#35bfff',.35,4);
     G.FX.burst(f.x,f.y-G.LIFT,'#66dbff',38,210);
     G.FX.spark(f.x,f.y-G.LIFT,'#ffffff',Math.cos(f.aim),Math.sin(f.aim),28);
-    if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(f.x,f.y-56,'螺旋丸！！','#9feaff');
+    if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(f.x,f.y-72,'超・大玉螺旋丸！！','#ffffff');
     G.Audio.sfx('hit');
-    if(pl===G.Game.player)G.Camera.kick(.52);
+    if(pl===G.Game.player)G.Camera.kick(.60);
   }
   function updateRasengan(f, dt) {
     const learned=f.owner.moves.some(m=>m.id===f.m.id&&m.autoCast);
     if(f.m.autoCast?!learned:!f.owner.activeGroup().some(m=>m.id===f.m.id))return false;
     let remaining=dt;
     while(remaining>1e-9) {
-      const duration=f.phase==='charge'?Math.max(.01,f.m.charge||.55):['dash','strike'].includes(f.phase)?.18:.95;
+      const duration=f.phase==='charge'?Math.max(.01,f.m.charge||.55):['dash','strike'].includes(f.phase)?.18:1.05;
       const step=Math.min(remaining,duration-f.phaseAge);remaining-=step;f.phaseAge+=step;
       if(f.phase==='strike'){
         const reach=f.m.range-f.m.width/2;
@@ -336,6 +336,7 @@
     if(m.id==='naruto-naruto') {
       if(rasenganFor(pl))return false;
       field(pl,m,'rasengan',{phase:'charge',phaseAge:0,aim:pl.aim,hits:new Set(),stationary:pl===G.Game.player});
+      if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(pl.x,pl.y-68,'超大玉・螺旋丸…！','#7ce2ff');
       return true;
     }
     if(handler)return handler.cast(pl,m);

@@ -82,21 +82,39 @@
     ctx.save();
     if(f.phase==='charge'){
       const q=Math.min(1,f.phaseAge/Math.max(.01,f.m.charge)),age=f.phaseAge;
-      const orbR=(24+q*38)*p.scale;
-      // Colossal glowing Oodama charging orb in hand!
-      ctx.globalAlpha=.4+q*.45;
-      ctx.fillStyle='#1f9eff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*1.45,0,TAU);ctx.fill();
-      ctx.globalAlpha=.72+q*.28;
-      ctx.fillStyle='#9feaff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.9,0,TAU);ctx.fill();
-      ctx.fillStyle='#ffffff';
-      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.48,0,TAU);ctx.fill();
-      for(let i=0;i<12;i++){
-        const a=i*TAU/12+age*11,r=(28+44*(1-q)+(i%2)*8)*p.scale;
-        ribbon(ctx,u=>{const angle=a-u*2.0,rr=r+u*22*p.scale;return {x:p.x+Math.cos(angle)*rr,y:p.y+Math.sin(angle)*rr*.7-u*u*12*p.scale}},colors[2+i%2],.55+q*.45,20,2);
+      const orbR=(28+q*48)*p.scale;
+      const ox=f.owner.x,oy=f.owner.y;
+      // Ultimate startup spotlight: swirling ground chakra vortex + converging energy beams!
+      ctx.globalAlpha=(.22+q*.35);
+      ctx.strokeStyle='#35bfff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.ellipse(ox,oy,120*(1-q*.45),86*(1-q*.45),0,0,TAU);ctx.stroke();
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(ox,oy,72+q*28,52+q*20,0,0,TAU);ctx.stroke();
+      // 16 converging chakra rays pulling inward into the giant charging sphere
+      ctx.globalAlpha=.35+q*.55;
+      for(let i=0;i<16;i++){
+        const a=i*TAU/16+age*4.5,outerR=(155-q*75)*p.scale;
+        ctx.strokeStyle=i%3===0?'#ffffff':i%3===1?'#7ce2ff':'#ffd86b';
+        ctx.lineWidth=i%2===0?3:1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x+Math.cos(a)*outerR,p.y+Math.sin(a)*outerR*.75);
+        ctx.lineTo(p.x+Math.cos(a)*orbR*.85,p.y+Math.sin(a)*orbR*.85);
+        ctx.stroke();
       }
-      arc(ctx,p.x,p.y,orbR+8*p.scale,age*14,1.8,colors[3]);
+      // Colossal glowing Oodama charging sphere + crackling golden-cyan arcs
+      ctx.globalAlpha=.45+q*.45;
+      ctx.fillStyle='#1488f5';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*1.5,0,TAU);ctx.fill();
+      ctx.globalAlpha=.78+q*.22;
+      ctx.fillStyle='#8ce8ff';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.92,0,TAU);ctx.fill();
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(p.x,p.y,orbR*.50,0,TAU);ctx.fill();
+      for(let i=0;i<14;i++){
+        const a=i*TAU/14+age*13,r=(32+48*(1-q)+(i%2)*9)*p.scale;
+        ribbon(ctx,u=>{const angle=a-u*2.2,rr=r+u*26*p.scale;return {x:p.x+Math.cos(angle)*rr,y:p.y+Math.sin(angle)*rr*.7-u*u*14*p.scale}},colors[2+i%2],.6+q*.4,20,2);
+      }
+      arc(ctx,p.x,p.y,orbR+10*p.scale,age*16,2.1,colors[3]);
     }else if(f.phase==='strike'){
       const q=Math.min(1,f.phaseAge/.18),dx=Math.cos(f.aim),dy=Math.sin(f.aim);
       const sx=p.x+dx*q*56,sy=p.y+dy*q*42;
@@ -121,63 +139,89 @@
   }
   function drawGround(ctx,f){
     if(f.phase!=='impact')return;
-    const q=Math.min(1,f.phaseAge/.95),ease=1-(1-q)**3,r=f.m.radius*ease;
+    const q=Math.min(1,f.phaseAge/1.05),ease=1-(1-q)**3,r=f.m.radius*ease;
     ctx.save();
-    // Colossal glowing cyan-white shockwave floor fill + quadruple expanding rings
-    ctx.globalAlpha=(1-q)*.38;
-    ctx.fillStyle='#3cc8ff';
+    // Colossal glowing cyan-white shockwave floor fill + quintuple expanding rings
+    ctx.globalAlpha=(1-q)*.42;
+    ctx.fillStyle='#24b8ff';
     ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.74,0,0,TAU);ctx.fill();
-    ctx.globalAlpha=(1-q)*.95;
-    ctx.strokeStyle='#ffffff';ctx.lineWidth=6;
+    ctx.globalAlpha=(1-q)*.98;
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=7;
     ctx.beginPath();ctx.ellipse(f.x,f.y,r,r*.74,0,0,TAU);ctx.stroke();
-    ctx.strokeStyle='#35bfff';ctx.lineWidth=4;
-    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.78,r*.58,0,0,TAU);ctx.stroke();
-    ctx.strokeStyle='#9feaff';ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.52,r*.38,0,0,TAU);ctx.stroke();
-    for(let i=0;i<6;i++)arc(ctx,f.x,f.y,r*.90,i*TAU/6+q*3.8,1.0,colors[3],.74);
+    ctx.strokeStyle='#35bfff';ctx.lineWidth=5;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.80,r*.59,0,0,TAU);ctx.stroke();
+    ctx.strokeStyle='#9feaff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.58,r*.43,0,0,TAU);ctx.stroke();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(f.x,f.y,r*.35,r*.26,0,0,TAU);ctx.stroke();
+    for(let i=0;i<8;i++)arc(ctx,f.x,f.y,r*.92,i*TAU/8+q*4.4,1.0,colors[3],.74);
     // Heavy radial ground crater cracks + flying debris
-    ctx.globalAlpha=(1-q)*.82;
-    ctx.strokeStyle='#0f2c4c';ctx.lineWidth=3;
-    for(let i=0;i<14;i++){
-      const a=i*TAU/14+f.aim,len=r*(.42+(i%3)*.19);
-      ctx.beginPath();ctx.moveTo(f.x+Math.cos(a)*16,f.y+Math.sin(a)*10);
+    ctx.globalAlpha=(1-q)*.85;
+    ctx.strokeStyle='#0d2542';ctx.lineWidth=3.5;
+    for(let i=0;i<16;i++){
+      const a=i*TAU/16+f.aim,len=r*(.45+(i%3)*.19);
+      ctx.beginPath();ctx.moveTo(f.x+Math.cos(a)*18,f.y+Math.sin(a)*12);
       ctx.lineTo(f.x+Math.cos(a)*len,f.y+Math.sin(a)*len*.74);ctx.stroke();
     }
-    for(let i=0;i<18;i++){
-      const a=i*2.399+f.aim+q*.8,rr=22+ease*(r*.72+(i%3)*22);
-      const x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr*.65-Math.sin(q*Math.PI)*(34+(i%3)*12);
-      dot(ctx,x,y,i%2?'#9feaff':'#d6cfa6',PX*2);
+    for(let i=0;i<24;i++){
+      const a=i*2.399+f.aim+q*.9,rr=24+ease*(r*.78+(i%3)*24);
+      const x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr*.65-Math.sin(q*Math.PI)*(42+(i%3)*14);
+      dot(ctx,x,y,i%3===0?'#ffffff':i%3===1?'#7ce2ff':'#e0d8ad',PX*2);
     }
     ctx.restore();
   }
   function drawImpact(ctx,f){
     if(f.phase!=='impact')return;
-    const q=Math.min(1,f.phaseAge/.95),expand=1-(1-q)**3,dx=Math.cos(f.aim),dy=Math.sin(f.aim);
+    const q=Math.min(1,f.phaseAge/1.05),expand=1-(1-q)**3;
     const x=f.x,y=f.y-32;
     ctx.save();
-    // Colossal Oodama Rasengan energy dome explosion!
-    if(q<.74){
-      const domeQ=q/.74,coreR=(64+expand*f.m.radius*.76)*(1-domeQ*.16);
-      ctx.globalAlpha=(1-domeQ)*.52;
+    // 1. Sky-piercing Rasengan chakra pillar shooting straight up into the heavens!
+    if(q<.82){
+      const pq=q/.82,pillarW=(90+expand*120)*(1-pq*.55),pillarH=560*(0.45+expand*0.55);
+      ctx.globalAlpha=(1-pq)*.36;
       ctx.fillStyle='#1d9bf0';
+      ctx.fillRect(x-pillarW*.65,y-pillarH,pillarW*1.3,pillarH+24);
+      ctx.globalAlpha=(1-pq)*.58;
+      ctx.fillStyle='#8ce8ff';
+      ctx.fillRect(x-pillarW*.36,y-pillarH,pillarW*.72,pillarH+18);
+      ctx.globalAlpha=(1-pq)*.82;
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(x-pillarW*.16,y-pillarH,pillarW*.32,pillarH+12);
+    }
+    // 2. Blinding starburst rays exploding outward in all directions!
+    if(q<.45){
+      const sq=q/.45;
+      ctx.globalAlpha=(1-sq)*.92;
+      for(let i=0;i<10;i++){
+        const a=i*TAU/10+q*1.8,len=f.m.radius*(.55+expand*.55);
+        ctx.strokeStyle=i%2===0?'#ffffff':'#7ce2ff';
+        ctx.lineWidth=(i%2===0?6:3.5)*(1-sq*.6);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*len,y+Math.sin(a)*len*.75);ctx.stroke();
+      }
+    }
+    // 3. Colossal Oodama Rasengan energy dome explosion!
+    if(q<.78){
+      const domeQ=q/.78,coreR=(70+expand*f.m.radius*.78)*(1-domeQ*.16);
+      ctx.globalAlpha=(1-domeQ)*.52;
+      ctx.fillStyle='#1488f5';
       ctx.beginPath();ctx.arc(x,y,coreR*1.25,0,TAU);ctx.fill();
-      ctx.globalAlpha=(1-domeQ)*.76;
+      ctx.globalAlpha=(1-domeQ)*.78;
       ctx.fillStyle='#7ce2ff';
       ctx.beginPath();ctx.arc(x,y,coreR*.88,0,TAU);ctx.fill();
-      ctx.globalAlpha=(1-domeQ)*.94;
+      ctx.globalAlpha=(1-domeQ)*.95;
       ctx.fillStyle='#ffffff';
       ctx.beginPath();ctx.arc(x,y,coreR*.54,0,TAU);ctx.fill();
       ctx.strokeStyle='#ffffff';ctx.lineWidth=6;
-      for(let i=0;i<6;i++)arc(ctx,x,y,coreR*(.45+i*.14),i*1.05+q*12,3.0,colors[i%2?3:2],.88);
+      for(let i=0;i<7;i++)arc(ctx,x,y,coreR*(.42+i*.13),i*1.05+q*14,3.1,colors[i%2?3:2],.88);
     }
-    // 16 violent spiraling chakra vortex ribbons tearing across the entire blast!
+    // 4. 20 violent spiraling chakra vortex ribbons tearing across the entire blast!
     ctx.globalAlpha=1-q;
-    for(let i=0;i<16;i++){
+    for(let i=0;i<20;i++){
       ribbon(ctx,u=>{
-        const angle=f.aim-1.5+i*TAU/16+q*6.2+u*3.6;
-        const r=Math.min(f.m.radius*.98,20+expand*(f.m.radius*.62+i*3)+u*(32+expand*36));
-        return {x:x+dx*expand*18+Math.cos(angle)*r,y:y+dy*expand*14+Math.sin(angle)*r*.75-u*u*(46+q*34)-Math.sin(q*Math.PI)*16};
-      },colors[i%3===0?3:i%3===1?2:1],(1-q)*(i%2===0?.98:.85),38,2);
+        const angle=f.aim-1.5+i*TAU/20+q*6.8+u*3.8;
+        const r=Math.min(f.m.radius*.98,24+expand*(f.m.radius*.64+i*3)+u*(36+expand*42));
+        return {x:x+Math.cos(angle)*r,y:y+Math.sin(angle)*r*.75-u*u*(56+q*42)-Math.sin(q*Math.PI)*20};
+      },colors[i%3===0?3:i%3===1?2:1],(1-q)*(i%2===0?.98:.86),38,2);
     }
     ctx.restore();
   }
