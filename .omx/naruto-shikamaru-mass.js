@@ -10,10 +10,11 @@
   function profile(a,m){
     const L=Math.max(1,Math.min(5,Math.floor(m?.lvl||1))),Q=Math.max(0,Math.floor(G.Quantity?.bonus(a)??a.quantityPicks??a.quantityBonus??0));
     return {kind:'mass',L,Q,radius:260+20*(L-1)+5*Math.min(12,Q),range:m?.range??440,
-      bindDuration:3.2+.2*(L-1),cd:(m?.cd??32)*(a.cdMul??1),damage:(m?.dmg??45)*(a.atk??1),
-      prepare:.32,speed:900,spread:.45,throwDelay:.55,bombFlight:.7,fuse:.32,aftermath:1.5,
-      // Double both the launch span (.36 -> .72) and travel time; keep the 45% electric budget.
-      shockPulses:6,shockGap:.144,shockSpeed:310,shockMinDuration:.48,shockScale:.075,bombScale:.55};
+      bindDuration:3.6+.2*(L-1),cd:(m?.cd??44)*(a.cdMul??1),damage:(m?.dmg??140)*(a.atk??1),
+      prepare:.42,staggerSpan:.55,staggerStepMax:.065,conductStaggerSpan:.24,conductStaggerStepMax:.035,
+      speed:900,spread:.45,throwDelay:.55,bombFlight:.7,fuse:.38,aftershockDelay:.28,aftermath:1.75,
+      shockPulses:6,shockGap:.15,shockSpeed:320,shockMinDuration:.48,shockScale:.14,
+      bombScale:2.2,aftershockScale:.95,boundBonusPerTarget:.08,boundBonusCap:1.6};
   }
   function legal(b){return !b.cancelled&&valid(b.owner)&&b.world===G.World&&states.get(b.owner)===b.state&&!!learned(b.owner);}
   function state(a){
@@ -28,10 +29,22 @@
     if(!valid(a)||a.frozen||!supports(m)||!learned(a))return false;
     const s=state(a),p=profile(a,m),center={x:a.x,y:a.y},initial=targets(center,p.radius);
     if(s.cooldown>1e-8||!initial.length)return false;
-    const farthest=initial.reduce((d,e)=>Math.max(d,Math.hypot(e.x-a.x,e.y-a.y)+Math.max(36,(e.r||12)+12)),0);
-    const origin={...center},full=p.prepare+farthest/p.speed,arrive=p.prepare,throwAt=full+p.throwDelay,landAt=throwAt+p.bombFlight,blastAt=landAt+p.fuse,releaseAt=full+p.bindDuration;
-    const b={owner:a,state:s,world:G.World,m:{...m},spec:p,origin,center,aim:a.aim||0,arrive,full,throwAt,landAt,blastAt,releaseAt,
-      duration:Math.max(releaseAt+.35,blastAt+p.aftermath),age:0,radius:p.radius,initialTargets:new Set(initial),rays:new Map(),bound:new Set(),hitSet:new Set(),conductAt:null,bomb:null,exploded:false,cancelled:false};
+    // Sort near-to-far (with angular tie-break) so each shadow line ripples outward in a staggered wave.
+    initial.sort((u,v)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(v.x-a.x,v.y-a.y)||Math.atan2(u.y-a.y,u.x-a.x)-Math.atan2(v.y-a.y,v.x-a.x));
+    const n=initial.length,step=n>1?Math.min(p.staggerStepMax,p.staggerSpan/(n-1)):0;
+    const cStep=n>1?Math.min(p.conductStaggerStepMax,p.conductStaggerSpan/(n-1)):0;
+    const launchSchedule=new Map();
+    let maxFinish=p.prepare;
+    for(let i=0;i<n;i++){
+      const e=initial[i],delay=i*step,d=Math.hypot(e.x-a.x,e.y-a.y)+Math.max(36,(e.r||12)+12);
+      launchSchedule.set(e,{order:i,launchAt:p.prepare+delay,conductOffset:i*cStep});
+      maxFinish=Math.max(maxFinish,p.prepare+delay+d/p.speed);
+    }
+    const origin={...center},full=maxFinish,arrive=p.prepare,throwAt=full+p.throwDelay,landAt=throwAt+p.bombFlight,blastAt=landAt+p.fuse,aftershockAt=blastAt+p.aftershockDelay,releaseAt=full+p.bindDuration;
+    const b={owner:a,state:s,world:G.World,m:{...m},spec:p,origin,center,aim:a.aim||0,arrive,full,throwAt,landAt,blastAt,aftershockAt,releaseAt,
+      duration:Math.max(releaseAt+.35,aftershockAt+p.aftermath),age:0,radius:p.radius,initialTargets:new Set(initial),launchSchedule,nextOrder:n,
+      rays:new Map(),bound:new Set(),peakBound:0,hitSet:new Set(),aftershockHitSet:new Set(),conductAt:null,bomb:null,exploded:false,aftershocked:false,lastPierceSfx:-1,cancelled:false};
+    G.Audio?.sfx?.('shot',{kind:'beam',type:'psychic',main:false});
     s.cooldown=p.cd;m.t=p.cd;s.cast=b;s.casts++;casts.push(b);return true;
   }
   function held(e){
@@ -52,13 +65,28 @@
     if(b.state.contacts.length<256)b.state.contacts.push({stage,pulse,targetId:e.id,x:e.x,y:e.y,damage,origin:{...b.center},radius:b.spec.radius});
     return legal(b);
   }
+  function boundDamageMult(b){
+    const count=Math.max(b.peakBound||0,b.bound.size);
+    return 1+Math.min(b.spec.boundBonusCap,count*b.spec.boundBonusPerTarget);
+  }
   function explode(b){
     if(b.exploded||!legal(b))return;b.exploded=true;
+    const scale=b.spec.bombScale*boundDamageMult(b);
     G.Audio?.sfx?.('shot',{kind:'cannon',type:'fire',main:true});
     for(const e of new Set(G.EnemyMgr.queryCircle(b.center.x,b.center.y,b.spec.radius+64))){
       if(!legal(b))return;
       if(!alive(e)||e.friendly||b.hitSet.has(e)||Math.hypot(e.x-b.center.x,e.y-b.center.y)>b.spec.radius+(e.r||0)||!S.clearPath(b.center.x,b.center.y,e.x,e.y))continue;
-      b.hitSet.add(e);if(!deal(b,e,b.spec.bombScale,b.m.type||'fire','bomb'))return;
+      b.hitSet.add(e);if(!deal(b,e,scale,b.m.type||'fire','bomb'))return;
+    }
+  }
+  function aftershock(b){
+    if(b.aftershocked||!legal(b))return;b.aftershocked=true;
+    const outerRadius=b.spec.radius*1.12,scale=b.spec.aftershockScale*boundDamageMult(b);
+    G.Audio?.sfx?.('shot',{kind:'cannon',type:'psychic',main:true});
+    for(const e of new Set(G.EnemyMgr.queryCircle(b.center.x,b.center.y,outerRadius+64))){
+      if(!legal(b))return;
+      if(!alive(e)||e.friendly||b.aftershockHitSet.has(e)||Math.hypot(e.x-b.center.x,e.y-b.center.y)>outerRadius+(e.r||0)||!S.clearPath(b.center.x,b.center.y,e.x,e.y))continue;
+      b.aftershockHitSet.add(e);if(!deal(b,e,scale,'psychic','bomb'))return;
     }
   }
   function update(dt){
@@ -87,12 +115,17 @@
       if(b.age>=b.spec.prepare&&b.age<b.releaseAt){
         for(const e of G.EnemyMgr.queryCircle(cx,cy,b.radius+64)){
           if(b.rays.has(e)||!alive(e)||e.friendly||!inRadius(e)||!centerClear(e))continue;
-          b.rays.set(e,{target:e,born:b.age-dt,travelled:0,source:{x:ox,y:oy,z:0},current:{x:ox,y:oy,z:0},previous:{x:ox,y:oy,z:0},hit:false,linked:true,shocks:[],shockEvents:[]});
+          const sched=b.launchSchedule?.get(e);
+          const order=sched?sched.order:(b.nextOrder++);
+          const launchAt=sched?sched.launchAt:(b.age+.04);
+          const conductOffset=sched?sched.conductOffset:Math.min(b.spec.conductStaggerSpan,order*b.spec.conductStaggerStepMax);
+          b.rays.set(e,{target:e,born:b.age-dt,order,launchAt,conductOffset,travelled:0,source:{x:ox,y:oy,z:0},current:{x:ox,y:oy,z:0},previous:{x:ox,y:oy,z:0},hit:false,linked:true,shocks:[],shockEvents:[]});
         }
         for(const ray of b.rays.values()){
           const e=ray.target;if(!alive(e))continue;
           ray.source={x:ox,y:oy,z:0};ray.linked=inRadius(e)&&ownerClear(e);
           if(!ray.linked)continue;
+          if(b.age<ray.launchAt){ray.current={x:ox,y:oy,z:0};ray.previous={x:ox,y:oy,z:0};continue;}
           const dx=e.x-ox,dy=e.y-oy,d=Math.hypot(dx,dy)||1;
           let body=ray.bodyCache;
           if(!body||ray.bodyFrame!==e.anim?.frame||ray.bodyCur!==e.anim?.cur||ray.bodyDir!==e.anim?.dir){
@@ -101,14 +134,20 @@
           }
           const height=body.bodyHeight*.45;
           ray.bodyPoint={x:e.x,y:e.y,z:height};
-          const overrun=Math.max(36,(e.r||12)+12);ray.previous={...ray.current};ray.travelled=Math.min(d+overrun,ray.travelled+Math.max(0,Math.min(dt,b.age-b.spec.prepare))*b.spec.speed);
+          const overrun=Math.max(36,(e.r||12)+12);ray.previous={...ray.current};
+          const stepDt=Math.max(0,Math.min(dt,b.age-ray.launchAt));
+          ray.travelled=Math.min(d+overrun,ray.travelled+stepDt*b.spec.speed);
           // One straight, tapered shaft per target; its tip really sweeps through
           // the body before possession. Keep the whole shaft straight while moving.
           const reach=ray.hit?d+overrun:ray.travelled;ray.current={x:ox+dx/d*reach,y:oy+dy/d*reach,z:height*reach/Math.max(24,d)};
           if(!ray.hit){
             const probe={target:e,width:4},Ref=G.ShikamaruReferenceGeometry,contact=Ref.sweptBody(probe,ray.previous,ray.current,body,S.clearPath)||Ref.sweptBody(probe,ray.source,ray.current,body,S.clearPath);
             if(contact&&!ray.contact){ray.contact={...contact};ray.contactAge=b.age;}
-            if(contact&&reach>=d+(e.r||12)+8){ray.hit=true;ray.boundAt=b.age;b.bound.add(e);if(!leases.has(e))leases.set(e,new Set());leases.get(e).add(b);b.state.captured++;}
+            if(contact&&reach>=d+(e.r||12)+8){
+              ray.hit=true;ray.boundAt=b.age;b.bound.add(e);b.peakBound=Math.max(b.peakBound||0,b.bound.size);
+              if(!leases.has(e))leases.set(e,new Set());leases.get(e).add(b);b.state.captured++;
+              if(b.age-(b.lastPierceSfx??-1)>=.065){b.lastPierceSfx=b.age;G.Audio?.sfx?.('hit',{kind:'pierce',type:'psychic',main:false});}
+            }
           }
         }
       }
@@ -118,25 +157,31 @@
         if(!legal(b))break;
         const e=ray.target,connected=alive(e)&&ray.linked&&b.bound.has(e)&&held(e)&&b.age<b.releaseAt;
         if(!connected){for(const packet of ray.shocks)if(!packet.done){packet.done=true;packet.cancelled=true;}continue;}
-        const first=Math.max(b.conductAt,ray.boundAt+.1);
+        const first=Math.max(b.conductAt+(ray.conductOffset||0),ray.boundAt+.08);
         while(ray.shocks.length<b.spec.shockPulses&&b.age>=first+ray.shocks.length*b.spec.shockGap){
           const born=first+ray.shocks.length*b.spec.shockGap,length=Math.hypot(ray.bodyPoint.x-ray.source.x,ray.bodyPoint.y-ray.source.y,ray.bodyPoint.z);
           ray.shocks.push({pulse:ray.shocks.length+1,born,duration:Math.max(b.spec.shockMinDuration,length/b.spec.shockSpeed),progress:0,done:false});
         }
         for(const packet of ray.shocks){
           if(!legal(b))break;if(packet.done)continue;packet.progress=Math.min(1,Math.max(0,(b.age-packet.born)/packet.duration));
-          if(packet.progress>=1){packet.done=true;if(!deal(b,e,b.spec.shockScale,'electric','shock',packet.pulse))break;ray.shockEvents.push({at:b.age,pulse:packet.pulse,point:{...ray.bodyPoint}});}
+          if(packet.progress>=1){
+            packet.done=true;
+            const pulseEscalation=.78+.09*packet.pulse;
+            if(!deal(b,e,b.spec.shockScale*pulseEscalation,'electric','shock',packet.pulse))break;
+            ray.shockEvents.push({at:b.age,pulse:packet.pulse,point:{...ray.bodyPoint}});
+          }
         }
       }
       if(!legal(b)){drop(b);continue;}
       const charged=ready&&[...b.initialTargets].every(e=>!alive(e)||!b.bound.has(e)||!b.rays.get(e)?.linked||(b.rays.get(e).shocks.length===b.spec.shockPulses&&b.rays.get(e).shocks.every(p=>p.done)));
-      if(!b.bomb&&b.age>=b.throwAt&&!charged){b.throwAt+=dt;b.landAt+=dt;b.blastAt+=dt;b.releaseAt+=dt;b.duration+=dt;}
+      if(!b.bomb&&b.age>=b.throwAt&&!charged){b.throwAt+=dt;b.landAt+=dt;b.blastAt+=dt;b.aftershockAt+=dt;b.releaseAt+=dt;b.duration+=dt;}
       if(b.age>=b.throwAt&&!b.bomb){
         // A real hand-side release, saved once; moving afterwards cannot drag the bomb.
         const aim=Math.hypot(b.center.x-b.owner.x,b.center.y-b.owner.y)>4?Math.atan2(b.center.y-b.owner.y,b.center.x-b.owner.x):b.aim,scale=b.owner.anim?.scale||1;
         b.bomb={source:{x:b.owner.x+Math.cos(aim)*12*scale,y:b.owner.y+Math.sin(aim)*7*scale-18*scale},aim};
       }
       if(b.age>=b.blastAt)explode(b);
+      if(b.age>=b.aftershockAt)aftershock(b);
       if(!legal(b)){drop(b);continue;}
       if(b.age>=b.duration){for(const e of [...b.bound])unbind(b,e);const i=casts.indexOf(b);if(i>=0)casts.splice(i,1);}
     }
@@ -224,11 +269,32 @@
         const expand=clamp01(b.age/Math.max(.12,b.full)),pr=r*expand;
         ctx.strokeStyle='#9a5ce0';ctx.lineWidth=2.1;ctx.globalAlpha=fade*.58;
         for(let i=0;i<16;i++){const a=i*Math.PI/8+b.age*.06;ctx.beginPath();ctx.arc(b.center.x,b.center.y,pr,a,a+.18);ctx.stroke();}
+        // Stage 1: Contracting & pulsing Nara seal rings at Shikamaru's feet during prepare wind-up.
+        if(b.age<b.spec.prepare){
+          const cu=clamp01(b.age/Math.max(.08,b.spec.prepare));
+          ctx.strokeStyle='#c98aff';ctx.lineWidth=2.8;ctx.globalAlpha=fade*(.35+.65*Math.sin(Math.PI*cu));
+          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+2,44*(1-.58*cu),20*(1-.58*cu),0,0,Math.PI*2);ctx.stroke();
+          ctx.strokeStyle='#ffd866';ctx.lineWidth=1.6;ctx.globalAlpha=fade*.85*cu;
+          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+2,16+14*cu,7+6*cu,0,0,Math.PI*2);ctx.stroke();
+        }
+        // Stage 2 foreshadowing: coiled shadow root needles pulsing toward queued targets before their staggered launchAt.
+        if(b.age>=b.spec.prepare&&b.rays.size){
+          ctx.strokeStyle='#b474f0';ctx.lineWidth=2.4;ctx.globalAlpha=fade*.72;
+          ctx.beginPath();
+          for(const ray of b.rays.values()){
+            if(!alive(ray.target)||!ray.linked||b.age>=ray.launchAt)continue;
+            const dx=ray.target.x-b.owner.x,dy=ray.target.y-b.owner.y,d=Math.hypot(dx,dy)||1;
+            const waitU=clamp01(1-(ray.launchAt-b.age)/Math.max(.05,b.spec.staggerSpan));
+            const stub=12+16*waitU;
+            ctx.moveTo(b.owner.x+dx/d*8,b.owner.y+dy/d*8);ctx.lineTo(b.owner.x+dx/d*stub,b.owner.y+dy/d*stub);
+          }
+          ctx.stroke();
+        }
         const conduction=b.conductAt===null?-1:(b.age-b.conductAt)/b.spec.shockGap;
-        if(conduction>=0&&conduction<b.spec.shockPulses&&b.bound.size&&!b.bomb){
+        if(conduction>=0&&conduction<b.spec.shockPulses+2&&b.bound.size&&!b.bomb){
           const pulse=Math.max(0,1-(conduction%1)*1.5);
-          ctx.strokeStyle='#c98aff';ctx.lineWidth=2.8;ctx.globalAlpha=fade*.84*pulse;
-          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+1,22+8*(1-pulse),11+4*(1-pulse),0,0,Math.PI*2);ctx.stroke();
+          ctx.strokeStyle=conduction>=3?'#ffd866':'#c98aff';ctx.lineWidth=2.8+Math.min(1.6,conduction*.25);ctx.globalAlpha=fade*.86*pulse;
+          ctx.beginPath();ctx.ellipse(b.owner.x,b.owner.y+1,22+10*(1-pulse),11+5*(1-pulse),0,0,Math.PI*2);ctx.stroke();
         }
       }
       // Ground-skimming shadow tracks in the same pure-black + violet aura palette as Shadow Possession.
@@ -417,6 +483,23 @@
       if(b.bomb&&b.age<b.blastAt){
         const u=clamp01((b.age-b.throwAt)/b.spec.bombFlight),point=bombPoint(b,u),burn=Math.max(0,(b.age-b.landAt)/b.spec.fuse);
         ctx.save();
+        // Stage 4: Convergence energy threads pulling from bound enemies into the landing bomb as fuse burns.
+        if(burn>0&&b.bound.size){
+          ctx.lineCap='round';
+          for(const e of b.bound){
+            if(!alive(e))continue;
+            const headU=clamp01(burn*1.25),tailU=Math.max(0,headU-.45);
+            const sx=e.x+(b.center.x-e.x)*tailU,sy=e.y+(b.center.y-e.y)*tailU;
+            const ex=e.x+(b.center.x-e.x)*headU,ey=e.y+(b.center.y-e.y)*headU;
+            ctx.strokeStyle='#c084ff';ctx.lineWidth=3.6*burn;ctx.globalAlpha=.55*burn;
+            ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+            ctx.strokeStyle='#ffe680';ctx.lineWidth=1.5*burn;ctx.globalAlpha=.9*burn;
+            ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+          }
+          // Pulsing convergence core ring around the bomb right before detonation
+          ctx.strokeStyle='#ffd866';ctx.lineWidth=2+2*burn;ctx.globalAlpha=.4+.55*burn;
+          ctx.beginPath();ctx.arc(b.center.x,b.center.y,Math.max(8,(1-burn)*62),0,Math.PI*2);ctx.stroke();
+        }
         // Subtle dashed sealing mark at landing point instead of a thick glowing oval
         ctx.strokeStyle=burn>0?'#ff9e42':'#d99b4e';ctx.lineWidth=1.5+burn*1.2;ctx.globalAlpha=.45+.35*burn;
         for(let i=0;i<6;i++){const a=i*Math.PI/3+burn*.6;ctx.beginPath();ctx.ellipse(b.center.x,b.center.y,20+4*burn,9+2*burn,0,a,a+.34);ctx.stroke();}
@@ -468,9 +551,26 @@
         }
         ctx.restore();
       }
+      // Stage 5B: Secondary outer shockwave aftershock detonation ring.
+      if(b.aftershocked&&b.age<b.aftershockAt+b.spec.aftermath*.85){
+        const aAge=Math.max(0,b.age-b.aftershockAt),au=clamp01(aAge/(b.spec.aftermath*.85)),front=1-(1-Math.min(1,aAge/.28))**3;
+        const or=b.radius*1.12,x=b.center.x,y=b.center.y;
+        ctx.save();
+        ctx.globalAlpha=(1-au)*.86;ctx.lineWidth=4.2*(1-.55*au)+1;ctx.strokeStyle='#ffd866';
+        ctx.beginPath();ctx.arc(x,y,or*front,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=(1-au)*.72;ctx.lineWidth=2.4*(1-.5*au)+.8;ctx.strokeStyle='#c084ff';
+        ctx.beginPath();ctx.arc(x,y,or*Math.max(0,front-.12),0,Math.PI*2);ctx.stroke();
+        if(aAge<.14){
+          const fl=1-aAge/.14,fr=or*.14*(1+.5*(1-fl));
+          ctx.globalAlpha=fl*.88;
+          mPixelCloud(ctx,x,y-4,fr*1.2,fr*.9,'#ffd866');
+          mPixelCloud(ctx,x,y-4,fr*.65,fr*.5,'#fffdf0');
+        }
+        ctx.restore();
+      }
     }
   }
-  function statusFor(a,m){const s=states.get(a),b=s?.cast,cd=profile(a,m).cd,remaining=s?.cooldown||0;return {label:b&&legal(b)&&b.age<b.duration?(b.age<b.full?'展影':!b.bomb?(b.conductAt!==null?'影線導電':'捕縛 '+b.bound.size):b.age<b.landAt?'投彈':b.age<b.blastAt?'引爆中':b.age<b.blastAt+b.spec.aftermath?'終局爆破':'收勢'):remaining>0?'大捕縛 '+Math.ceil(remaining)+'s':'大捕縛待命',fraction:1-Math.min(1,remaining/cd)};}
+  function statusFor(a,m){const s=states.get(a),b=s?.cast,cd=profile(a,m).cd,remaining=s?.cooldown||0;return {label:b&&legal(b)&&b.age<b.duration?(b.age<b.spec.prepare?'結印蓄影':b.age<b.full?'交錯展影':!b.bomb?(b.conductAt!==null?'影線導電':'捕縛 '+b.bound.size):b.age<b.landAt?'投彈':b.age<b.blastAt?'影網收束':!b.aftershocked?'核心核爆':b.age<b.aftershockAt+b.spec.aftermath*.85?'餘震清場':'收勢'):remaining>0?'大捕縛 '+Math.ceil(remaining)+'s':'大捕縛待命',fraction:1-Math.min(1,remaining/cd)};}
   const oldTick=C.tick,oldUpdate=C.updateFields,oldClear=C.clearFields,oldGround=C.drawGroundFields,oldAir=C.drawAirFields;
   C.tick=function(dt,a,...args){const result=oldTick.call(this,dt,a,...args);if(G.Game.state==='playing'&&valid(a)&&!a.frozen&&Number.isFinite(dt)&&dt>0){const m=learned(a);if(m){const s=state(a);s.cooldown=Math.max(0,s.cooldown-dt);m.t=s.cooldown;if(s.cooldown<=1e-8)cast(a,m);}}return result;};
   C.updateFields=function(dt){const result=oldUpdate.call(this,dt);update(dt);return result;};
