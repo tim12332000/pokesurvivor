@@ -199,15 +199,9 @@
     if (mode === 'deidara-art') {
       return {
         kind: 'art', L, Q, A: L,
-        chainStepBonus: 0.16 + 0.05 * (L - 1),
-        maxChainStacks: 15,
-        jackpotChance: 0.45 + 0.10 * (L - 1),
-        superJackpotChance: 0.22 + 0.06 * (L - 1),
-        jackpotRadius: (340 + 30 * (L - 1)) * Math.min(1.45, giantScale),
-        jackpotDmg: (230 + 75 * (L - 1)) * atk,
-        magnetRadius: 420 + 40 * (L - 1),
-        healPct: 0.06 + 0.015 * (L - 1),
-        cdRefundPerKill: 0.15 + 0.03 * (L - 1),
+        extraBlasts: L, // Lv.1..5 => +1..+5 extra repeat blasts after every explosion!
+        echoInterval: 0.18,
+        echoDmgScale: 0.72 + 0.06 * (L - 1),
         c0Unlocked: L >= 3,
         c0Radius: 680,
         c0Dmg: (820 + 220 * (L - 1)) * atk,
@@ -331,16 +325,7 @@
     s.stats.damage += dmg;
     if (knock > 0 && targetable(enemy)) pushEnemyAway(enemy, ox, oy, knock);
 
-    // Art passive synergy: killing marked enemies refunds C2/C3/C4 cooldowns!
-    if ((enemy.dead || enemy.hp <= 0) && wasMarked) {
-      const artMove = moveByMode(owner, 'deidara-art');
-      if (artMove) {
-        const ref = profile(owner, artMove).cdRefundPerKill;
-        s.cooldowns.c2 = Math.max(0, s.cooldowns.c2 - ref);
-        s.cooldowns.c3 = Math.max(0, s.cooldowns.c3 - ref);
-        s.cooldowns.c4 = Math.max(0, s.cooldowns.c4 - ref);
-      }
-    }
+    // Art passive synergy: remove old cdRefundPerKill call (Art is now pure repeat-blast + C0)
 
     if (G.Particles?.burst && Math.random() < 0.35) {
       G.Particles.burst(enemy.x, enemy.y, fxColor, 3, 90);
@@ -391,6 +376,7 @@
       text = '',
       canChain = true,
       allowJackpot = true,
+      isEcho = false,
       knock = 0,
     } = opts;
 
@@ -400,14 +386,12 @@
 
     chainCountRef.count++;
     s.stats.detonations++;
-    if (hop > 0) s.stats.chainDetonations++;
+    if (hop > 0 || isEcho) s.stats.chainDetonations++;
     if (chainCountRef.count > s.stats.maxChain) s.stats.maxChain = chainCountRef.count;
 
-    const chainStacks = Math.min(artSpec ? artSpec.maxChainStacks : 10, chainCountRef.count - 1);
-    const artMul = artSpec ? (1 + chainStacks * artSpec.chainStepBonus) : (1 + chainStacks * 0.04);
-    const hopMul = 1 + Math.min(10, hop) * 0.12;
-    const effRadius = radius * (1 + Math.min(10, hop) * 0.06);
-    const effDmg = damage * artMul * hopMul;
+    const hopMul = 1 + Math.min(10, hop) * 0.10;
+    const effRadius = radius * (1 + Math.min(10, hop) * 0.05);
+    const effDmg = damage * hopMul;
 
     addBlast(s, x, y, effRadius, style, text);
 
@@ -418,8 +402,8 @@
       const mark = s.marks.get(e);
       if (mark && mark.until > s.clock && mark.stacks > 0) {
         const c1Move = moveByMode(owner, 'deidara-c1');
-        const c1Spec = c1Move ? profile(owner, c1Move) : { katsuDmg: 54 * (owner.atk ?? 1) };
-        total += mark.stacks * c1Spec.katsuDmg * 0.55 * artMul;
+        const c1Spec = c1Move ? profile(owner, c1Move) : { katsuDmg: 58 * (owner.atk ?? 1) };
+        total += mark.stacks * c1Spec.katsuDmg * 0.5;
         s.marks.delete(e);
         chainCountRef.count++;
         if (chainCountRef.count > s.stats.maxChain) s.stats.maxChain = chainCountRef.count;
@@ -431,7 +415,7 @@
 
     if (!stateLegal(s)) return chainCountRef.count;
 
-    if (canChain && hop < 10) {
+    if (canChain && !isEcho && hop < 10) {
       const igniteRange = effRadius + 55;
       for (const mine of s.mines) {
         if (mine.detonated) continue;
@@ -476,35 +460,26 @@
       }
     }
 
-    // Dopamine Jackpot ("Artistic Sublimation") + Survivor Synergy: XP Magnet + 6% Heal!
-    if (allowJackpot && artSpec && !chainCountRef.jackpotRolled && chainCountRef.count >= 4) {
-      chainCountRef.jackpotRolled = true;
-      const roll = Math.random();
-      if (roll < artSpec.jackpotChance) {
-        s.stats.jackpots++;
-        const isSuper = Math.random() < artSpec.superJackpotChance;
-        if (isSuper) s.stats.superJackpots++;
-        // Survivor reward: magnet XP gems + heal Deidara!
-        pullPickupsToward(owner.x, owner.y, artSpec.magnetRadius, 1.0);
-        if (alive(owner) && owner.maxHp > 0) {
-          owner.hp = Math.min(owner.maxHp, owner.hp + Math.round(owner.maxHp * artSpec.healPct));
-        }
+    // "Art is an Explosion!" — Simple & ultra-satisfying: after every non-echo explosion, explode again +1..+5 times (1 per level)!
+    if (allowJackpot && !isEcho && artSpec && artSpec.extraBlasts > 0 && s.chainQueue.length < 48) {
+      s.stats.jackpots++;
+      for (let k = 1; k <= artSpec.extraBlasts; k++) {
         s.chainQueue.push({
-          delay: 0.14,
+          delay: k * artSpec.echoInterval,
           x, y,
-          radius: artSpec.jackpotRadius * (isSuper ? 1.32 : 1.0),
-          damage: artSpec.jackpotDmg * (isSuper ? 1.75 : 1.0),
+          radius: effRadius * (1 + k * 0.08),
+          damage: effDmg * artSpec.echoDmgScale,
           moveId: 'naruto-deidara-art',
-          label: isSuper ? '究極藝術昇華！' : '藝術昇華！',
-          style: isSuper ? 'super' : 'jackpot',
-          text: isSuper ? '藝術就是爆炸！！' : '喝！！',
+          label: '藝術就是爆炸！',
+          style: k === artSpec.extraBlasts ? 'jackpot' : 'normal',
+          text: k === artSpec.extraBlasts ? '喝！！' : '',
           chainId,
-          hop: 10,
+          hop,
           chainCountRef,
+          needLos,
           canChain: false,
           allowJackpot: false,
-          clearProjectiles: true,
-          scatterClay: isSuper ? 6 : 0,
+          isEcho: true,
         });
       }
     }
@@ -1666,10 +1641,9 @@
     if (!s || !move) return { label: '起爆黏土', fraction: 0 };
     const spec = profile(owner, move);
     if (move.digiMode === 'deidara-art') {
-      const jp = s.stats.jackpots;
       return {
-        label: s.c0Used ? `昇華 ${jp} · C0已用` : spec.c0Unlocked ? `昇華 ${jp} · C0就緒` : `昇華 ${jp}次`,
-        fraction: spec.c0Unlocked && !s.c0Used ? 1 : 0.5,
+        label: s.c0Used ? `連爆+${spec.extraBlasts} · C0已用` : spec.c0Unlocked ? `連爆+${spec.extraBlasts} · C0就緒` : `連爆 +${spec.extraBlasts}次`,
+        fraction: spec.c0Unlocked && !s.c0Used ? 1 : 0.6,
       };
     }
     if (move.digiMode === 'deidara-bird') {
