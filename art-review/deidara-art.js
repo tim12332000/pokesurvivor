@@ -174,7 +174,116 @@
     return !!frame && paint(ctx, frame, options);
   }
 
+  function drawRabbitClay(ctx, x, y, options = {}) {
+    const size = options.size ?? 38;
+    const s = size / 38;
+    const sxSign = options.flipX ? -1 : 1;
+    const stretchX = options.scaleX ?? 1;
+    const stretchY = options.scaleY ?? 1;
+    ctx.save();
+    ctx.translate(x, y);
+    if (options.rotation) ctx.rotate(options.rotation);
+    ctx.scale(s * sxSign * stretchX, s * stretchY);
+    ctx.globalAlpha *= options.alpha ?? 1;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const outline = '#1e293b';
+    const bodyFill = options.flash > 0.35 ? '#fffbeb' : '#ffffff';
+    const shade = '#e2e8f0';
+    const earPink = '#fbcfe8';
+
+    // Cute fluffy round tail behind body
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(-11, 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Back ear
+    ctx.beginPath();
+    ctx.ellipse(-2.5, -14, 3.6, 8.8, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = earPink;
+    ctx.beginPath();
+    ctx.ellipse(-2.5, -13.5, 1.7, 5.5, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front ear
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(3.5, -14.5, 3.8, 9.2, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = earPink;
+    ctx.beginPath();
+    ctx.ellipse(3.5, -14, 1.8, 5.8, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Plump white clay body
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(-1, 3, 11.5, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Soft bottom clay shadow
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.ellipse(-1, 7.2, 8.5, 3.4, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-1, 3, 11.5, 9.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cute little paws
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(6.5, 10.2, 3.5, 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-5.5, 10.2, 3.8, 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute big sparkling eyes + pink blush + tiny mouth
+    ctx.fillStyle = outline;
+    ctx.beginPath();
+    ctx.arc(3.2, -0.2, 2.1, 0, Math.PI * 2);
+    ctx.arc(8.4, -0.2, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(2.6, -0.9, 0.75, 0, Math.PI * 2);
+    ctx.arc(7.9, -0.9, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    // Pink blush cheeks
+    ctx.fillStyle = '#fda4af';
+    ctx.beginPath();
+    ctx.ellipse(0.6, 2.6, 2.1, 1.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(9.5, 2.4, 1.7, 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tiny pink nose
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(6.0, 2.0, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warning glow pulse right before exploding
+    if (options.flash > 0.05) {
+      ctx.fillStyle = `rgba(255, 238, 170, ${Math.min(0.68, options.flash * 0.75)})`;
+      ctx.beginPath();
+      ctx.ellipse(-1, 2, 12.5, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return true;
+  }
+
   function drawClay(ctx, key, x, y, options = {}) {
+    if (key === 'rabbit') return drawRabbitClay(ctx, x, y, options);
     if (!api.loaded || !metadata?.sheets?.clay || !images.clay) {
       if (!api.loaded) void load().catch(() => {});
       return false;

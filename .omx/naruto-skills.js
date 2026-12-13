@@ -750,15 +750,15 @@
     ['naruto-deidara-c2','C2・騎乘白龍＋路徑雷陣','c2',4,14.0,125,'【騎龍高速飛行＋走位畫地雷】召喚呆萌白色巨龍把迪達拉托起飛行 5.5 秒！期間移速 +38%、大幅減傷，你飛過哪裡就沿你的真實路徑一路空投馬卡龍地雷，並朝敵群連射可愛飛彈，把走位變成骨牌雷陣。'],
     ['naruto-deidara-art','藝術就是爆炸！','art',5,0,230,'【爆炸再多爆一次】每當你的任何黏土技能爆炸完，會在原地自動再多爆炸 1 次！每升 1 級就多追加 1 次連續爆炸（Lv.1 額外 +1 次、Lv.5 額外 +5 次，每次範圍遞增），升至 Lv.3 再解鎖每局限 1 次的瀕死免死「C0 究極藝術」。'],
     ['naruto-deidara-c3','C3・十八番引力震爆','c3',6,23,400,'【重力聚怪＋大震退＋餘燼區】笑瞇瞇巨型黏土娃娃從天壓下時，先用重力氣壓把大範圍敵群吸往落點中心，落地瞬間核爆＋震退清場＋強制點火全場地雷，並留下 5 秒燃燒黏土餘燼地帶持續灼燒。'],
-    ['naruto-deidara-c4','C4・跟身微米收割領域','c4',8,30,92,'【跟身移動領域＋低血斬殺】可愛迪達拉巨像破開後化為跟隨你移動 4 秒的微米領域！開著領域衝進怪海：領域內敵人降速並不斷疊層，血量低於 22% 的普通怪直接微米斬殺，結束喊「喝！」全場一次結算分解。']
+    ['naruto-deidara-rabbit','起爆黏土・蹦跳小兔','rabbit',7,4.2,135,'【隨機三跳原地自爆】召喚可愛純白黏土小兔，往隨機方向蹦蹦跳跳三下後，落地原地「喝！」劇烈爆炸並點燃周圍地雷！升階與數量卡增加每次召喚的兔子隻數、爆炸傷害與範圍。']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of deidaraDesigns){
     const design={
       name,mode:'deidara-'+key,icon:id,type:'fire',learnLevel,cd,dmg,
-      range:key==='c4'?340:key==='c3'?420:key==='c2'?460:key==='bird'?180:360,
-      radius:key==='c4'?340:key==='c3'?335:key==='clone'?195:key==='c2'?136:92,
+      range:key==='c3'?420:key==='c2'?460:key==='bird'?180:360,
+      radius:key==='c3'?335:key==='clone'?195:key==='rabbit'?138:key==='c2'?136:92,
       passive:true,autoCast:key!=='art'&&key!=='bird',
-      ups:deidaraUps.map(u=>({...u,t:key==='art'?'每次爆炸後額外連爆次數 +1（Lv.5 最多額外 +5 次）；Lv.3 解鎖 C0 究極藝術':key==='c1'?'漫步小蜘蛛上限 +1；自爆傷害與半徑提升':key==='bird'?'轟炸白鳥編隊增加；空投頻率、傷害與外圈半徑提升':key==='clone'?'自爆傷害與半徑提升；Lv.4 追加分身':key==='c2'?'路徑地雷與誘導飛彈數 +1；爆破傷害提升':key==='c3'?'核心與熱浪傷害及半徑提升；Lv.2/4 追加子母彈':'微米滲透層數、斬殺門檻與領域半徑提升',m:key==='art'?{}:{...u.m}})),
+      ups:deidaraUps.map(u=>({...u,t:key==='art'?'每次爆炸後額外連爆次數 +1（Lv.5 最多額外 +5 次）；Lv.3 解鎖 C0 究極藝術':key==='c1'?'漫步小蜘蛛上限 +1；自爆傷害與半徑提升':key==='bird'?'轟炸白鳥編隊增加；空投頻率、傷害與外圈半徑提升':key==='clone'?'自爆傷害與半徑提升；Lv.4 追加分身':key==='c2'?'路徑地雷與誘導飛彈數 +1；爆破傷害提升':key==='rabbit'?'每次召喚兔子隻數、爆炸傷害與半徑提升；冷卻縮短':'核心與熱浪傷害及半徑提升；Lv.2/4 追加子母彈',m:key==='art'?{}:{...u.m}})),
       source_url:deidaraSource,desc:desc+' 學會即生效，不占主動槽。'
     };
     kinds[design.mode]=key==='art'?'buff':'aura';
@@ -771,7 +771,7 @@
       c2:['.ww......ww.','wwww....wwww','.wwwwwwwwww.','..wwkwwkww..','..wwpwwpww..','..wwwwwwww..','.ww.wwww.ww.','....wwww....','...ww..ww...','..yy....yy..','............','............'],
       art:['.....yy.....','..y..yy..y..','.pyy.yy.yyp.','..pyywwyyp..','...pywwyp...','yyppwwwwppyy','...pywwyp...','..pyywwyyp..','.pyy.yy.yyp.','..y..yy..y..','.....yy.....','............'],
       c3:['...wwwwww...','..wwwwwwww..','.wwkwwwwkww.','.wwpwwwwpww.','wwwwwwwwwwww','wwwwwwwwwwww','..wwwwwwww..','..wwwsswww..','.wwwwwwwwww.','..ww....ww..','............','............'],
-      c4:['...yyyyyy...','..yywwwwyy..','.yywkwwkwyy.','.ywwpwwpwwy.','.ywwwwwwwwy.','..ywwwwwwy..','..sswwwwss..','...wwwwww...','....wwww....','...ww..ww...','............','............']
+      rabbit:['..ww....ww..','..wp....pw..','..wp....pw..','..wwwwwwww..','.wwwwwwwwww.','.wwkwwwwkww.','.wwpwwwwpww.','..wwwwwwww..','.wwwwwwwwww.','..ww....ww..','............','............']
     };
     G.Icons.UI[id]={pal:{k:'#1e293b',w:'#ffffff',s:'#bae6fd',p:'#fda4af',y:'#fbbf24'},outline:true,rows:iconRows[key]};
   }

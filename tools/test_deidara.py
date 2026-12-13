@@ -94,7 +94,7 @@ def main():
 
               // A. Pool isolation: other heroes must not receive Deidara skills
               const deidaraIds = ['naruto-deidara', 'naruto-deidara-bird', 'naruto-deidara-clone', 'naruto-deidara-c2',
-                                  'naruto-deidara-art', 'naruto-deidara-c3', 'naruto-deidara-c4'];
+                                  'naruto-deidara-art', 'naruto-deidara-c3', 'naruto-deidara-rabbit'];
               const savedMon = p.mon;
               for (const otherDex of [30001, 30016, 30017, 30021]) {
                 const other = G.DEX_BY[otherDex];
@@ -193,7 +193,7 @@ def main():
             frame.evaluate('''() => {
               const p = G.Game.player;
               p.level = 10;
-              for (const id of ['naruto-deidara-bird','naruto-deidara-clone','naruto-deidara-c2','naruto-deidara-art','naruto-deidara-c3','naruto-deidara-c4']) {
+              for (const id of ['naruto-deidara-bird','naruto-deidara-clone','naruto-deidara-c2','naruto-deidara-art','naruto-deidara-c3','naruto-deidara-rabbit']) {
                 if (!p.hasMove(id)) p.addMove(id);
               }
               G.Game.speedMul = 2;
