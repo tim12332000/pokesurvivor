@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.13-bfb3161a",
-  "sourceCommit": "db4a733f4137e60510b7af96c4ae50347cdda211",
+  "version": "v2026.12.13-f1551c73",
+  "sourceCommit": "539f45c9a2ba1e101f3f8cf0b1db2d0ce0cb9be2",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "d9eb37a51d1fe2e392033607d7aa924b35413bd3",
+  "previousStaticCommit": "19bbedefec3bbe5d5fa2b96ddd05b850e12cd05c",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "fa8dd3087c0e92a08b90df93cb5a93b766f35ae1d1f5e71e0a56d33e18ad071b",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "07e35cae8f284d3a218148ebcd2d774733743ad5fda8ab3af692b100f54abf31",
+    ".omx/digimon.html": "a8bdb180aa804b8ef02599f668c2e316a0ff34b94788d629bab4f1e0c32add7d",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -42,7 +42,7 @@
     ".omx/naruto-chidori.js": "ae98ad0c47debe009a329ed855c88764854dedf46c97547e7455211d223c04f6",
     ".omx/naruto-cloak-vfx.js": "d64b609a4e37e043fda4537b3e8a544e75652ec1bea47760136e9d83a16576cb",
     ".omx/naruto-clones.js": "0ddbc901b85a5493e981b9b33d0d7e6b3b2dbaa4e10347028a1d0ee1f3ece313",
-    ".omx/naruto-deidara.js": "5c89827b47fd3c8b2443593ebfd2e60401b9805c3d4a4818238729ee09b3b650",
+    ".omx/naruto-deidara.js": "d4cef3ac77c648a26479f7952ca95c50f33d37c10d96a3a2525c1e9a6d38b068",
     ".omx/naruto-en.js": "ee185102257f13338ad38d37c5d1002cced034ed871ed6d052edb863b29b2835",
     ".omx/naruto-fireball-aoe.js": "eccba5e65dec5da7d3c76ed3978eb5560a3713245820209c7d9ed321ad8f8b3c",
     ".omx/naruto-fireball-cast.js": "1837180b4f72bf1774ad1d4f3dd395762d991bc55456bac8c574b06ba83755d8",
@@ -194,6 +194,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "3d70e8f870e3b0e4b5fd906278d9fea30d076a6e2ebd0e6db8be1d7673389c1c"
+    "version.json": "8b65efa8287033b7e72eed550dabc05f0c4b655c171ef60e00a589c8fb1bdc81"
   }
 }
