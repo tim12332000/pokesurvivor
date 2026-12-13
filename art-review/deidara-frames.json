@@ -597,7 +597,7 @@
     },
     "clay": {
       "source": "deidara/clay-atlas-v1.png",
-      "sha256": "d21974bbe58b5c3fa390dc642d78c39c0d9ee742ff64cf7afaae3e9dd111fdf5",
+      "sha256": "cb6284d2b9df5dbef2681bd4255a76bb2550da5a5ef9a71b75695f258da81ca3",
       "frames": {
         "c1Spider": {
           "rect": [
