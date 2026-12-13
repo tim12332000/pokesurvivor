@@ -76,7 +76,7 @@ def main():
               return { name, kitHidden: kit?.hidden, cellCount: cells.length, cells, innerWidth: window.innerWidth };
             }''', DEX)
             assert ui_check['name'] == '迪達拉', f'Unexpected hero name: {ui_check}'
-            assert not ui_check['kitHidden'] and ui_check['cellCount'] == 6, f'Kit UI invalid: {ui_check}'
+            assert not ui_check['kitHidden'] and ui_check['cellCount'] == 7, f'Kit UI invalid: {ui_check}'
             report['checks']['portraitSelectionUI'] = ui_check
             page.screenshot(path=str(QA_DIR / 'portrait-selection.png'))
 
@@ -93,7 +93,7 @@ def main():
               const assert = (cond, msg) => { if (!cond) throw new Error('CONTRACT FAIL: ' + msg); };
 
               // A. Pool isolation: other heroes must not receive Deidara skills
-              const deidaraIds = ['naruto-deidara', 'naruto-deidara-clone', 'naruto-deidara-c2',
+              const deidaraIds = ['naruto-deidara', 'naruto-deidara-bird', 'naruto-deidara-clone', 'naruto-deidara-c2',
                                   'naruto-deidara-art', 'naruto-deidara-c3', 'naruto-deidara-c4'];
               const savedMon = p.mon;
               for (const otherDex of [30001, 30016, 30017, 30021]) {
@@ -193,14 +193,14 @@ def main():
             frame.evaluate('''() => {
               const p = G.Game.player;
               p.level = 10;
-              for (const id of ['naruto-deidara-clone','naruto-deidara-c2','naruto-deidara-art','naruto-deidara-c3','naruto-deidara-c4']) {
+              for (const id of ['naruto-deidara-bird','naruto-deidara-clone','naruto-deidara-c2','naruto-deidara-art','naruto-deidara-c3','naruto-deidara-c4']) {
                 if (!p.hasMove(id)) p.addMove(id);
               }
               G.Game.speedMul = 2;
             }''')
             frame.wait_for_function(
-                '(G.NarutoDeidara.stateFor()?.projectiles?.length || 0) > 0 || (G.NarutoDeidara.stateFor()?.dragons?.length || 0) > 0',
-                timeout=25000
+                '(G.NarutoDeidara.stateFor()?.roamingSpiders?.length || 0) > 0 && (G.NarutoDeidara.stateFor()?.orbitBirds?.length || 0) > 0',
+                timeout=15000
             )
             frame.wait_for_timeout(350)
             page.screenshot(path=str(QA_DIR / 'portrait-climax-setup.png'))
