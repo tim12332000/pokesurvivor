@@ -764,14 +764,14 @@
     if(key==='c1')profiles.push([30022,'deidara',name,'Deidara','01_1910',{...design,count:2}]);
     else extra.push([id,[30022],design]);
     const iconRows={
-      c1:['....ww......','..wwwwww....','.wwwkkwww...','..wwwwww....','...wwww..w..','..wwwww.ww..','.wwwwswwww..','..wwwswww...','...ww.ww....','..ww...ww...','............','............'],
-      clone:['....wwww....','...wwwwww...','...wkwwkw...','...wwwwww...','..wwswwsww..','.wwwswwswww.','.wwwwsswwww.','..wwwwwwww..','..www..www..','..ww....ww..','............','............'],
-      c2:['.ww......ww.','wwww....wwww','.wwwwwwwwww.','..wwwsswww..','...wwkkww...','..wwwwwwww..','.ww.wwww.ww.','....wwww....','...ww..ww...','..ww....ww..','............','............'],
-      art:['.....yy.....','..y..yy..y..','.ryy.rr.yyr.','..ryywwyyr..','...rywwyr...','yyrrwwwwrryy','...rywwyr...','..ryywwyyr..','.ryy.rr.yyr.','..y..yy..y..','.....yy.....','............'],
-      c3:['....wwww....','...wwwwww...','..wwkwwkww..','..wwwwwwww..','wwwwwwwwwwww','wwwwswwswwww','..wwwwwwww..','..wwwwwwww..','.wwwwwwwwww.','.ww.wwww.ww.','............','............'],
-      c4:['...yyyyyy...','..yywwwwyy..','.yywwkkwwyy.','.ywwswwswwy.','.ywwwwwwwwy.','..ywwsswwy..','..sswwwwss..','.s..wwww..s.','....wwww....','...ww..ww...','............','............']
+      c1:['....www.....','..wwwwwww...','.wwkwwwkww..','.wwpwwwpww..','..wwwwwwwy..','...wwwww....','..wwwwwww...','.wwwwswwww..','..wwwswww...','...yy.yy....','............','............'],
+      clone:['...wwwwww...','..wwwwwwww..','.wwkwwwwkww.','.wwpwwwwpww.','..wwwwwwww..','..wwswwsww..','.wwwswwswww.','.wwwwwwwwww.','..www..www..','..ww....ww..','............','............'],
+      c2:['.ww......ww.','wwww....wwww','.wwwwwwwwww.','..wwkwwkww..','..wwpwwpww..','..wwwwwwww..','.ww.wwww.ww.','....wwww....','...ww..ww...','..yy....yy..','............','............'],
+      art:['.....yy.....','..y..yy..y..','.pyy.yy.yyp.','..pyywwyyp..','...pywwyp...','yyppwwwwppyy','...pywwyp...','..pyywwyyp..','.pyy.yy.yyp.','..y..yy..y..','.....yy.....','............'],
+      c3:['...wwwwww...','..wwwwwwww..','.wwkwwwwkww.','.wwpwwwwpww.','wwwwwwwwwwww','wwwwwwwwwwww','..wwwwwwww..','..wwwsswww..','.wwwwwwwwww.','..ww....ww..','............','............'],
+      c4:['...yyyyyy...','..yywwwwyy..','.yywkwwkwyy.','.ywwpwwpwwy.','.ywwwwwwwwy.','..ywwwwwwy..','..sswwwwss..','...wwwwww...','....wwww....','...ww..ww...','............','............']
     };
-    G.Icons.UI[id]={pal:{k:'#1a1a1f',w:'#f4f6f8',s:'#94a3b8',r:'#f97316',y:'#fbbf24'},outline:true,rows:iconRows[key]};
+    G.Icons.UI[id]={pal:{k:'#1e293b',w:'#ffffff',s:'#bae6fd',p:'#fda4af',y:'#fbbf24'},outline:true,rows:iconRows[key]};
   }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();

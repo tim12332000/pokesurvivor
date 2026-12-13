@@ -231,17 +231,9 @@ def build_clay_atlas() -> tuple[dict, str]:
     frames: dict[str, dict] = {}
 
     for idx, (key, crop_arr) in enumerate(zip(CLAY_KEYS, cells)):
-        if key in ('c4Karura', 'clayClone'):
-            # Convert reddish-orange crack pixels into clean porcelain-grey clay shadow so statues never look bloody
-            crop_arr = crop_arr.copy()
-            rr = crop_arr[:, :, 0].astype(np.int16)
-            gg = crop_arr[:, :, 1].astype(np.int16)
-            bb = crop_arr[:, :, 2].astype(np.int16)
-            aa = crop_arr[:, :, 3]
-            red_crack = (aa > 60) & (rr > bb + 28) & (rr > 120)
-            crop_arr[red_crack, 0] = 148
-            crop_arr[red_crack, 1] = 163
-            crop_arr[red_crack, 2] = 184
+        if key in ('c2Dragon', 'c2Missile'):
+            # Normalize default facing to right so flight rotation and flipX align cleanly
+            crop_arr = crop_arr[:, ::-1, :].copy()
         ch, cw, _ = crop_arr.shape
         fit = min((cell_w - 8) / cw, (cell_h - 8) / ch)
         nw, nh = max(1, round(cw * fit)), max(1, round(ch * fit))

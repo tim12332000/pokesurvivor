@@ -1260,20 +1260,33 @@
         } else {
           const isGold = b.style === 'jackpot' || b.style === 'super' || b.style === 'c3';
           const grad = ctx.createRadialGradient(b.x, b.y, r * 0.08, b.x, b.y, r);
-          grad.addColorStop(0, `rgba(255,247,204,${(isGold ? 0.72 : 0.56) * alpha})`);
-          grad.addColorStop(0.45, `rgba(255,185,2,${(isGold ? 0.58 : 0.44) * alpha})`);
-          grad.addColorStop(0.8, `rgba(240,116,4,${(isGold ? 0.34 : 0.24) * alpha})`);
-          grad.addColorStop(1, 'rgba(60,20,10,0)');
+          grad.addColorStop(0, `rgba(255,253,230,${(isGold ? 0.76 : 0.60) * alpha})`);
+          grad.addColorStop(0.42, `rgba(255,212,71,${(isGold ? 0.62 : 0.48) * alpha})`);
+          grad.addColorStop(0.78, `rgba(255,148,114,${(isGold ? 0.36 : 0.26) * alpha})`);
+          grad.addColorStop(1, 'rgba(255,180,120,0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
           ctx.fill();
+          // Cute puffy cartoon cloud scallops & sparkling gold stars around the blast rim
+          const puffs = isGold ? 8 : 6;
+          for (let k = 0; k < puffs; k++) {
+            const ang = (Math.PI * 2 * k) / puffs + t * 0.6;
+            const px = b.x + Math.cos(ang) * r * 0.86;
+            const py = b.y + Math.sin(ang) * r * 0.86;
+            ctx.fillStyle = k % 2 === 0
+              ? `rgba(255,250,220,${0.72 * alpha})`
+              : `rgba(255,215,100,${0.68 * alpha})`;
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(4, r * 0.14 * (1 - t * 0.3)), 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.strokeStyle = b.style === 'super'
-            ? `rgba(255,255,255,${0.92 * alpha})`
+            ? `rgba(255,255,255,${0.95 * alpha})`
             : isGold
-              ? `rgba(255,215,90,${0.88 * alpha})`
-              : `rgba(255,150,40,${0.72 * alpha})`;
-          ctx.lineWidth = (isGold ? 4.5 : 2.5) * alpha;
+              ? `rgba(255,230,110,${0.92 * alpha})`
+              : `rgba(255,195,90,${0.82 * alpha})`;
+          ctx.lineWidth = (isGold ? 4.5 : 2.8) * alpha;
           ctx.beginPath();
           ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
           ctx.stroke();

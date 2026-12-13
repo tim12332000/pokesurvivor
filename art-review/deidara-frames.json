@@ -3,7 +3,7 @@
   "dex": 30022,
   "provenance": "Original imagegen artwork; 30 Deidara body poses, 8 porcelain clay constructs, and 96x112 portrait packed with chroma-key removal and NEAREST scaling.",
   "bodySourceSha256": "7fc9c2c2b86abf8e53ae0eebbf969f9f13f9bf1481dd7ff8091e24431a125ecb",
-  "claySourceSha256": "33dd01a2151c996ea6bb8a73b83a3033fa46c235e51f2019d036540ca9ddfcb0",
+  "claySourceSha256": "d2a8de6364ec186ff1a64093aed2adebe28e9689655e7e6960927bf8789c2e05",
   "portrait": {
     "source": ".omx/naruto/portraits/deidara.png",
     "sourceSha256": "c8331e1532cd0c24cf5155d20c673c0880ddedff7d19cb1a60d9b860fa5aa196",
@@ -597,7 +597,7 @@
     },
     "clay": {
       "source": "deidara/clay-atlas-v1.png",
-      "sha256": "cb6284d2b9df5dbef2681bd4255a76bb2550da5a5ef9a71b75695f258da81ca3",
+      "sha256": "d1ea1ceb2e862429fb32c1b6ea3161a383850730261505c5890a803cb732aefa",
       "frames": {
         "c1Spider": {
           "rect": [
@@ -611,7 +611,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 95
+          "visibleHeight": 90
         },
         "c1Bird": {
           "rect": [
@@ -625,7 +625,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 111
+          "visibleHeight": 105
         },
         "c2Dragon": {
           "rect": [
@@ -639,7 +639,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 97
+          "visibleHeight": 94
         },
         "c2Missile": {
           "rect": [
@@ -653,7 +653,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 72
+          "visibleHeight": 71
         },
         "c2Mine": {
           "rect": [
@@ -667,7 +667,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 89
+          "visibleHeight": 100
         },
         "c3Doll": {
           "rect": [
@@ -680,8 +680,8 @@
             64,
             64
           ],
-          "visibleWidth": 120,
-          "visibleHeight": 111
+          "visibleWidth": 113,
+          "visibleHeight": 120
         },
         "c4Karura": {
           "rect": [
@@ -694,7 +694,7 @@
             64,
             64
           ],
-          "visibleWidth": 84,
+          "visibleWidth": 80,
           "visibleHeight": 120
         },
         "clayClone": {
@@ -708,7 +708,7 @@
             64,
             64
           ],
-          "visibleWidth": 64,
+          "visibleWidth": 77,
           "visibleHeight": 120
         }
       }
