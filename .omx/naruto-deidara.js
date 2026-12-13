@@ -149,10 +149,10 @@
         count: maxSpiders,
         maxSpiders,
         spiderSpawn,
-        spiderBlastRadius: (88 + 12 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-        spiderDmg: (68 + 22 * (L - 1)) * atk,
-        katsuDmg: (58 + 18 * (L - 1)) * atk,
-        blastRadius: (98 + 14 * (L - 1) + 5 * Math.min(8, Q)) * Math.min(1.5, giantScale),
+        spiderBlastRadius: (48 + 6 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
+        spiderDmg: (76 + 24 * (L - 1)) * atk,
+        katsuDmg: (62 + 18 * (L - 1)) * atk,
+        blastRadius: (58 + 7 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
         cd: Math.max(0.55, (1.35 - 0.08 * (L - 1)) * cdMul),
         katsuCd: Math.max(2.3, (3.8 - 0.2 * (L - 1)) * cdMul),
         maxMines: Math.min(22, 10 + 2 * L + Math.floor(Q / 2)),
@@ -165,8 +165,8 @@
         orbitBirds,
         orbitBirdRadius: (152 + 10 * (L - 1)) * Math.min(1.3, giantScale),
         orbitDropInterval: Math.max(1.45, (2.4 - 0.18 * (L - 1)) * cdMul),
-        orbitBombDmg: (82 + 26 * (L - 1)) * atk,
-        orbitBombRadius: (94 + 11 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+        orbitBombDmg: (86 + 26 * (L - 1)) * atk,
+        orbitBombRadius: (68 + 7 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
         cd: 0,
       };
     }
@@ -174,8 +174,8 @@
       return {
         kind: 'clone', L, Q, A,
         maxClones: Math.min(8, 2 + (L - 1) + Math.floor(Q / 2)),
-        blastRadius: (185 + 22 * (L - 1) + 6 * Math.min(8, Q)) * Math.min(1.5, giantScale),
-        damage: (155 + 48 * (L - 1)) * atk,
+        blastRadius: (165 + 15 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+        damage: (165 + 50 * (L - 1)) * atk,
         duration: 30.0,
         cd: Math.max(3.5, (8.0 - 0.6 * (L - 1)) * cdMul),
       };
@@ -184,8 +184,8 @@
       return {
         kind: 'c2', L, Q, A,
         mines: Math.min(18, 6 + (L - 1) + Q),
-        mineRadius: (136 + 14 * (L - 1)) * Math.min(1.45, giantScale),
-        mineDmg: (135 + 45 * (L - 1)) * atk,
+        mineRadius: (115 + 10 * (L - 1)) * Math.min(1.4, giantScale),
+        mineDmg: (140 + 46 * (L - 1)) * atk,
         duration: 5.5 + 0.45 * (L - 1),
         rideSpeedPct: 0.38 + 0.04 * (L - 1),
         cd: Math.max(6.5, (14.0 - 0.75 * (L - 1)) * cdMul),
@@ -199,7 +199,7 @@
         echoInterval: 0.18,
         echoDmgScale: 0.72 + 0.06 * (L - 1),
         c0Unlocked: L >= 3,
-        c0Radius: 680,
+        c0Radius: 600,
         c0Dmg: (820 + 220 * (L - 1)) * atk,
       };
     }
@@ -213,8 +213,8 @@
         hopDuration: 0.40,
         pauseDuration: 0.14,
         fuseDuration: 0.18,
-        blastRadius: (138 + 14 * (L - 1)) * Math.min(1.45, giantScale),
-        dmg: (135 + 42 * (L - 1)) * atk,
+        blastRadius: (95 + 10 * (L - 1)) * Math.min(1.4, giantScale),
+        dmg: (138 + 42 * (L - 1)) * atk,
         cd: Math.max(2.2, (4.2 - 0.35 * (L - 1)) * cdMul),
       };
     }
@@ -222,8 +222,8 @@
     return {
       kind: 'c3', L, Q, A,
       submunitions: Math.min(12, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Q),
-      coreRadius: (335 + 28 * (L - 1)) * Math.min(1.5, giantScale),
-      waveRadius: (450 + 32 * (L - 1)) * Math.min(1.5, giantScale),
+      coreRadius: (280 + 20 * (L - 1)) * Math.min(1.45, giantScale),
+      waveRadius: (360 + 25 * (L - 1)) * Math.min(1.45, giantScale),
       igniteRadius: 540 + 30 * (L - 1),
       emberRadius: (210 + 20 * (L - 1)) * Math.min(1.4, giantScale),
       emberDuration: 5.0,
