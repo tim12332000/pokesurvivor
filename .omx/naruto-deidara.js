@@ -1540,77 +1540,44 @@
         const alpha = 1 - t;
 
         if (b.style === 'c0' || b.style === 'c3') {
-          // Iconic Naruto C0 / C3 radiant pure-white "Patrick Star" 5-point star explosion (no pink!)
+          // Iconic Naruto Chapter 362 C0 / C3 radiant pure-white "Patrick Star" explosion sprite (no pink!)
           const isC0 = b.style === 'c0';
-          const starScale = isC0 ? 1.0 : 0.88;
-          const R = r * starScale;
+          const R = r * (isC0 ? 1.0 : 0.92);
 
-          // 1. Expanding white-gold shockwave halo behind the star
-          const halo = ctx.createRadialGradient(b.x, b.y, R * 0.12, b.x, b.y, R * 1.15);
-          halo.addColorStop(0, `rgba(255,255,255,${0.95 * alpha})`);
-          halo.addColorStop(0.5, `rgba(254,249,195,${0.62 * alpha})`);
-          halo.addColorStop(0.82, `rgba(224,242,254,${0.32 * alpha})`);
+          // 1. Expanding pure-white & pale-gold shockwave halo behind the Patrick Star blast
+          const halo = ctx.createRadialGradient(b.x, b.y, R * 0.12, b.x, b.y, R * 1.12);
+          halo.addColorStop(0, `rgba(255,255,255,${0.92 * alpha})`);
+          halo.addColorStop(0.52, `rgba(254,249,195,${0.55 * alpha})`);
+          halo.addColorStop(0.84, `rgba(224,242,254,${0.25 * alpha})`);
           halo.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, R * 1.15, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, R * 1.12, 0, Math.PI * 2);
           ctx.fill();
 
-          // 2. Crisp 5-limb "Patrick Star" silhouette (tall head, outstretched arms, wide legs)
-          const traceStar = (scaleMul) => {
-            const pts = 5;
-            const outerR = R * 0.96 * scaleMul;
-            const innerR = R * 0.37 * scaleMul;
+          // 2. Draw the high-detail manga Patrick Star explosion sprite (pops up dynamically, flashes pure white on impact)
+          const popScale = t < 0.16 ? (0.45 + (t / 0.16) * 0.65) : (1.10 - (t - 0.16) * 0.08);
+          const spriteSize = R * 2.08 * popScale;
+          const flashAmt = t < 0.18 ? (1 - t / 0.18) * 0.72 : 0;
+          const drewSprite = G.DeidaraArt?.drawStarburst?.(ctx, b.x, b.y, {
+            size: spriteSize,
+            alpha: clamp(alpha * 1.15, 0, 1),
+            flash: flashAmt,
+          });
+
+          if (!drewSprite) {
+            ctx.fillStyle = `rgba(255,255,255,${0.95 * alpha})`;
             ctx.beginPath();
-            for (let i = 0; i < pts; i++) {
-              // Angles: -90° (head), -18° (right arm), 54° (right leg), 126° (left leg), 198° (left arm)
-              const aOuter = -Math.PI / 2 + (i * Math.PI * 2) / pts;
-              const aMid1 = aOuter - Math.PI / pts;
-              const aMid2 = aOuter + Math.PI / pts;
-              const limbBoost = i === 0 ? 1.12 : (i === 1 || i === 4) ? 1.04 : 0.98;
-              const ox = b.x + Math.cos(aOuter) * outerR * limbBoost;
-              const oy = b.y + Math.sin(aOuter) * outerR * limbBoost;
-              const ix1 = b.x + Math.cos(aMid1) * innerR;
-              const iy1 = b.y + Math.sin(aMid1) * innerR;
-              const ix2 = b.x + Math.cos(aMid2) * innerR;
-              const iy2 = b.y + Math.sin(aMid2) * innerR;
-              if (i === 0) ctx.moveTo(ix1, iy1);
-              ctx.quadraticCurveTo(ox, oy, ix2, iy2);
-            }
-            ctx.closePath();
-          };
+            ctx.arc(b.x, b.y, R * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
-          // Outer dark anime impact rim so the white star pops dramatically against any background
-          traceStar(1.03);
-          ctx.fillStyle = `rgba(30,41,59,${0.55 * alpha})`;
-          ctx.fill();
-
-          // Outer glowing off-white / pale-sky blast shell
-          traceStar(0.98);
-          ctx.fillStyle = `rgba(241,245,249,${0.92 * alpha})`;
-          ctx.fill();
-
-          // Blinding pure-white incandescent core
-          traceStar(0.84);
-          ctx.fillStyle = `rgba(255,255,255,${0.98 * alpha})`;
-          ctx.fill();
-
-          // Crisp anime shockwave ring + radial burst rays
-          ctx.strokeStyle = `rgba(255,255,255,${0.9 * alpha})`;
+          // 3. Crisp anime shockwave ring
+          ctx.strokeStyle = `rgba(255,255,255,${0.88 * alpha})`;
           ctx.lineWidth = (isC0 ? 6 : 4) * alpha;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, R * (0.62 + 0.52 * ease), 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, R * (0.58 + 0.55 * ease), 0, Math.PI * 2);
           ctx.stroke();
-
-          ctx.strokeStyle = `rgba(254,240,138,${0.75 * alpha})`;
-          ctx.lineWidth = (isC0 ? 3.5 : 2.5) * alpha;
-          for (let k = 0; k < 10; k++) {
-            const ang = (Math.PI * 2 * k) / 10 + 0.15;
-            ctx.beginPath();
-            ctx.moveTo(b.x + Math.cos(ang) * R * 0.45, b.y + Math.sin(ang) * R * 0.45);
-            ctx.lineTo(b.x + Math.cos(ang) * R * 1.12, b.y + Math.sin(ang) * R * 1.12);
-            ctx.stroke();
-          }
         } else {
           const isGold = b.style === 'jackpot' || b.style === 'super';
           const grad = ctx.createRadialGradient(b.x, b.y, r * 0.08, b.x, b.y, r);

@@ -338,6 +338,27 @@
     return true;
   }
 
+  function drawStarburst(ctx, x, y, options = {}) {
+    if (!api.loaded || !images.starburst) {
+      if (!api.loaded) void load().catch(() => {});
+      return false;
+    }
+    const img = images.starburst;
+    const size = options.size ?? 320;
+    ctx.save();
+    ctx.translate(x, y);
+    if (options.rotation) ctx.rotate(options.rotation);
+    ctx.globalAlpha *= options.alpha ?? 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(img, -size * 0.5, -size * 0.54, size, size);
+    if (options.flash > 0.02 && whites.starburst) {
+      ctx.globalAlpha *= Math.min(1, options.flash);
+      ctx.drawImage(whites.starburst, -size * 0.5, -size * 0.54, size, size);
+    }
+    ctx.restore();
+    return true;
+  }
+
   const api = {
     loaded: false,
     load,
@@ -346,6 +367,7 @@
     draw,
     drawClay,
     drawWhiteClay,
+    drawStarburst,
     handSocketWorld,
     get ready() { return load(); },
     get metadata() { return metadata; },
