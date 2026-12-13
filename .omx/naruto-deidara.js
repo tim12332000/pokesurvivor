@@ -15,6 +15,7 @@
   const EPS = 1e-8;
   const MODES = new Set([
     'deidara-c1',
+    'deidara-bird',
     'deidara-clone',
     'deidara-c2',
     'deidara-art',
@@ -139,30 +140,32 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'deidara-c1');
 
     if (mode === 'deidara-c1') {
-      const count = Math.min(10, 2 + (L - 1) + Math.floor((Q + 1) / 2));
-      const maxSpiders = Math.min(10, 3 + (L - 1) + Math.floor((Q + 1) / 2));
+      const maxSpiders = Math.min(12, 3 + (L - 1) + Math.floor((Q + 1) / 2));
       const spiderSpawn = Math.min(3, 1 + Math.floor((L + 1) / 3) + Math.floor(Q / 4));
-      const orbitBirds = Math.min(3, 1 + (L >= 4 ? 1 : 0) + (Q >= 4 ? 1 : 0));
       return {
         kind: 'c1', L, Q, A,
-        count,
+        count: maxSpiders,
         maxSpiders,
         spiderSpawn,
-        orbitBirds,
-        orbitBirdRadius: (148 + 9 * (L - 1)) * Math.min(1.3, giantScale),
-        orbitDropInterval: Math.max(0.65, (1.15 - 0.09 * (L - 1)) * cdMul),
-        orbitBombDmg: (64 + 20 * (L - 1)) * atk,
-        orbitBombRadius: (88 + 10 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-        spiderBlastRadius: (82 + 10 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-        range: (380 + 24 * (L - 1)) * Math.min(1.4, giantScale),
-        impactDmg: (8 + 2 * (L - 1)) * atk,
-        spiderDmg: (58 + 18 * (L - 1)) * atk,
-        katsuDmg: (54 + 18 * (L - 1)) * atk,
+        spiderBlastRadius: (88 + 12 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+        spiderDmg: (68 + 22 * (L - 1)) * atk,
+        katsuDmg: (58 + 18 * (L - 1)) * atk,
         blastRadius: (98 + 14 * (L - 1) + 5 * Math.min(8, Q)) * Math.min(1.5, giantScale),
-        speed: 440 + 25 * (L - 1),
-        cd: Math.max(0.45, (1.45 - 0.08 * (L - 1)) * cdMul),
-        katsuCd: Math.max(2.3, (4.0 - 0.2 * (L - 1)) * cdMul),
-        maxMines: Math.min(38, 16 + 2 * L + Q),
+        cd: Math.max(0.55, (1.35 - 0.08 * (L - 1)) * cdMul),
+        katsuCd: Math.max(2.3, (3.8 - 0.2 * (L - 1)) * cdMul),
+        maxMines: Math.min(40, 16 + 2 * L + Q),
+      };
+    }
+    if (mode === 'deidara-bird') {
+      const orbitBirds = Math.min(4, 1 + Math.floor(L / 2) + Math.floor((Q + 1) / 3));
+      return {
+        kind: 'bird', L, Q, A,
+        orbitBirds,
+        orbitBirdRadius: (152 + 10 * (L - 1)) * Math.min(1.3, giantScale),
+        orbitDropInterval: Math.max(0.58, (1.1 - 0.09 * (L - 1)) * cdMul),
+        orbitBombDmg: (72 + 24 * (L - 1)) * atk,
+        orbitBombRadius: (92 + 11 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+        cd: 0,
       };
     }
     if (mode === 'deidara-clone') {
@@ -528,21 +531,21 @@
   function castC1(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const list = findTargets(owner.x, owner.y, spec.range, true)
-      .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
+    if (s.roamingSpiders.length >= spec.maxSpiders) return false;
 
-    // Summon cute roaming clay spiders that wander on the road & explode when touching enemies!
+    // Pure autonomous roaming clay spiders (no hand-thrown projectiles!)
+    let spawned = 0;
     for (let k = 0; k < spec.spiderSpawn && s.roamingSpiders.length < spec.maxSpiders; k++) {
       const ang = Math.random() * Math.PI * 2;
-      const sx = owner.x + Math.cos(ang) * 26;
-      const sy = owner.y + Math.sin(ang) * 26;
+      const sx = owner.x + Math.cos(ang) * 28;
+      const sy = owner.y + Math.sin(ang) * 28;
       s.roamingSpiders.push({
         x: G.World?.isFree?.(sx, sy, 8, true) ? sx : owner.x,
         y: G.World?.isFree?.(sx, sy, 8, true) ? sy : owner.y,
         dir: ang,
         wanderTimer: 0.7 + Math.random() * 1.1,
-        speed: 92 + Math.random() * 24,
-        chaseSpeed: 195,
+        speed: 96 + Math.random() * 24,
+        chaseSpeed: 205,
         age: 0,
         life: 16.0,
         damage: spec.spiderDmg,
@@ -550,41 +553,13 @@
         moveId: move.id,
         chasing: false,
       });
+      spawned++;
     }
-    if (!list.length) return s.roamingSpiders.length > 0;
-
-    const primary = list[0];
-    const baseAngle = Math.atan2(primary.y - owner.y, primary.x - owner.x);
-    setPose(s, 'throw', 0.34, baseAngle);
+    if (!spawned) return false;
+    setPose(s, 'mould', 0.28, s.pose?.aim ?? 0);
     s.cooldowns.c1 = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
-
-    const origin = G.DeidaraArt?.handSocketWorld?.(owner, { pose: s.pose }) || { x: owner.x, y: owner.y - 24 };
-    for (let i = 0; i < spec.count; i++) {
-      const tgt = list[i % list.length];
-      const spread = spec.count > 1 ? ((i / (spec.count - 1)) - 0.5) * 0.42 : 0;
-      const ang = Math.atan2(tgt.y - origin.y, tgt.x - origin.x) + spread;
-      s.projectiles.push({
-        kind: 'c1Bird',
-        x: origin.x,
-        y: origin.y,
-        vx: Math.cos(ang) * spec.speed,
-        vy: Math.sin(ang) * spec.speed,
-        speed: spec.speed,
-        target: tgt,
-        homing: 6.4,
-        age: 0,
-        life: 1.65,
-        impactDmg: spec.impactDmg,
-        blastRadius: spec.blastRadius,
-        katsuDmg: spec.katsuDmg,
-        moveId: move.id,
-        label: '起爆黏土・C1白文鳥',
-        leavesMine: true,
-        pullsXp: true,
-      });
-    }
     return true;
   }
 
@@ -930,46 +905,51 @@
       }
     }
 
-    // 1b. Update Wide-Orbit Bomber White Bird(s) circling Deidara & dropping bombs onto the floor!
-    if (mC1) {
-      const c1Spec = profile(owner, mC1);
-      while (s.orbitBirds.length < c1Spec.orbitBirds) {
+    // 1b. Update Wide-Orbit Bomber White Bird(s) (dedicated Lv.2 skill: naruto-deidara-bird)
+    const mBird = moveByMode(owner, 'deidara-bird');
+    if (mBird) {
+      const birdSpec = profile(owner, mBird);
+      while (s.orbitBirds.length < birdSpec.orbitBirds) {
         const idx = s.orbitBirds.length;
         s.orbitBirds.push({
-          angle: (Math.PI * 2 * idx) / Math.max(1, c1Spec.orbitBirds),
+          angle: (Math.PI * 2 * idx) / Math.max(1, birdSpec.orbitBirds),
           dropTimer: 0.45 + idx * 0.35,
-          x: owner.x + c1Spec.orbitBirdRadius,
+          x: owner.x + birdSpec.orbitBirdRadius,
           y: owner.y,
           facingLeft: false,
         });
       }
-      if (s.orbitBirds.length > c1Spec.orbitBirds) s.orbitBirds.length = c1Spec.orbitBirds;
+      if (s.orbitBirds.length > birdSpec.orbitBirds) s.orbitBirds.length = birdSpec.orbitBirds;
 
       for (const bird of s.orbitBirds) {
         if (!stateLegal(s)) return;
         const prevAngle = bird.angle;
         bird.angle += dt * 1.45;
-        const bx = owner.x + Math.cos(bird.angle) * c1Spec.orbitBirdRadius;
-        const by = owner.y + Math.sin(bird.angle) * c1Spec.orbitBirdRadius;
+        const bx = owner.x + Math.cos(bird.angle) * birdSpec.orbitBirdRadius;
+        const by = owner.y + Math.sin(bird.angle) * birdSpec.orbitBirdRadius;
         bird.facingLeft = Math.cos(bird.angle) < Math.cos(prevAngle);
         bird.x = bx;
         bird.y = by;
+        // Gently sweep nearby XP gems along the bird's orbit path toward Deidara
+        pullPickupsToward(owner.x, owner.y, birdSpec.orbitBirdRadius + 40, dt * 0.7);
         bird.dropTimer -= dt;
         if (bird.dropTimer <= 0) {
-          bird.dropTimer = c1Spec.orbitDropInterval;
+          bird.dropTimer = birdSpec.orbitDropInterval;
           if (G.World?.isFree?.(bx, by, 8, true)) {
             s.fallingBombs.push({
               x: bx,
               y: by,
               age: 0,
               duration: 0.32,
-              radius: c1Spec.orbitBombRadius,
-              damage: c1Spec.orbitBombDmg,
-              moveId: mC1.id,
+              radius: birdSpec.orbitBombRadius,
+              damage: birdSpec.orbitBombDmg,
+              moveId: mBird.id,
             });
           }
         }
       }
+    } else if (s.orbitBirds.length) {
+      s.orbitBirds.length = 0;
     }
 
     // Update bombs falling from the orbiting bird onto the floor -> arm as proximity floor mines!
@@ -1673,6 +1653,12 @@
         fraction: spec.c0Unlocked && !s.c0Used ? 1 : 0.5,
       };
     }
+    if (move.digiMode === 'deidara-bird') {
+      return { label: `轟炸白鳥 ${s.orbitBirds.length}隻`, fraction: 1 };
+    }
+    if (move.digiMode === 'deidara-c1') {
+      return { label: `蜘蛛 ${s.roamingSpiders.length}/${spec.maxSpiders}`, fraction: clamp(s.roamingSpiders.length / Math.max(1, spec.maxSpiders), 0, 1) };
+    }
     if (move.digiMode === 'deidara-c2' && s.dragons.length) {
       const dr = s.dragons[0];
       const left = Math.max(0, dr.duration - dr.age);
@@ -1744,7 +1730,9 @@
     G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
       const items = [];
       const c1 = moveByMode(player, 'deidara-c1');
-      if (c1) items.push(`C1白文鳥 ${Math.min(10, 2 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))} · 漫步蜘蛛上限 ${Math.min(10, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
+      if (c1) items.push(`漫步蜘蛛上限 ${Math.min(12, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
+      const bird = moveByMode(player, 'deidara-bird');
+      if (bird) items.push(`外圍白鳥 ${Math.min(4, 1 + Math.floor(rank(bird) / 2) + Math.floor((bonus + 1) / 3))}隻`);
       const c2 = moveByMode(player, 'deidara-c2');
       if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
       const c3 = moveByMode(player, 'deidara-c3');
