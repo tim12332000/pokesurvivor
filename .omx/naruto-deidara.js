@@ -60,8 +60,8 @@
 
   function removeRideBonus(s) {
     if (!s || !s.rideSpeedApplied) return;
-    if (s.owner && Number.isFinite(s.owner.spd)) {
-      s.owner.spd = Math.max(40, s.owner.spd - s.rideSpeedApplied);
+    if (s.owner && Number.isFinite(s.owner.spdMul)) {
+      s.owner.spdMul = Math.max(0.2, s.owner.spdMul - s.rideSpeedApplied);
     }
     s.rideSpeedApplied = 0;
   }
@@ -667,11 +667,10 @@
     move.t = spec.cd;
     s.stats.casts++;
 
-    // Mount Cute C2 White Dragon: speed boost + flight + paint macaron landmines along your movement path!
-    if (!s.rideSpeedApplied && Number.isFinite(owner.spd)) {
-      const bonus = Math.round(owner.spd * spec.rideSpeedPct);
-      owner.spd += bonus;
-      s.rideSpeedApplied = bonus;
+    // Mount Cute C2 White Dragon: speed boost via writable spdMul + flight + paint macaron landmines along your path!
+    if (!s.rideSpeedApplied && Number.isFinite(owner.spdMul)) {
+      owner.spdMul += spec.rideSpeedPct;
+      s.rideSpeedApplied = spec.rideSpeedPct;
     }
 
     s.dragons.push({
