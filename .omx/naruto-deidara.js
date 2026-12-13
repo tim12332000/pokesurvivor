@@ -95,6 +95,8 @@
         cooldowns: { c1: 0, katsu: 2.2, clone: 0, c2: 1.5, c3: 3.0, c4: 5.0 },
         pose: null,
         roamingSpiders: [], // C1 cute clay spiders that walk around on the road & explode on enemy contact!
+        orbitBirds: [],     // Wide-orbit bomber white bird(s) circling Deidara and dropping bombs onto the floor!
+        fallingBombs: [],   // Bombs visually falling from the orbiting bird to the floor before arming as floor mines
         projectiles: [],   // C1 birds (XP-pulling), C2 rockets
         mines: [],         // Ground residual C1 clay & C2 macaron landmines
         marks: new Map(),  // enemy -> { stacks, until }
@@ -140,11 +142,17 @@
       const count = Math.min(10, 2 + (L - 1) + Math.floor((Q + 1) / 2));
       const maxSpiders = Math.min(10, 3 + (L - 1) + Math.floor((Q + 1) / 2));
       const spiderSpawn = Math.min(3, 1 + Math.floor((L + 1) / 3) + Math.floor(Q / 4));
+      const orbitBirds = Math.min(3, 1 + (L >= 4 ? 1 : 0) + (Q >= 4 ? 1 : 0));
       return {
         kind: 'c1', L, Q, A,
         count,
         maxSpiders,
         spiderSpawn,
+        orbitBirds,
+        orbitBirdRadius: (148 + 9 * (L - 1)) * Math.min(1.3, giantScale),
+        orbitDropInterval: Math.max(0.65, (1.15 - 0.09 * (L - 1)) * cdMul),
+        orbitBombDmg: (64 + 20 * (L - 1)) * atk,
+        orbitBombRadius: (88 + 10 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
         spiderBlastRadius: (82 + 10 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
         range: (380 + 24 * (L - 1)) * Math.min(1.4, giantScale),
         impactDmg: (8 + 2 * (L - 1)) * atk,
@@ -154,7 +162,7 @@
         speed: 440 + 25 * (L - 1),
         cd: Math.max(0.45, (1.45 - 0.08 * (L - 1)) * cdMul),
         katsuCd: Math.max(2.3, (4.0 - 0.2 * (L - 1)) * cdMul),
-        maxMines: Math.min(34, 14 + 2 * L + Q),
+        maxMines: Math.min(38, 16 + 2 * L + Q),
       };
     }
     if (mode === 'deidara-clone') {
@@ -922,6 +930,59 @@
       }
     }
 
+    // 1b. Update Wide-Orbit Bomber White Bird(s) circling Deidara & dropping bombs onto the floor!
+    if (mC1) {
+      const c1Spec = profile(owner, mC1);
+      while (s.orbitBirds.length < c1Spec.orbitBirds) {
+        const idx = s.orbitBirds.length;
+        s.orbitBirds.push({
+          angle: (Math.PI * 2 * idx) / Math.max(1, c1Spec.orbitBirds),
+          dropTimer: 0.45 + idx * 0.35,
+          x: owner.x + c1Spec.orbitBirdRadius,
+          y: owner.y,
+          facingLeft: false,
+        });
+      }
+      if (s.orbitBirds.length > c1Spec.orbitBirds) s.orbitBirds.length = c1Spec.orbitBirds;
+
+      for (const bird of s.orbitBirds) {
+        if (!stateLegal(s)) return;
+        const prevAngle = bird.angle;
+        bird.angle += dt * 1.45;
+        const bx = owner.x + Math.cos(bird.angle) * c1Spec.orbitBirdRadius;
+        const by = owner.y + Math.sin(bird.angle) * c1Spec.orbitBirdRadius;
+        bird.facingLeft = Math.cos(bird.angle) < Math.cos(prevAngle);
+        bird.x = bx;
+        bird.y = by;
+        bird.dropTimer -= dt;
+        if (bird.dropTimer <= 0) {
+          bird.dropTimer = c1Spec.orbitDropInterval;
+          if (G.World?.isFree?.(bx, by, 8, true)) {
+            s.fallingBombs.push({
+              x: bx,
+              y: by,
+              age: 0,
+              duration: 0.32,
+              radius: c1Spec.orbitBombRadius,
+              damage: c1Spec.orbitBombDmg,
+              moveId: mC1.id,
+            });
+          }
+        }
+      }
+    }
+
+    // Update bombs falling from the orbiting bird onto the floor -> arm as proximity floor mines!
+    for (let i = s.fallingBombs.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const fb = s.fallingBombs[i];
+      fb.age += dt;
+      if (fb.age >= fb.duration) {
+        s.fallingBombs.splice(i, 1);
+        spawnMine(s, fb.x, fb.y, 'birdBomb', fb.radius, fb.damage, fb.moveId, '白鳥空投炸彈', 12);
+      }
+    }
+
     // 2. Update Projectiles (C1 XP-pulling birds, C2 rockets)
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
@@ -1005,7 +1066,7 @@
       if (m.detonated) { s.mines.splice(i, 1); continue; }
       m.age += dt;
       if (m.age >= m.life) { s.mines.splice(i, 1); continue; }
-      if (m.kind === 'c2Mine' && m.age >= m.armTime) {
+      if ((m.kind === 'c2Mine' || m.kind === 'birdBomb') && m.age >= m.armTime) {
         for (const e of G.EnemyMgr.queryCircle(m.x, m.y, 44)) {
           if (targetable(e) && dist(m.x, m.y, e.x, e.y) <= 34 + (e.r || 0)) {
             m.detonated = true;
@@ -1016,7 +1077,7 @@
               damage: m.damage,
               moveId: m.moveId,
               label: m.label,
-              style: 'c2',
+              style: m.kind === 'c2Mine' ? 'c2' : 'normal',
               text: '喝！',
             });
             break;
@@ -1385,17 +1446,19 @@
         }
       }
 
-      // 5. Armed Ground Mines & Residual Clay
+      // 5. Armed Ground Mines, Bird Floor Bombs & Residual Clay
       for (const m of s.mines) {
         if (m.detonated) continue;
         const pulse = 0.5 + 0.5 * Math.sin(s.clock * 8 + m.x);
-        if (m.kind === 'c2Mine') {
-          ctx.strokeStyle = `rgba(251, 191, 36, ${0.32 + 0.25 * pulse})`;
+        if (m.kind === 'c2Mine' || m.kind === 'birdBomb') {
+          ctx.strokeStyle = m.kind === 'birdBomb'
+            ? `rgba(255, 224, 102, ${0.34 + 0.25 * pulse})`
+            : `rgba(251, 191, 36, ${0.32 + 0.25 * pulse})`;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(m.x, m.y, 26, 0, Math.PI * 2);
+          ctx.arc(m.x, m.y, m.kind === 'birdBomb' ? 22 : 26, 0, Math.PI * 2);
           ctx.stroke();
-          G.DeidaraArt?.drawClay?.(ctx, 'c2Mine', m.x, m.y, { size: 32, flash: pulse * 0.22 });
+          G.DeidaraArt?.drawClay?.(ctx, 'c2Mine', m.x, m.y, { size: m.kind === 'birdBomb' ? 26 : 32, flash: pulse * 0.22 });
         } else {
           G.DeidaraArt?.drawClay?.(ctx, m.kind === 'c1Bird' ? 'c1Bird' : 'c1Spider', m.x, m.y, { size: 24, alpha: 0.92 });
         }
@@ -1433,6 +1496,29 @@
           flipX: Math.cos(sp.dir) < 0,
           rotation: waddle,
           flash: sp.chasing ? 0.2 : 0,
+        });
+      }
+
+      // 1b. Wide-Orbit Bomber White Bird(s) flying around Deidara & bombs falling to the floor!
+      for (const fb of s.fallingBombs) {
+        const p = clamp(fb.age / fb.duration, 0, 1);
+        const lift = (1 - p * p) * 34;
+        ctx.fillStyle = `rgba(0,0,0,${0.12 + 0.16 * p})`;
+        ctx.beginPath();
+        ctx.ellipse(fb.x, fb.y + 4, 8 + 4 * p, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        G.DeidaraArt?.drawClay?.(ctx, 'c2Mine', fb.x, fb.y - lift, { size: 20 + 6 * p, flash: 0.2 });
+      }
+      for (const bird of s.orbitBirds) {
+        const bob = Math.sin(s.clock * 7 + bird.angle) * 4;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(bird.x, bird.y + 8, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        G.DeidaraArt?.drawClay?.(ctx, 'c1Bird', bird.x, bird.y - 32 + bob, {
+          size: 46,
+          flipX: bird.facingLeft,
+          rotation: Math.sin(s.clock * 9 + bird.angle) * 0.1,
         });
       }
 
