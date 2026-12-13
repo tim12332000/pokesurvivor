@@ -387,12 +387,33 @@
     ctx.scale(scaleX, scaleY);
     ctx.globalAlpha *= options.alpha ?? 1;
     ctx.imageSmoothingEnabled = true;
-    // Pillar base is anchored cleanly to the bottom edge of the 320x320 sprite so it rises dramatically from the ground!
-    ctx.drawImage(img, -size * 0.5, -size * 0.92, size, size);
+    // Pillar base is anchored strictly to the bottom edge (-size) so it grows straight up from the fixed floor point!
+    ctx.drawImage(img, -size * 0.5, -size, size, size);
     if (options.flash > 0.02 && whites.starburst) {
       ctx.globalAlpha *= Math.min(1, options.flash);
-      ctx.drawImage(whites.starburst, -size * 0.5, -size * 0.92, size, size);
+      ctx.drawImage(whites.starburst, -size * 0.5, -size, size, size);
     }
+    ctx.restore();
+    return true;
+  }
+
+  function drawMountBird(ctx, x, y, options = {}) {
+    if (!api.loaded || !images.mountBird) {
+      if (!api.loaded) void load().catch(() => {});
+      return false;
+    }
+    const img = images.mountBird;
+    const size = options.size ?? 160;
+    const sxSign = options.flipX ? -1 : 1;
+    const scaleX = options.scaleX ?? 1;
+    const scaleY = options.scaleY ?? 1;
+    ctx.save();
+    ctx.translate(x, y);
+    if (options.rotation) ctx.rotate(options.rotation);
+    ctx.scale(sxSign * scaleX, scaleY);
+    ctx.globalAlpha *= options.alpha ?? 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
     ctx.restore();
     return true;
   }
@@ -501,6 +522,7 @@
     drawClay,
     drawWhiteClay,
     drawStarburst,
+    drawMountBird,
     drawCutIn,
     handSocketWorld,
     get ready() { return load(); },

@@ -718,6 +718,12 @@
       "width": 320,
       "height": 320,
       "sha256": "f769f329a7eb8e58543dd0fe685cc9bdbc39f6064fcd0e45628f1ee70117de57"
+    },
+    "mountBird": {
+      "source": "deidara/mount-bird-v1.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "594d396665e182be6bdbcf721c8d8d30eccc6000bac56d91081815ba50b00a07"
     }
   }
 }
