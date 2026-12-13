@@ -104,7 +104,8 @@ G.SettingsUI = (() => {
     } else if (tab === 'acc') {
       renderAccount(box);
     } else {
-      box.innerHTML = `<div class="about-logo">PokéSurvivor</div><p class="sub center">Versión ${esc(G.Naruto?.version||VERSION)}</p>`
+      const ver = (G.Updater && G.Updater.version && G.Updater.version !== 'dev') ? G.Updater.version : (G.Naruto?.version || VERSION);
+      box.innerHTML = `<div class="about-logo">PokéSurvivor</div><p class="sub center" translate="no">版本 ${esc(ver)}</p>`
         + `<p id="about-free-notice" class="sub" translate="no">本作為免費、非營利的同人修改版，無廣告或付費內容。</p>`
         + `<p class="sub" translate="no">寶可夢及相關角色屬 Nintendo、Creatures、GAME FREAK 等原權利人所有，本網站與其並無隸屬關係。</p>`
         + section('Créditos')

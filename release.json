@@ -1,7 +1,8 @@
 {
-  "sourceCommit": "abc43ff57bb8be8cc26b9495723594a873bae0d7",
+  "version": "v2026.12.13-49bdf4fa",
+  "sourceCommit": "23b85c30d453136a52d28b56042f7f30c31e64eb",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "f80054bcf3ae337ad7982a3d186ab45ca7acc14c",
+  "previousStaticCommit": "ac1d5a8a9cd6bc501055edd6874cdaade058a2d9",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -11,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "fa8dd3087c0e92a08b90df93cb5a93b766f35ae1d1f5e71e0a56d33e18ad071b",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "2faa006f1976df7b70f83077428ed617e42ef0edb423a0718985e900e092e700",
+    ".omx/digimon.html": "92b4544c703d601ef373928741caf4f8761d61ee47a0f7c09341855c5eb64807",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -81,7 +82,7 @@
     ".omx/naruto/sprites-data.js": "ebae4ad86450ba82cd055d0129a45ec54a2cf1f6d1ca465dd2d5495c08e8034c",
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
     ".omx/percent-health-damage.js": "5af1940604495c4b038d236451e0382f90677d1317d511766e491c8ec3bcbdbc",
-    ".omx/portrait.html": "2ee4716215f28acd8bf4999670a24e9cb6e1d1b266eb0b27a237b573a1395b34",
+    ".omx/portrait.html": "5a468f6ccfb20089bf7be4de988350e058840c9dd9e8d21edd930f9b6668f063",
     ".omx/quantity.js": "f9ada19d62508c3fb81e8d8be172ae6cf18dfb5d8013258b5c8870525e8db3b2",
     ".omx/redrawn-init.js": "0af922f5e2c6c7d1598f38a18dcda64c1ede0bc12137989bdd313ba69abc1434",
     ".omx/run-attributes.js": "ff045e6c00ff9cb8368c25254e58aae2caa04c655ba116bdeb732fdd0bce4f28",
@@ -108,7 +109,7 @@
     "assets/icons/icon-48.png": "0f78d1843521f52d79ba142d9da52ecc9acefaebcdbfea3fb54929637d75f94c",
     "assets/icons/icon-96.png": "f7f17fe172c7361c08f932435248303a96f6a6ccc6a3e37699a6dbb495faaa10",
     "assets/naruto/shikamaru-black-hole.png": "880e92e0a57b4433d7b4224fea3a1b875c8bd3512280bf77a6ec3fdc4f98b2f6",
-    "css/style.css": "4df81b73618a2ceb36b464bdc7706f1e25035bf66416b747c2408e5ca5400698",
+    "css/style.css": "116579f64aefc1d0942c330ccc24d8db85af56facfde193da9a7e99181863ebc",
     "index.html": "0bc06f0549285124eff8681c8c05c6b00fd4d08829afdec8867b69d90bb7f59e",
     "js/core/audio.js": "53cec0137a7b9d16eec0a4d8782604580f5f9f4d0aa81c0c732d51ebcd6f6355",
     "js/core/camera.js": "22bc9a3c1f6bddfb6c11b2d2a1c7919bfdd6c1abe0b8b5ecbcbc36094093bc8d",
@@ -120,7 +121,7 @@
     "js/core/settings.js": "563a3f3c4ce030b4260df78cabe51502d3a5f94295256eec55c720ad2443a43b",
     "js/core/sprites.js": "85d31b4e6445349dbd61fdc5c0e71dc195d4bed8dcaade31c5f76cfbdddbb8e1",
     "js/core/touch.js": "653b2ea3d395b13a959aaf5771a192f8d6116cd2de84705696c6fbeb707f79c9",
-    "js/core/updater.js": "5b3dfce1960a795d48bde573718db2d4b03c694eee97c75553ad67b5ffed7bf6",
+    "js/core/updater.js": "205b1f281633efa0a71b8b0669545d0a4122f679b22d1deae5a338f6c7d8e6a0",
     "js/core/util.js": "223e8bb057ac650a8fa768ecc902c8ba8a502524a87d4d810de49930e37b2261",
     "js/data/achievements.js": "90882d587c51dbe3cea22f7bf101352fad467dad7dd0d4f6e5e7dff2b8aa21d8",
     "js/data/changelog.js": "e3a8eb2594eae4a7c82c225408754c243d112985682959c266aff0c15f8039b1",
@@ -183,13 +184,14 @@
     "js/ui/news-ui.js": "0adf567487a0e55f12ac7a39e1c10a84e1b686be5a4f7e3349c077202930b75b",
     "js/ui/ranking-ui.js": "61d323f1efcfdb40e3fb84c8dc8e202cbe21e4d1479ef6e7c3c2b7329bef2f76",
     "js/ui/run-ui.js": "f9b45de018855a510fdda51621eab71de6882f2efce33aa9d8fbba4ed1c3215e",
-    "js/ui/settings-ui.js": "1a6b6bb22994d28a22d5642b235a521ca98b0e9c2c6fa9caca931a120ac39ccf",
+    "js/ui/settings-ui.js": "572fc2b00ba88927494dde9e824c12dd37c303b10ed792930ea49594417e757a",
     "js/ui/slots.js": "08dcfc80596f2b303e45c1e7c148a529fb75f116e4c4a0478e9e3dce63449b68",
     "js/ui/social-ui.js": "63c6982d45b139d26443fe0aa9d72630b91355ecc118a27e9da2399f9ad5f945",
     "js/ui/test.js": "b65d12f0c91ed88efde95452429e7c9b582e2e9efcd7b6653adbf545fff5fc83",
     "js/ui/ui.js": "9e34d59c2691b3af94b8127994cf9e50edc0dcbb7d86c38f224fe7b2eaf8c406",
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
-    "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0"
+    "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
+    "version.json": "78a0003df9cb00d0d49950037bd8d9307233f045ae9242ef3089d146f01e0708"
   }
 }

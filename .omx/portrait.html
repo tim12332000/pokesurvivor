@@ -32,7 +32,15 @@
   frame.addEventListener('load', () => frame.contentWindow.focus());
   const wide = new URL(game);
   wide.searchParams.set('layout', 'wide');
+  wide.searchParams.delete('_v');
   document.getElementById('wide-layout').href = wide.href;
+  try {
+    const clean = new URL(location.href);
+    if (clean.searchParams.has('_v')) {
+      clean.searchParams.delete('_v');
+      history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+    }
+  } catch (e) {}
 </script>
 </body>
 </html>
