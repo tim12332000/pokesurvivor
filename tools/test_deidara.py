@@ -160,13 +160,13 @@ def main():
                 assert(c2.hp === 500, 'Second target MUST NOT be hit after 1st target cleared state');
 
                 // E. C0 Ultimate Art lethal-save strictly once per run
+                G.EnemyMgr.queryCircle = () => [mkEnemy(p.x + 180, p.y, 1000)];
                 G.Combat.tick(0.016, p);
                 const st2 = D.stateFor(p);
                 st2.cooldowns.clone = 5.0; // Ensure clone dodge is on cooldown so lethal hit reaches C0
                 st2.invulnUntil = 0;
                 p.hp = 10;
                 p.maxHp = 200;
-                G.EnemyMgr.queryCircle = () => [mkEnemy(p.x + 80, p.y, 1000)];
                 p.hurt(999);
                 assert(!p.dead && p.hp >= 40 && st2.c0Used === true, 'C0 did not save player on 1st lethal hit');
                 assert(st2.stats.c0Triggers === 1, 'C0 trigger count should be 1');
