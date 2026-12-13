@@ -341,7 +341,7 @@
     s.blasts.push({
       x, y, radius, style, text,
       age: 0,
-      duration: style === 'c0' ? 1.15 : style === 'jackpot' || style === 'super' ? 0.65 : style === 'c3' ? 0.72 : 0.42,
+      duration: style === 'c0' ? 1.35 : style === 'c3' ? 0.95 : style === 'jackpot' || style === 'super' ? 0.65 : 0.42,
     });
   }
 
@@ -1539,28 +1539,80 @@
         const r = b.radius * (0.28 + 0.72 * ease);
         const alpha = 1 - t;
 
-        if (b.style === 'c0') {
-          const grad = ctx.createRadialGradient(b.x, b.y, r * 0.1, b.x, b.y, r);
-          grad.addColorStop(0, t < 0.14 ? `rgba(255,255,255,${0.85 * alpha})` : `rgba(255,220,235,${0.62 * alpha})`);
-          grad.addColorStop(0.55, `rgba(225,29,72,${0.48 * alpha})`);
-          grad.addColorStop(1, `rgba(109,40,217,0)`);
-          ctx.fillStyle = grad;
+        if (b.style === 'c0' || b.style === 'c3') {
+          // Iconic Naruto C0 / C3 radiant pure-white "Patrick Star" 5-point star explosion (no pink!)
+          const isC0 = b.style === 'c0';
+          const starScale = isC0 ? 1.0 : 0.88;
+          const R = r * starScale;
+
+          // 1. Expanding white-gold shockwave halo behind the star
+          const halo = ctx.createRadialGradient(b.x, b.y, R * 0.12, b.x, b.y, R * 1.15);
+          halo.addColorStop(0, `rgba(255,255,255,${0.95 * alpha})`);
+          halo.addColorStop(0.5, `rgba(254,249,195,${0.62 * alpha})`);
+          halo.addColorStop(0.82, `rgba(224,242,254,${0.32 * alpha})`);
+          halo.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, R * 1.15, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = `rgba(255,255,255,${0.85 * alpha})`;
-          ctx.lineWidth = 6 * alpha;
-          ctx.stroke();
-        } else if (b.style === 'c4') {
-          ctx.fillStyle = `rgba(245,208,254,${0.32 * alpha})`;
+
+          // 2. Crisp 5-limb "Patrick Star" silhouette (tall head, outstretched arms, wide legs)
+          const traceStar = (scaleMul) => {
+            const pts = 5;
+            const outerR = R * 0.96 * scaleMul;
+            const innerR = R * 0.37 * scaleMul;
+            ctx.beginPath();
+            for (let i = 0; i < pts; i++) {
+              // Angles: -90° (head), -18° (right arm), 54° (right leg), 126° (left leg), 198° (left arm)
+              const aOuter = -Math.PI / 2 + (i * Math.PI * 2) / pts;
+              const aMid1 = aOuter - Math.PI / pts;
+              const aMid2 = aOuter + Math.PI / pts;
+              const limbBoost = i === 0 ? 1.12 : (i === 1 || i === 4) ? 1.04 : 0.98;
+              const ox = b.x + Math.cos(aOuter) * outerR * limbBoost;
+              const oy = b.y + Math.sin(aOuter) * outerR * limbBoost;
+              const ix1 = b.x + Math.cos(aMid1) * innerR;
+              const iy1 = b.y + Math.sin(aMid1) * innerR;
+              const ix2 = b.x + Math.cos(aMid2) * innerR;
+              const iy2 = b.y + Math.sin(aMid2) * innerR;
+              if (i === 0) ctx.moveTo(ix1, iy1);
+              ctx.quadraticCurveTo(ox, oy, ix2, iy2);
+            }
+            ctx.closePath();
+          };
+
+          // Outer dark anime impact rim so the white star pops dramatically against any background
+          traceStar(1.03);
+          ctx.fillStyle = `rgba(30,41,59,${0.55 * alpha})`;
+          ctx.fill();
+
+          // Outer glowing off-white / pale-sky blast shell
+          traceStar(0.98);
+          ctx.fillStyle = `rgba(241,245,249,${0.92 * alpha})`;
+          ctx.fill();
+
+          // Blinding pure-white incandescent core
+          traceStar(0.84);
+          ctx.fillStyle = `rgba(255,255,255,${0.98 * alpha})`;
+          ctx.fill();
+
+          // Crisp anime shockwave ring + radial burst rays
+          ctx.strokeStyle = `rgba(255,255,255,${0.9 * alpha})`;
+          ctx.lineWidth = (isC0 ? 6 : 4) * alpha;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = `rgba(253,230,138,${0.88 * alpha})`;
-          ctx.lineWidth = 4 * alpha;
+          ctx.arc(b.x, b.y, R * (0.62 + 0.52 * ease), 0, Math.PI * 2);
           ctx.stroke();
+
+          ctx.strokeStyle = `rgba(254,240,138,${0.75 * alpha})`;
+          ctx.lineWidth = (isC0 ? 3.5 : 2.5) * alpha;
+          for (let k = 0; k < 10; k++) {
+            const ang = (Math.PI * 2 * k) / 10 + 0.15;
+            ctx.beginPath();
+            ctx.moveTo(b.x + Math.cos(ang) * R * 0.45, b.y + Math.sin(ang) * R * 0.45);
+            ctx.lineTo(b.x + Math.cos(ang) * R * 1.12, b.y + Math.sin(ang) * R * 1.12);
+            ctx.stroke();
+          }
         } else {
-          const isGold = b.style === 'jackpot' || b.style === 'super' || b.style === 'c3';
+          const isGold = b.style === 'jackpot' || b.style === 'super';
           const grad = ctx.createRadialGradient(b.x, b.y, r * 0.08, b.x, b.y, r);
           grad.addColorStop(0, `rgba(255,253,230,${(isGold ? 0.76 : 0.60) * alpha})`);
           grad.addColorStop(0.42, `rgba(255,212,71,${(isGold ? 0.62 : 0.48) * alpha})`);
