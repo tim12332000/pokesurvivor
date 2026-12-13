@@ -544,42 +544,29 @@
   function castClone(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const nearby = findTargets(owner.x, owner.y, 145, false);
-    if (!nearby.length) return false;
+    const list = findTargets(owner.x, owner.y, 380, false)
+      .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
+    if (!list.length) return false;
 
-    const oldX = owner.x, oldY = owner.y;
-    // Dash away from nearest threat along free walkable terrain (never clip through walls)
-    const threat = nearby[0];
-    let dx = owner.x - threat.x, dy = owner.y - threat.y;
-    const len = Math.hypot(dx, dy) || 1;
-    dx /= len; dy /= len;
-    const steps = 6;
-    let destX = owner.x, destY = owner.y;
-    for (let i = 1; i <= steps; i++) {
-      const nx = owner.x + dx * (spec.dashDist * i / steps);
-      const ny = owner.y + dy * (spec.dashDist * i / steps);
-      if (G.World?.isFree?.(nx, ny, owner.r || 12, true)) {
-        destX = nx; destY = ny;
-      } else {
-        break;
-      }
-    }
-    owner.x = destX;
-    owner.y = destY;
-    s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.35);
-
-    setPose(s, 'katsu', 0.32, Math.atan2(threat.y - destY, threat.x - destX));
+    // Never pull or teleport the player! Spawn autonomous rushing Explosive Clay Clones instead.
+    const tgt = list[0];
+    setPose(s, 'mould', 0.30, Math.atan2(tgt.y - owner.y, tgt.x - owner.x));
     s.cooldowns.clone = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
 
     for (let i = 0; i < spec.clones; i++) {
-      const ang = (Math.PI * 2 * i) / spec.clones;
-      const cx = i === 0 ? oldX : oldX + Math.cos(ang) * 34;
-      const cy = i === 0 ? oldY : oldY + Math.sin(ang) * 34;
-      if (!G.World?.isFree?.(cx, cy, 10, true) && i > 0) continue;
+      const target = list[i % list.length];
+      const ang = Math.atan2(target.y - owner.y, target.x - owner.x) + (i - (spec.clones - 1) / 2) * 0.45;
+      const sx = owner.x + Math.cos(ang) * 28;
+      const sy = owner.y + Math.sin(ang) * 28;
       s.clones.push({
-        x: cx, y: cy,
+        x: G.World?.isFree?.(sx, sy, 10, true) ? sx : owner.x,
+        y: G.World?.isFree?.(sx, sy, 10, true) ? sy : owner.y,
+        vx: Math.cos(ang) * 210,
+        vy: Math.sin(ang) * 210,
+        speed: 225,
+        target,
         age: 0,
         duration: spec.duration,
         tauntRadius: spec.tauntRadius,
@@ -873,24 +860,41 @@
       }
     }
 
-    // Update Clay Clones (taunt normal enemies gently toward clone, then detonate)
+    // Update Clay Clones: autonomously rush into the enemy pack, swell & detonate (never pulls player!)
     for (let i = s.clones.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const cl = s.clones[i];
       if (cl.detonated) { s.clones.splice(i, 1); continue; }
       cl.age += dt;
-      // Gently pull non-strong enemies toward the decoy
+      // Rush toward nearest enemy pack
+      if (!targetable(cl.target)) {
+        const near = findTargets(cl.x, cl.y, 380, false).sort((u, v) => dist(cl.x, cl.y, u.x, u.y) - dist(cl.x, cl.y, v.x, v.y));
+        cl.target = near[0] || null;
+      }
+      let reachedPack = false;
+      if (targetable(cl.target)) {
+        const d = dist(cl.x, cl.y, cl.target.x, cl.target.y);
+        if (d <= 28) {
+          reachedPack = true;
+        } else {
+          const step = Math.min(d, (cl.speed || 225) * dt);
+          const nx = cl.x + (cl.target.x - cl.x) / d * step;
+          const ny = cl.y + (cl.target.y - cl.y) / d * step;
+          if (G.World?.isFree?.(nx, ny, 10, true)) { cl.x = nx; cl.y = ny; }
+        }
+      }
+      // Gently pull nearby normal enemies into the swelling clone
       for (const e of G.EnemyMgr.queryCircle(cl.x, cl.y, cl.tauntRadius)) {
         if (!targetable(e) || strong(e)) continue;
         const d = dist(e.x, e.y, cl.x, cl.y);
-        if (d > 22 && d <= cl.tauntRadius && clearPath(e.x, e.y, cl.x, cl.y)) {
-          const step = Math.min(d - 18, 65 * dt);
+        if (d > 20 && d <= cl.tauntRadius && clearPath(e.x, e.y, cl.x, cl.y)) {
+          const step = Math.min(d - 16, 70 * dt);
           const nx = e.x + (cl.x - e.x) / d * step;
           const ny = e.y + (cl.y - e.y) / d * step;
           if (G.World?.isFree?.(nx, ny, e.r || 10, true)) { e.x = nx; e.y = ny; }
         }
       }
-      if (cl.age >= cl.duration) {
+      if (cl.age >= cl.duration || (reachedPack && cl.age >= 0.45)) {
         cl.detonated = true;
         s.clones.splice(i, 1);
         triggerExplosion(s, {
@@ -900,7 +904,7 @@
           moveId: 'naruto-deidara-clone',
           label: '起爆黏土分身',
           style: 'c2',
-          text: '喝！',
+          text: '分身・喝！',
         });
       }
     }
@@ -1148,22 +1152,39 @@
       if (!stateLegal(s)) continue;
       ctx.save();
 
-      // 1. Clay Clones
+      // 1. Autonomous Rushing Clay Clones (swell & pulse orange-white before detonation)
       for (const cl of s.clones) {
-        const blink = cl.age > cl.duration - 0.55 ? (Math.sin(cl.age * 36) > 0 ? 0.7 : 0) : 0;
-        ctx.strokeStyle = 'rgba(255, 185, 2, 0.35)';
-        ctx.lineWidth = 2;
+        const swell = 1 + 0.25 * clamp(cl.age / Math.max(0.4, cl.duration), 0, 1);
+        const blink = cl.age > cl.duration - 0.55 ? (Math.sin(cl.age * 36) > 0 ? 0.75 : 0.15) : 0.12;
+        ctx.strokeStyle = 'rgba(255, 165, 30, 0.55)';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(cl.x, cl.y, 24 + 8 * Math.sin(cl.age * 8), 0, Math.PI * 2);
+        ctx.arc(cl.x, cl.y, 26 + 8 * Math.sin(cl.age * 10), 0, Math.PI * 2);
         ctx.stroke();
-        G.DeidaraArt?.drawClay?.(ctx, 'clayClone', cl.x, cl.y - 24, { size: 58, flash: blink });
+        G.DeidaraArt?.drawClay?.(ctx, 'clayClone', cl.x, cl.y - 24, { size: 58 * swell, flash: blink });
       }
 
-      // 2. Projectiles (C1 spiders/birds, C2 missiles)
+      // 2. Flying Projectiles (C1 birds/spiders, C2 missiles) with crisp trails so players clearly see them fly!
       for (const p of s.projectiles) {
         const ang = Math.atan2(p.vy, p.vx);
         const flipX = p.vx < 0;
-        const size = p.kind === 'c2Missile' ? 38 : 28;
+        const isMissile = p.kind === 'c2Missile';
+        const size = isMissile ? 48 : 38;
+        const tx = p.x - Math.cos(ang) * (isMissile ? 26 : 18);
+        const ty = p.y - Math.sin(ang) * (isMissile ? 26 : 18);
+        ctx.strokeStyle = isMissile ? 'rgba(255, 145, 25, 0.85)' : 'rgba(255, 252, 235, 0.75)';
+        ctx.lineWidth = isMissile ? 6 : 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        if (isMissile) {
+          ctx.fillStyle = 'rgba(255, 225, 90, 0.85)';
+          ctx.beginPath();
+          ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         G.DeidaraArt?.drawClay?.(ctx, p.kind, p.x, p.y, {
           size,
           flipX,
@@ -1174,20 +1195,28 @@
       // 3. Hovering C2 Dragons (with ground shadow)
       for (const dr of s.dragons) {
         const bob = Math.sin(dr.age * 5.5) * 6;
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(dr.x, dr.y + 62, 34, 13, 0, 0, Math.PI * 2);
+        ctx.ellipse(dr.x, dr.y + 66, 40, 15, 0, 0, Math.PI * 2);
         ctx.fill();
-        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, dr.y + bob, { size: 96, flipX: dr.facingLeft });
+        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, dr.y + bob, { size: 116, flipX: dr.facingLeft });
       }
 
-      // 4. Falling C3 No.18 Giant Doll
+      // 4. Falling C3 No.18 Giant Doll with speed lines
       for (const c3 of s.c3Drops) {
         if (!c3.detonated) {
           const p = clamp(c3.age / c3.fallTime, 0, 1);
-          const lift = (1 - p * p) * 260;
-          const scaleSize = 68 + p * 54;
-          G.DeidaraArt?.drawClay?.(ctx, 'c3Doll', c3.x, c3.y - lift, { size: scaleSize, flash: p > 0.78 ? (p - 0.78) * 3.5 : 0 });
+          const lift = (1 - p * p) * 280;
+          const scaleSize = 78 + p * 64;
+          ctx.strokeStyle = 'rgba(255, 220, 110, 0.65)';
+          ctx.lineWidth = 3;
+          for (const ox of [-26, 0, 26]) {
+            ctx.beginPath();
+            ctx.moveTo(c3.x + ox, c3.y - lift - 55);
+            ctx.lineTo(c3.x + ox, c3.y - lift - 10);
+            ctx.stroke();
+          }
+          G.DeidaraArt?.drawClay?.(ctx, 'c3Doll', c3.x, c3.y - lift, { size: scaleSize, flash: p > 0.72 ? (p - 0.72) * 3.2 : 0 });
         }
       }
 
@@ -1310,25 +1339,20 @@
     return prevDrawGround.call(this, ctx);
   };
 
-  const prevDrawFields = C.drawFields;
-  C.drawFields = function (ctx) {
-    const res = prevDrawFields.call(this, ctx);
+  const prevDrawAir = C.drawAirFields;
+  C.drawAirFields = function (ctx) {
+    const res = prevDrawAir.call(this, ctx);
     drawAir(ctx);
     return res;
   };
 
-  // Player hurt hook: short dodge invulnerability + C0 Ultimate Art lethal-save
+  // Player hurt hook: C0 Ultimate Art lethal-save (strictly once per run; never forces player teleport)
   const prevHurt = G.Player?.prototype?.hurt;
   if (typeof prevHurt === 'function') {
     G.Player.prototype.hurt = function (dmg, ...rest) {
       if ((this.mon?.dex ?? this.dex) === DEX && alive(this)) {
         const s = stateFor(this);
         if (s && s.clock < s.invulnUntil) return false;
-        // Reactive Clay Clone dodge if ready and taking damage
-        const mClone = moveByMode(this, 'deidara-clone');
-        if (s && mClone && s.cooldowns.clone <= EPS && dmg > 0) {
-          if (castClone(s, mClone)) return false;
-        }
         // C0 Ultimate Art lethal save (strictly once per run when Art >= Lv.3)
         if (s && !s.c0Used && dmg >= this.hp) {
           if (triggerC0Ultimate(s)) return false;

@@ -2,12 +2,12 @@
   "version": 1,
   "dex": 30022,
   "provenance": "Original imagegen artwork; 30 Deidara body poses, 8 porcelain clay constructs, and 96x112 portrait packed with chroma-key removal and NEAREST scaling.",
-  "bodySourceSha256": "6a7050c450396ae2ad3d0486b30898e1d7230f2c432999dc51e1fab7ddf58760",
-  "claySourceSha256": "8895e7670ffb6864336388897dd11e0fd34fbec7b1567d17a25d7c060e2e9f45",
+  "bodySourceSha256": "7fc9c2c2b86abf8e53ae0eebbf969f9f13f9bf1481dd7ff8091e24431a125ecb",
+  "claySourceSha256": "33dd01a2151c996ea6bb8a73b83a3033fa46c235e51f2019d036540ca9ddfcb0",
   "portrait": {
     "source": ".omx/naruto/portraits/deidara.png",
-    "sourceSha256": "85c4a0f0411e6cfed0886dfc8d152a9d8c9886436fac40119eca65d9027d51c3",
-    "sha256": "f8357abff169a9d77bf76d929db3a87400c5f54b5580cab588a2698cf1f324b4",
+    "sourceSha256": "c8331e1532cd0c24cf5155d20c673c0880ddedff7d19cb1a60d9b860fa5aa196",
+    "sha256": "3ccddb420499d810f7d3c8238b332f9052af5f3872afc5682288496d43dc96d3",
     "size": [
       96,
       112
@@ -21,7 +21,7 @@
     "body": {
       "source": "deidara/atlas-v1.png",
       "bodyHeight": 92,
-      "sha256": "de5700883207f454990be10f34c8140bc8e55ebd1bf33edf8c3ccf03b8057912",
+      "sha256": "4a1f83e72ffd5b105f13c83cb442442217b4eb035efd047b2412a2df67a2be11",
       "frames": {
         "idle": {
           "rect": [
@@ -35,8 +35,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 92,
-          "visibleWidth": 39,
+          "visibleHeight": 93,
+          "visibleWidth": 51,
           "handSocket": [
             20,
             -46
@@ -54,8 +54,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 87,
-          "visibleWidth": 54,
+          "visibleHeight": 91,
+          "visibleWidth": 60,
           "handSocket": [
             20,
             -46
@@ -73,8 +73,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 88,
-          "visibleWidth": 56,
+          "visibleHeight": 91,
+          "visibleWidth": 60,
           "handSocket": [
             20,
             -46
@@ -92,8 +92,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 92,
-          "visibleWidth": 41,
+          "visibleHeight": 93,
+          "visibleWidth": 51,
           "handSocket": [
             20,
             -46
@@ -111,8 +111,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 90,
-          "visibleWidth": 70,
+          "visibleHeight": 92,
+          "visibleWidth": 66,
           "handSocket": [
             20,
             -46
@@ -130,8 +130,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 87,
-          "visibleWidth": 70,
+          "visibleHeight": 93,
+          "visibleWidth": 85,
           "handSocket": [
             30,
             -48
@@ -149,8 +149,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 85,
-          "visibleWidth": 65,
+          "visibleHeight": 88,
+          "visibleWidth": 59,
           "handSocket": [
             30,
             -48
@@ -169,7 +169,7 @@
           ],
           "bodyHeight": 92,
           "visibleHeight": 92,
-          "visibleWidth": 46,
+          "visibleWidth": 51,
           "handSocket": [
             14,
             -56
@@ -187,8 +187,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 90,
-          "visibleWidth": 74,
+          "visibleHeight": 92,
+          "visibleWidth": 73,
           "handSocket": [
             20,
             -46
@@ -206,8 +206,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 79,
-          "visibleWidth": 65,
+          "visibleHeight": 83,
+          "visibleWidth": 74,
           "handSocket": [
             20,
             -46
@@ -225,8 +225,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 70,
-          "visibleWidth": 47,
+          "visibleHeight": 78,
+          "visibleWidth": 61,
           "handSocket": [
             20,
             -46
@@ -244,8 +244,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 27,
-          "visibleWidth": 97,
+          "visibleHeight": 34,
+          "visibleWidth": 100,
           "handSocket": [
             20,
             -46
@@ -264,7 +264,7 @@
           ],
           "bodyHeight": 92,
           "visibleHeight": 92,
-          "visibleWidth": 43,
+          "visibleWidth": 48,
           "handSocket": [
             14,
             -46
@@ -282,8 +282,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 90,
-          "visibleWidth": 47,
+          "visibleHeight": 93,
+          "visibleWidth": 48,
           "handSocket": [
             14,
             -46
@@ -301,8 +301,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 88,
-          "visibleWidth": 48,
+          "visibleHeight": 93,
+          "visibleWidth": 51,
           "handSocket": [
             14,
             -46
@@ -321,7 +321,7 @@
           ],
           "bodyHeight": 92,
           "visibleHeight": 92,
-          "visibleWidth": 39,
+          "visibleWidth": 46,
           "handSocket": [
             14,
             -46
@@ -339,8 +339,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 90,
-          "visibleWidth": 54,
+          "visibleHeight": 92,
+          "visibleWidth": 66,
           "handSocket": [
             14,
             -46
@@ -358,8 +358,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 86,
-          "visibleWidth": 48,
+          "visibleHeight": 92,
+          "visibleWidth": 76,
           "handSocket": [
             14,
             -46
@@ -377,8 +377,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 84,
-          "visibleWidth": 59,
+          "visibleHeight": 90,
+          "visibleWidth": 54,
           "handSocket": [
             14,
             -46
@@ -396,8 +396,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 92,
-          "visibleWidth": 40,
+          "visibleHeight": 93,
+          "visibleWidth": 45,
           "handSocket": [
             14,
             -46
@@ -415,8 +415,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 89,
-          "visibleWidth": 87,
+          "visibleHeight": 93,
+          "visibleWidth": 81,
           "handSocket": [
             14,
             -46
@@ -435,7 +435,7 @@
           ],
           "bodyHeight": 92,
           "visibleHeight": 91,
-          "visibleWidth": 42,
+          "visibleWidth": 48,
           "handSocket": [
             12,
             -52
@@ -453,7 +453,7 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 86,
+          "visibleHeight": 90,
           "visibleWidth": 49,
           "handSocket": [
             12,
@@ -472,8 +472,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 87,
-          "visibleWidth": 54,
+          "visibleHeight": 90,
+          "visibleWidth": 52,
           "handSocket": [
             12,
             -52
@@ -491,8 +491,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 89,
-          "visibleWidth": 41,
+          "visibleHeight": 91,
+          "visibleWidth": 47,
           "handSocket": [
             12,
             -52
@@ -510,8 +510,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 86,
-          "visibleWidth": 67,
+          "visibleHeight": 90,
+          "visibleWidth": 61,
           "handSocket": [
             12,
             -52
@@ -529,8 +529,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 85,
-          "visibleWidth": 65,
+          "visibleHeight": 91,
+          "visibleWidth": 84,
           "handSocket": [
             12,
             -52
@@ -548,8 +548,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 85,
-          "visibleWidth": 72,
+          "visibleHeight": 89,
+          "visibleWidth": 55,
           "handSocket": [
             12,
             -52
@@ -567,8 +567,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 88,
-          "visibleWidth": 44,
+          "visibleHeight": 91,
+          "visibleWidth": 52,
           "handSocket": [
             12,
             -52
@@ -586,8 +586,8 @@
             100
           ],
           "bodyHeight": 92,
-          "visibleHeight": 87,
-          "visibleWidth": 87,
+          "visibleHeight": 91,
+          "visibleWidth": 80,
           "handSocket": [
             12,
             -52
@@ -597,7 +597,7 @@
     },
     "clay": {
       "source": "deidara/clay-atlas-v1.png",
-      "sha256": "cac98f8c30ad70ca3bd8cb32b0ff11bf3055f5faf4f3e35ca84052609fb5837f",
+      "sha256": "d21974bbe58b5c3fa390dc642d78c39c0d9ee742ff64cf7afaae3e9dd111fdf5",
       "frames": {
         "c1Spider": {
           "rect": [
@@ -625,7 +625,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 109
+          "visibleHeight": 111
         },
         "c2Dragon": {
           "rect": [
@@ -639,7 +639,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 108
+          "visibleHeight": 97
         },
         "c2Missile": {
           "rect": [
@@ -653,7 +653,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 69
+          "visibleHeight": 72
         },
         "c2Mine": {
           "rect": [
@@ -667,7 +667,7 @@
             64
           ],
           "visibleWidth": 120,
-          "visibleHeight": 77
+          "visibleHeight": 89
         },
         "c3Doll": {
           "rect": [
@@ -680,8 +680,8 @@
             64,
             64
           ],
-          "visibleWidth": 118,
-          "visibleHeight": 120
+          "visibleWidth": 120,
+          "visibleHeight": 111
         },
         "c4Karura": {
           "rect": [
@@ -694,7 +694,7 @@
             64,
             64
           ],
-          "visibleWidth": 82,
+          "visibleWidth": 84,
           "visibleHeight": 120
         },
         "clayClone": {
@@ -708,7 +708,7 @@
             64,
             64
           ],
-          "visibleWidth": 56,
+          "visibleWidth": 64,
           "visibleHeight": 120
         }
       }

@@ -189,26 +189,22 @@ def main():
             }''')
             report['checks']['contracts'] = contracts
 
-            # 3. Spawn real enemies nearby and trigger full climax showcase (C2 dragon + mines + C3 drop + C4 + Katsu)
+            # 3. Wait for real natural enemy wave & capture live flying clay + C2 dragon + explosions!
             frame.evaluate('''() => {
-              const D = G.NarutoDeidara;
               const p = G.Game.player;
-              for (let i = 0; i < 12; i++) {
-                const ang = (Math.PI * 2 * i) / 12;
-                G.EnemyMgr.spawn?.(p.x + Math.cos(ang) * 110, p.y + Math.sin(ang) * 110, 19);
+              p.level = 10;
+              for (const id of ['naruto-deidara-clone','naruto-deidara-c2','naruto-deidara-art','naruto-deidara-c3','naruto-deidara-c4']) {
+                if (!p.hasMove(id)) p.addMove(id);
               }
-              G.Combat.tick(0.016, p);
-              const s = D.stateFor(p);
-              const mC2 = p.moves.find(m => m.id === 'naruto-deidara-c2');
-              const mC3 = p.moves.find(m => m.id === 'naruto-deidara-c3');
-              const mC4 = p.moves.find(m => m.id === 'naruto-deidara-c4');
-              D.castC2(s, mC2);
-              D.castC3(s, mC3);
-              D.castC4(s, mC4);
+              G.Game.speedMul = 2;
             }''')
-            frame.wait_for_timeout(450)
+            frame.wait_for_function(
+                '(G.NarutoDeidara.stateFor()?.projectiles?.length || 0) > 0 || (G.NarutoDeidara.stateFor()?.dragons?.length || 0) > 0',
+                timeout=25000
+            )
+            frame.wait_for_timeout(350)
             page.screenshot(path=str(QA_DIR / 'portrait-climax-setup.png'))
-            frame.wait_for_timeout(550)
+            frame.wait_for_timeout(750)
             page.screenshot(path=str(QA_DIR / 'portrait-climax-blast.png'))
 
             stats = frame.evaluate('G.NarutoDeidara.stats(G.Game.player)')
