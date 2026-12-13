@@ -141,7 +141,7 @@ def prepare(repo, artifact, expected_source, expected_pages, remote='origin', dr
         site = temp/'site'
         shutil.copytree(artifact, site)
         source_names = set(git(repo, 'ls-tree', '-r', '--name-only', '-z', source).decode('utf-8').rstrip('\0').split('\0'))
-        generated = {'index.html', '.omx/digimon.html', '.nojekyll', 'release.json'}
+        generated = {'index.html', '.omx/digimon.html', '.nojekyll', 'release.json', 'version.json'}
         previous_names = set()
         for name, previous in blobs(repo, expected_pages):
             previous_names.add(name)
@@ -176,12 +176,29 @@ def prepare(repo, artifact, expected_source, expected_pages, remote='origin', dr
             return match[1] + name + query + match[3]
         html = re.sub(r'(<script\b[^>]*\bsrc=")(?!https?://)([^"?]+)(?:\?[^"\s]*)?(")', version, html)
         html = re.sub(r'(<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref=")(?!https?://)([^"?]+)(?:\?[^"\s]*)?(")', version, html)
+        now_utc = datetime.now(timezone.utc)
+        tag_date = re.search(r'(\d{4})(\d{2})(\d{2})', tag)
+        date_label = f'{tag_date[1]}.{tag_date[2]}.{tag_date[3]}' if tag_date else now_utc.strftime('%Y.%m.%d')
+        html_no_meta = re.sub(r'<meta\b[^>]*\bname="ps-version"[^>]*>\s*', '', html)
+        version_hash = hashlib.sha256((source + '\n' + html_no_meta).encode('utf-8')).hexdigest()[:8]
+        release_version = f'v{date_label}-{version_hash}'
+        if re.search(r'<meta\b[^>]*\bname="ps-version"[^>]*>', html):
+            html = re.sub(r'(<meta\b[^>]*\bname="ps-version"[^>]*\bcontent=")[^"]*(")', rf'\g<1>{release_version}\2', html)
+        elif '</head>' in html:
+            html = html.replace('</head>', f'<meta name="ps-version" content="{release_version}">\n</head>', 1)
+        else:
+            html = f'<meta name="ps-version" content="{release_version}">\n' + html
         html_path.write_text(html, encoding='utf-8', newline='\n')
-        paths = {'index.html', '.omx/digimon.html', '.omx/portrait.html'}
+        (site/'version.json').write_text(
+            json.dumps({'v': release_version, 'at': now_utc.strftime('%Y-%m-%dT%H:%M:%SZ'), 'commit': source[:12]}, indent=2) + '\n',
+            encoding='utf-8', newline='\n'
+        )
+        paths = {'index.html', '.omx/digimon.html', '.omx/portrait.html', 'version.json'}
         paths.update(re.findall(r'<(?:script|link)\b[^>]*(?:src|href)="((?!https?://)[^"?]+)', html))
         if shadow_runtime in paths:
             paths.add(shadow_atlas)
-        manifest = {'sourceCommit': source, 'sourceBranch': SOURCE_BRANCH, 'previousStaticCommit': expected_pages,
+        manifest = {'version': release_version, 'sourceCommit': source, 'sourceBranch': SOURCE_BRANCH,
+                    'previousStaticCommit': expected_pages,
                     'sha256': {name: digest(name) for name in sorted(paths) if (site/name).is_file()}}
         (site/'release.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         env = dict(os.environ, GIT_INDEX_FILE=str(temp/'index'))

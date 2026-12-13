@@ -1,5 +1,6 @@
 """Build only the public game files, excluding local state and the upstream domain."""
 from pathlib import Path
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -199,7 +200,20 @@ html = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="descrip
 for source in re.findall(r'<(?:script|link)\b[^>]*(?:src|href)="([^"]+)"', html):
     if source.startswith(('js/', 'css/', '.omx/', 'art-review/')):
         assert (OUT / source.split('?', 1)[0]).is_file(), f'Missing runtime script: {source}'
+build_hash = hashlib.sha256(html.encode('utf-8')).hexdigest()[:8]
+build_time = datetime.now(timezone.utc)
+build_version = f"v{build_time.strftime('%Y.%m.%d')}-{build_hash}"
+if re.search(r'<meta\b[^>]*\bname="ps-version"[^>]*>', html):
+    html = re.sub(r'(<meta\b[^>]*\bname="ps-version"[^>]*\bcontent=")[^"]*(")', rf'\g<1>{build_version}\2', html)
+elif '</head>' in html:
+    html = html.replace('</head>', f'<meta name="ps-version" content="{build_version}">\n</head>', 1)
+else:
+    html = f'<meta name="ps-version" content="{build_version}">\n' + html
 html_path.write_text(html, encoding='utf-8')
+(OUT / 'version.json').write_text(
+    json.dumps({'v': build_version, 'at': build_time.strftime('%Y-%m-%dT%H:%M:%SZ')}, indent=2) + '\n',
+    encoding='utf-8',
+)
 (OUT / 'index.html').write_text('''<!doctype html>
 <html lang="zh-TW"><meta charset="utf-8"><meta name="robots" content="noindex">
 <script>

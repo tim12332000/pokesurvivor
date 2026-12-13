@@ -110,9 +110,14 @@ class PublishTests(unittest.TestCase):
         freeze_hash = hashlib.sha256(self.files['assets/lf2/freeze/manifest.json']).hexdigest()[:12]
         self.assertIn('&amp;data='+freeze_hash, html)
         manifest = json.loads(self.blob(record['tree'], 'release.json'))
+        version_doc = json.loads(self.blob(record['tree'], 'version.json'))
         self.assertEqual(manifest['sourceCommit'], self.source)
         self.assertEqual(manifest['sourceBranch'], 'mod-main')
+        self.assertRegex(manifest['version'], r'^v\d{4}\.\d{2}\.\d{2}-[0-9a-f]{8}$')
+        self.assertEqual(version_doc['v'], manifest['version'])
+        self.assertIn(f'<meta name="ps-version" content="{manifest["version"]}">', html)
         self.assertEqual(manifest['sha256']['js/main.js'], hashlib.sha256(runtime).hexdigest())
+        self.assertIn('version.json', manifest['sha256'])
         atlas = 'assets/naruto/shikamaru-black-hole.png'
         atlas_hash = hashlib.sha256(self.files[atlas]).hexdigest()
         shadow_script = '.omx/naruto-shikamaru-black-hole.js'
