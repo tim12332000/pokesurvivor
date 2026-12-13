@@ -181,12 +181,9 @@
     if (mode === 'deidara-c2') {
       return {
         kind: 'c2', L, Q, A,
-        mines: Math.min(16, 5 + (L - 1) + Q),
-        missiles: Math.min(12, 4 + (L - 1) + Math.floor((Q + 1) / 2)),
+        mines: Math.min(18, 6 + (L - 1) + Q),
         mineRadius: (136 + 14 * (L - 1)) * Math.min(1.45, giantScale),
-        missileRadius: (122 + 12 * (L - 1)) * Math.min(1.45, giantScale),
-        mineDmg: (125 + 42 * (L - 1)) * atk,
-        missileDmg: (84 + 28 * (L - 1)) * atk,
+        mineDmg: (135 + 45 * (L - 1)) * atk,
         duration: 5.5 + 0.45 * (L - 1),
         rideSpeedPct: 0.38 + 0.04 * (L - 1),
         cd: Math.max(6.5, (14.0 - 0.75 * (L - 1)) * cdMul),
@@ -625,11 +622,6 @@
       lastMineY: owner.y,
       mineRadius: spec.mineRadius,
       mineDmg: spec.mineDmg,
-      missilesLeft: spec.missiles,
-      fireTimer: 0.35,
-      fireInterval: Math.max(0.32, (spec.duration - 0.6) / Math.max(1, spec.missiles)),
-      missileDmg: spec.missileDmg,
-      missileRadius: spec.missileRadius,
       moveId: move.id,
       facingLeft: list.length ? list[0].x < owner.x : false,
     });
@@ -1102,33 +1094,6 @@
         }
       }
 
-      // Fire guided cute >w< rockets while riding
-      dr.fireTimer -= dt;
-      if (dr.missilesLeft > 0 && dr.fireTimer <= 0) {
-        const list = findTargets(dr.x, dr.y, 520, false);
-        if (list.length) {
-          const tgt = list[Math.floor(Math.random() * Math.min(4, list.length))];
-          const ang = Math.atan2(tgt.y - dr.y, tgt.x - dr.x);
-          s.projectiles.push({
-            kind: 'c2Missile',
-            x: dr.x, y: dr.y - 10,
-            vx: Math.cos(ang) * 500,
-            vy: Math.sin(ang) * 500,
-            speed: 500,
-            target: tgt,
-            homing: 6.8,
-            age: 0,
-            life: 1.8,
-            impactDmg: dr.missileDmg,
-            blastRadius: dr.missileRadius,
-            moveId: dr.moveId,
-            label: 'C2・誘導飛彈',
-            detonateOnHit: true,
-          });
-          dr.missilesLeft--;
-          dr.fireTimer = dr.fireInterval;
-        }
-      }
       if (dr.age >= dr.duration) {
         s.dragons.splice(i, 1);
         if (!s.dragons.length) removeRideBonus(s);
