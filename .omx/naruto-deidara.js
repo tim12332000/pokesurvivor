@@ -661,14 +661,13 @@
     const owner = s.owner;
     const spec = profile(owner, move);
     const list = findTargets(owner.x, owner.y, 460, false);
-    if (!list.length) return false;
 
-    setPose(s, 'summon', 0.45, Math.atan2(list[0].y - owner.y, list[0].x - owner.x));
+    setPose(s, 'summon', 0.45, list.length ? Math.atan2(list[0].y - owner.y, list[0].x - owner.x) : (s.pose?.aim ?? 0));
     s.cooldowns.c2 = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
 
-    // Mount Cute C2 White Dragon: speed boost + flight immunity + paint macaron landmines along your movement path!
+    // Mount Cute C2 White Dragon: speed boost + flight + paint macaron landmines along your movement path!
     if (!s.rideSpeedApplied && Number.isFinite(owner.spd)) {
       const bonus = Math.round(owner.spd * spec.rideSpeedPct);
       owner.spd += bonus;
@@ -677,7 +676,7 @@
 
     s.dragons.push({
       x: owner.x,
-      y: owner.y - 12,
+      y: owner.y,
       age: 0,
       duration: spec.duration,
       minesLeft: spec.mines,
@@ -691,7 +690,7 @@
       missileDmg: spec.missileDmg,
       missileRadius: spec.missileRadius,
       moveId: move.id,
-      facingLeft: list[0].x < owner.x,
+      facingLeft: list.length ? list[0].x < owner.x : false,
     });
     return true;
   }
@@ -1444,14 +1443,12 @@
         }
       }
 
-      // 6. Rideable C2 White Dragon Shadow & Mount Under Deidara
+      // 6. Rideable C2 White Dragon Ground Shadow only (the dragon & mounted Deidara render in top Air layer!)
       for (const dr of s.dragons) {
-        const bob = Math.sin(dr.age * 6) * 5;
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(dr.x, dr.y + 34, 44, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(dr.x, dr.y + 12, 48, 18, 0, 0, Math.PI * 2);
         ctx.fill();
-        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, dr.y - 8 + bob, { size: 118, flipX: dr.facingLeft });
       }
 
       ctx.restore();
@@ -1533,6 +1530,29 @@
           size,
           flipX,
           rotation: flipX ? ang + Math.PI : ang,
+        });
+      }
+
+      // 3b. Rideable Cute C2 White Dragon flying HIGH in top air layer (never hidden behind trees/grass/mobs!)
+      for (const dr of s.dragons) {
+        const bob = Math.sin(dr.age * 6.5) * 6;
+        const flyY = dr.y - 26 + bob;
+        // Bright sky-white wind aura ring around the soaring dragon
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(dr.x, flyY + 18, 56 + 6 * Math.sin(dr.age * 10), 22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, flyY, { size: 132, flipX: dr.facingLeft });
+        // Draw mounted Deidara perched proudly on top of the dragon's back!
+        G.DeidaraArt?.draw?.(ctx, s.owner, {
+          x: dr.x + (dr.facingLeft ? 8 : -8),
+          y: flyY + 6,
+          height: 58 * (s.owner.anim?.scale || 1),
+          state: 'cast',
+          time: dr.age,
+          dir: dr.facingLeft ? 6 : 2,
+          pose: { phase: 'katsu', age: dr.age, phaseAge: dr.age, phaseDuration: 1, moving: false },
         });
       }
 
