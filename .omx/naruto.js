@@ -1,7 +1,7 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
   // Public beta roster. Keep all definitions so hidden characters can return later.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022]);
   const available=G.Catalog.isPlayable;
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
@@ -26,7 +26,8 @@
     ['freeze','Freeze','Freeze','經典 LF2 2.0a・冰之鬥士',['ice'],4,160,122],
     ['firzen','Firzen','Firzen','經典 LF2 2.0a・冰火合體',['ice','fire'],5,180,124],
     ['julian','Julian','Julian','經典 LF2 2.0a・邪鬼',['psychic'],5,200,112],
-    ['firen','Firen','Firen','經典 LF2 2.0a・火之鬥士',['fire'],4,160,124]
+    ['firen','Firen','Firen','經典 LF2 2.0a・火之鬥士',['fire'],4,160,124],
+    ['deidara','Deidara','迪達拉','曉・爆遁藝術',['fire'],5,148,124]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
@@ -36,12 +37,12 @@
     const starter={dex,start,traits:['valiente','leal']};
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
-    const basePixel=(slug.startsWith('jjk-')||['temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['pain','temari','kimimaro'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const basePixel=(slug.startsWith('jjk-')||['temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
+    const pixel=(slug.startsWith('jjk-')||['pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
-      const authored=slug.startsWith('jjk-')||['temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen'].includes(slug);
+      const authored=slug.startsWith('jjk-')||['temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug);
       const count=slug==='kimimaro'?({Idle:2,Walk:3,Hurt:2,Faint:2}[anim]||4):authored?4:anim==='Walk'?4:action?Math.max(...Object.values(action.frames).map(frames=>frames.length)):1;
       const duration=slug==='kimimaro'?({Idle:12,Walk:7,Hurt:6,Faint:9}[anim]||6):authored?(anim==='Idle'?12:anim==='Faint'?9:6):anim==='Walk'?8:action?(action.duration||7):24;
       return [anim,{...geometry,n:count,d:action?.durations||Array(count).fill(duration)}];
@@ -52,6 +53,7 @@
       if(record.ready)return Promise.resolve(true);
       if(slug==='firzen'||slug==='julian'||slug==='firen')return G.LF2BossArt.load(dex).then(()=>{record.ready=true;return true;});
       if(slug==='freeze')return G.LF2Art.load().then(()=>{record.ready=true;return true;});
+      if(slug==='deidara')return G.DeidaraArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='shikamaru')return G.ShikamaruArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='madara')return G.MadaraArt.ready.then(()=>{record.ready=true;return true;});
       if(slug.startsWith('jjk-'))return G.JujutsuArt.load(dex).then(()=>{record.ready=true;return true;});
@@ -131,6 +133,13 @@
         const pose=actor?G.LF2Freeze?.pose(actor):null;
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':pose?'cast':this.cur==='Walk'?'walk':'idle';
         G.LF2Art.draw(ctx,actor||{},{x,y,height:ui?Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75):64*this.scale,state,time:pose?.age??(this.frame*6+this.t)/60,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+      }
+      if(this.dex===30022&&!ui){
+        if(!record.ready){void record.loaded;return;}
+        const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
+        const pose=actor?G.NarutoDeidara?.activeFor(actor):null;
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':pose?'cast':this.cur==='Walk'?'walk':'idle';
+        G.DeidaraArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:pose?.age??(this.frame*6+this.t)/60,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}
@@ -320,11 +329,12 @@
     30020:['經典 LF2・邪鬼','骷髏彈追擊、衝拳和上勾拳近戰，以幻影移形閃避誘敵，再以巨大能量球和大爆炸清場。採用經典 LF2 2.0a 的原版像素動作，自動施放。'],
     30018:['經典 LF2・冰之鬥士','冰波凍住前方敵人，召出冰劍近戰；三連冰柱沿路升起，再以冰旋風捲走敵潮。採用舊版 LF2 2.0a 的像素動作，招式自動施放。'],
     30016:['穢土斑・須佐軍團','開局兩名常駐木分身，升階擴軍、全軍披上須佐；本體蓄勢展開完全體，雙隕石壓境。'],
-    30015:['巨幅裂面・反擊連鎖','連續碎面與巨型裂區壓制敵潮，真反射接獨立反擊；十二級可學裂面殘響。']
+    30015:['巨幅裂面・反擊連鎖','連續碎面與巨型裂區壓制敵潮，真反射接獨立反擊；十二級可學裂面殘響。'],
+    30022:['曉・起爆黏土連鎖藝術','佈設 C1 飛鳥蜘蛛與 C2 巨龍地雷原，喊「喝！」引發骨牌連鎖與藝術昇華大獎；C3 十八番與 C4 迦樓羅清屏收割，瀕死可發動 C0 究極藝術。']
   };
   const learning=document.createElement('div');learning.className='launch-kit';learning.hidden=true;
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
-  const kitLabels={30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
+  const kitLabels={30022:['C1黏土','黏土分身','C2巨龍','藝術昇華','C3十八番','C4迦樓羅'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
   let learningDex;
   let previewDex;
   const syncQuickPick=()=>{
@@ -342,7 +352,7 @@
     detail.querySelector('.launch-name').textContent=isNaruto?record.chinese:'';
     detail.querySelector('.launch-role').textContent=isNaruto?roles[selected]?.[0]||record.team:'';
     detail.querySelector('.launch-description').textContent=isNaruto?roles[selected]?.[1]||'選好角色，準備出發。':'';
-    const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30018?G.LF2?.kit:+selected===30017?[30017,['naruto-shikamaru',...(G.NarutoSkillCatalog?.extraPools.get(30017)||[])].map(id=>{const d=G.Moves.BY_ID[id];return [id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1];})]:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected));
+    const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30022?[30022,['naruto-deidara',...(G.NarutoSkillCatalog?.extraPools.get(30022)||[])].map(id=>{const d=G.Moves.BY_ID[id];return [id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1];})]:+selected===30018?G.LF2?.kit:+selected===30017?[30017,['naruto-shikamaru',...(G.NarutoSkillCatalog?.extraPools.get(30017)||[])].map(id=>{const d=G.Moves.BY_ID[id];return [id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1];})]:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected));
     learning.hidden=!kit;
     if(kit&&learningDex!==selected){
       learning.dataset.skillCount=String(kit[1].length);learning.style.setProperty('--kit-columns',String(kit[1].length));
