@@ -20,7 +20,7 @@
     'deidara-c2',
     'deidara-art',
     'deidara-c3',
-    'deidara-c4',
+    'deidara-rabbit',
   ]);
 
   const states = new Map();
@@ -93,7 +93,7 @@
         prevX: owner.x,
         prevY: owner.y,
         moving: false,
-        cooldowns: { c1: 0, katsu: 2.2, clone: 0, c2: 1.5, c3: 3.0, c4: 5.0 },
+        cooldowns: { c1: 0, katsu: 2.2, clone: 0, c2: 1.5, c3: 3.0, rabbit: 0.6 },
         pose: null,
         roamingSpiders: [], // C1 cute clay spiders that walk around on the road & explode on enemy contact!
         orbitBirds: [],     // Wide-orbit bomber white bird(s) circling Deidara and dropping bombs onto the floor!
@@ -107,7 +107,7 @@
         dragons: [],       // Rideable C2 dragon (follows player, paints mines along path)
         rideSpeedApplied: 0,
         c3Drops: [],       // Falling C3 No.18 with gravity vacuum pull
-        c4Fields: [],      // Player-following mobile micron aura + execute
+        rabbits: [],       // Cute white clay rabbits: 3 random hops then explode in place!
         chainQueue: [],    // Scheduled domino detonations
         blasts: [],        // Cute puffy cloud explosions & Katsu callouts
         c0Used: false,
@@ -204,35 +204,36 @@
         c0Dmg: (820 + 220 * (L - 1)) * atk,
       };
     }
-    if (mode === 'deidara-c3') {
+    if (mode === 'deidara-rabbit') {
       return {
-        kind: 'c3', L, Q, A,
-        submunitions: Math.min(12, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Q),
-        coreRadius: (335 + 28 * (L - 1)) * Math.min(1.5, giantScale),
-        waveRadius: (450 + 32 * (L - 1)) * Math.min(1.5, giantScale),
-        igniteRadius: 540 + 30 * (L - 1),
-        emberRadius: (210 + 20 * (L - 1)) * Math.min(1.4, giantScale),
-        emberDuration: 5.0,
-        emberDps: (42 + 14 * (L - 1)) * atk,
-        coreDmg: (400 + 130 * (L - 1)) * atk,
-        waveDmg: (210 + 68 * (L - 1)) * atk,
-        subDmg: (110 + 32 * (L - 1)) * atk,
-        fallTime: 0.95,
-        cd: Math.max(12, (23 - 1.4 * (L - 1)) * cdMul),
+        kind: 'rabbit', L, Q, A,
+        count: Math.min(6, 2 + Math.floor(L / 2) + Math.floor((Q + 1) / 2)),
+        hops: 3,
+        hopDistMin: 62,
+        hopDistMax: 108,
+        hopDuration: 0.40,
+        pauseDuration: 0.14,
+        fuseDuration: 0.18,
+        blastRadius: (138 + 14 * (L - 1)) * Math.min(1.45, giantScale),
+        dmg: (135 + 42 * (L - 1)) * atk,
+        cd: Math.max(2.2, (4.2 - 0.35 * (L - 1)) * cdMul),
       };
     }
-    // deidara-c4: player-following mobile micron aura + low-HP execute
+    // deidara-c3
     return {
-      kind: 'c4', L, Q, A,
-      stacks: Math.min(8, 4 + Math.floor((L + 1) / 2) + Math.floor(Q / 3)),
-      radius: (340 + 28 * (L - 1) + 10 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-      stackDmg: (92 + 32 * (L - 1)) * atk,
-      pctHp: 0.09 + 0.018 * (L - 1),
-      bossPctCap: 0.025,
-      executePct: 0.22 + 0.03 * (L - 1),
-      statueTime: 0.75,
-      auraTime: 4.0 + 0.35 * (L - 1),
-      cd: Math.max(16, (30 - 1.8 * (L - 1)) * cdMul),
+      kind: 'c3', L, Q, A,
+      submunitions: Math.min(12, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Q),
+      coreRadius: (335 + 28 * (L - 1)) * Math.min(1.5, giantScale),
+      waveRadius: (450 + 32 * (L - 1)) * Math.min(1.5, giantScale),
+      igniteRadius: 540 + 30 * (L - 1),
+      emberRadius: (210 + 20 * (L - 1)) * Math.min(1.4, giantScale),
+      emberDuration: 5.0,
+      emberDps: (42 + 14 * (L - 1)) * atk,
+      coreDmg: (400 + 130 * (L - 1)) * atk,
+      waveDmg: (210 + 68 * (L - 1)) * atk,
+      subDmg: (110 + 32 * (L - 1)) * atk,
+      fallTime: 0.95,
+      cd: Math.max(12, (23 - 1.4 * (L - 1)) * cdMul),
     };
   }
 
@@ -668,30 +669,57 @@
     return true;
   }
 
-  function castC4(s, move) {
+  function pickRabbitHopTarget(x, y, minDist, maxDist) {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const ang = Math.random() * Math.PI * 2;
+      const d = minDist + Math.random() * (maxDist - minDist);
+      const tx = x + Math.cos(ang) * d;
+      const ty = y + Math.sin(ang) * d;
+      if (!G.World?.isFree || G.World.isFree(tx, ty, 12, true)) {
+        return { tx, ty, dir: ang };
+      }
+    }
+    const fallbackAng = Math.random() * Math.PI * 2;
+    return { tx: x + Math.cos(fallbackAng) * 24, ty: y + Math.sin(fallbackAng) * 24, dir: fallbackAng };
+  }
+
+  function castRabbit(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const list = findTargets(owner.x, owner.y, spec.radius + 80, false);
-    if (!list.length) return false;
-
-    setPose(s, 'summon', 0.55, Math.atan2(list[0].y - owner.y, list[0].x - owner.x));
-    s.cooldowns.c4 = spec.cd;
+    setPose(s, 'summon', 0.36, Math.random() * Math.PI * 2);
+    s.cooldowns.rabbit = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
 
-    // Mobile player-following micron aura! Walk through hordes to stack & execute <22% HP mobs!
-    s.c4Fields.push({
-      x: owner.x,
-      y: owner.y,
-      age: 0,
-      statueTime: spec.statueTime,
-      auraTime: spec.auraTime,
-      spec,
-      moveId: move.id,
-      permeated: new Map(),
-      detonated: false,
-      tickTimer: 0,
-    });
+    for (let i = 0; i < spec.count; i++) {
+      if (s.rabbits.length >= 14) s.rabbits.shift();
+      const spawnAng = (Math.PI * 2 * i) / Math.max(1, spec.count) + Math.random() * 0.8;
+      const sx = owner.x + Math.cos(spawnAng) * 20;
+      const sy = owner.y + Math.sin(spawnAng) * 20;
+      const first = pickRabbitHopTarget(sx, sy, spec.hopDistMin, spec.hopDistMax);
+      s.rabbits.push({
+        x: sx,
+        y: sy,
+        startX: sx,
+        startY: sy,
+        targetX: first.tx,
+        targetY: first.ty,
+        facingLeft: Math.cos(first.dir) < 0,
+        hopIndex: 0,       // 0, 1, 2 -> 3 hops total
+        maxHops: spec.hops,
+        phase: 'hop',      // 'hop' -> 'pause' -> 'hop' -> ... -> 'fuse' -> BOOM!
+        phaseAge: 0,
+        hopDuration: spec.hopDuration,
+        pauseDuration: spec.pauseDuration,
+        fuseDuration: spec.fuseDuration,
+        hopDistMin: spec.hopDistMin,
+        hopDistMax: spec.hopDistMax,
+        blastRadius: spec.blastRadius,
+        damage: spec.dmg,
+        moveId: move.id,
+        z: 0,
+      });
+    }
     return true;
   }
 
@@ -754,7 +782,7 @@
       else if (m.digiMode === 'deidara-clone') m.t = s.cooldowns.clone;
       else if (m.digiMode === 'deidara-c2') m.t = s.cooldowns.c2;
       else if (m.digiMode === 'deidara-c3') m.t = s.cooldowns.c3;
-      else if (m.digiMode === 'deidara-c4') m.t = s.cooldowns.c4;
+      else if (m.digiMode === 'deidara-rabbit') m.t = s.cooldowns.rabbit;
     }
 
     for (const [e, mk] of s.marks) {
@@ -774,8 +802,8 @@
     const mC3 = moveByMode(owner, 'deidara-c3');
     if (mC3 && s.cooldowns.c3 <= EPS) castC3(s, mC3);
 
-    const mC4 = moveByMode(owner, 'deidara-c4');
-    if (mC4 && s.cooldowns.c4 <= EPS) castC4(s, mC4);
+    const mRabbit = moveByMode(owner, 'deidara-rabbit');
+    if (mRabbit && s.cooldowns.rabbit <= EPS) castRabbit(s, mRabbit);
 
     if (mC1 && s.cooldowns.katsu <= EPS) triggerKatsuPulse(s);
 
@@ -1225,46 +1253,56 @@
       if (ez.age >= ez.duration) s.emberZones.splice(i, 1);
     }
 
-    // 7. Update C4 Karura Mobile Player-Following Micron Aura + Execute <22% HP!
-    for (let i = s.c4Fields.length - 1; i >= 0; i--) {
+    // 7. Update Hopping Clay Rabbits: 3 random hops, then explode in place!
+    for (let i = s.rabbits.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
-      const c4 = s.c4Fields[i];
-      c4.age += dt;
-      // Aura follows Deidara so you actively roam through hordes to stack & execute!
-      c4.x = owner.x;
-      c4.y = owner.y;
-      if (c4.age >= c4.statueTime && !c4.detonated) {
-        const auraAge = c4.age - c4.statueTime;
-        c4.tickTimer += dt;
-        if (c4.tickTimer >= 0.45) {
-          c4.tickTimer = 0;
-          for (const e of findTargets(c4.x, c4.y, c4.spec.radius, false)) {
-            if (!stateLegal(s)) return;
-            // Execute low-HP normal enemies on contact with micron cloud!
-            if (!strong(e) && e.maxHp > 0 && (e.hp / e.maxHp) <= c4.spec.executePct) {
-              dealDamage(s, e, e.hp + 10, c4.moveId, 'C4・微米斬殺', '#f5d0fe');
-              continue;
-            }
-            e.slowT = Math.max(e.slowT || 0, 0.55);
-            e.slowMul = Math.min(e.slowMul || 1, strong(e) ? 0.85 : 0.72);
-            c4.permeated.set(e, Math.min(c4.spec.stacks, (c4.permeated.get(e) || 0) + 1));
+      const rb = s.rabbits[i];
+      rb.phaseAge += dt;
+      if (rb.phase === 'hop') {
+        const p = clamp(rb.phaseAge / rb.hopDuration, 0, 1);
+        rb.x = rb.startX + (rb.targetX - rb.startX) * p;
+        rb.y = rb.startY + (rb.targetY - rb.startY) * p;
+        rb.z = Math.sin(p * Math.PI) * 28;
+        if (p >= 1) {
+          rb.x = rb.targetX;
+          rb.y = rb.targetY;
+          rb.z = 0;
+          rb.hopIndex++;
+          rb.phaseAge = 0;
+          if (rb.hopIndex >= rb.maxHops) {
+            rb.phase = 'fuse';
+          } else {
+            rb.phase = 'pause';
           }
         }
-        if (auraAge >= c4.auraTime) {
-          c4.detonated = true;
-          setPose(s, 'katsu', 0.45, 0);
-          addBlast(s, c4.x, c4.y, c4.spec.radius, 'c4', 'C4・微米收割・喝！！');
-          const artMove = moveByMode(owner, 'deidara-art');
-          const artMul = artMove ? (1 + 0.25 * rank(artMove)) : 1;
-          for (const [e, stacks] of c4.permeated) {
-            if (!stateLegal(s)) return;
-            if (!targetable(e)) continue;
-            const pctPerStack = strong(e) ? c4.spec.bossPctCap : c4.spec.pctHp;
-            const total = stacks * (c4.spec.stackDmg + (e.maxHp || 100) * pctPerStack) * artMul;
-            if (!dealDamage(s, e, total, c4.moveId, 'C4・迦樓羅分解', '#f5d0fe')) return;
-          }
-          s.stats.detonations++;
-          s.c4Fields.splice(i, 1);
+      } else if (rb.phase === 'pause') {
+        rb.z = 0;
+        if (rb.phaseAge >= rb.pauseDuration) {
+          const next = pickRabbitHopTarget(rb.x, rb.y, rb.hopDistMin, rb.hopDistMax);
+          rb.startX = rb.x;
+          rb.startY = rb.y;
+          rb.targetX = next.tx;
+          rb.targetY = next.ty;
+          rb.facingLeft = Math.cos(next.dir) < 0;
+          rb.phase = 'hop';
+          rb.phaseAge = 0;
+        }
+      } else if (rb.phase === 'fuse') {
+        rb.z = 0;
+        if (rb.phaseAge >= rb.fuseDuration) {
+          s.rabbits.splice(i, 1);
+          triggerExplosion(s, {
+            x: rb.x,
+            y: rb.y,
+            radius: rb.blastRadius,
+            damage: rb.damage,
+            moveId: rb.moveId,
+            label: '蹦跳小兔・喝！',
+            style: 'normal',
+            text: '小兔・喝！',
+            needLos: false,
+            knock: 48,
+          });
         }
       }
     }
@@ -1328,25 +1366,7 @@
         ctx.stroke();
       }
 
-      // 3. C4 Player-Following Mobile Micron Aura (strictly alpha <= 0.14 so enemy projectiles stay vivid)
-      for (const c4 of s.c4Fields) {
-        if (c4.age >= c4.statueTime) {
-          const r = c4.spec.radius;
-          ctx.fillStyle = 'rgba(245, 208, 254, 0.11)';
-          ctx.beginPath();
-          ctx.arc(c4.x, c4.y, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(253, 230, 138, 0.72)';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([10, 8]);
-          ctx.beginPath();
-          ctx.arc(c4.x, c4.y, r, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      }
-
-      // 4. C3 Gravity Vacuum Drop Ring
+      // 3. C3 Gravity Vacuum Drop Ring
       for (const c3 of s.c3Drops) {
         if (!c3.detonated) {
           const p = clamp(c3.age / c3.fallTime, 0, 1);
@@ -1513,13 +1533,38 @@
         }
       }
 
-      // 5. Rising C4 Cute Karura Statue
-      for (const c4 of s.c4Fields) {
-        if (c4.age < c4.statueTime) {
-          const p = clamp(c4.age / c4.statueTime, 0, 1);
-          const size = 64 + p * 90;
-          G.DeidaraArt?.drawClay?.(ctx, 'c4Karura', c4.x, c4.y - 45 - p * 22, { size, flash: p > 0.75 ? (p - 0.75) * 3 : 0 });
+      // 5. Cute Hopping White Clay Rabbits (3 random hops -> squash & flash -> BOOM!)
+      for (const rb of s.rabbits) {
+        const shadowScale = clamp(1 - rb.z / 56, 0.45, 1);
+        ctx.fillStyle = `rgba(0,0,0,${0.24 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(rb.x, rb.y + 10, 14 * shadowScale, 5.5 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        let scaleX = 1, scaleY = 1, flash = 0;
+        if (rb.phase === 'hop') {
+          const p = clamp(rb.phaseAge / rb.hopDuration, 0, 1);
+          const airStretch = Math.sin(p * Math.PI);
+          scaleX = 1 - 0.14 * airStretch;
+          scaleY = 1 + 0.18 * airStretch;
+        } else if (rb.phase === 'pause') {
+          const p = clamp(rb.phaseAge / rb.pauseDuration, 0, 1);
+          const squash = Math.sin(p * Math.PI);
+          scaleX = 1 + 0.18 * squash;
+          scaleY = 1 - 0.18 * squash;
+        } else if (rb.phase === 'fuse') {
+          const p = clamp(rb.phaseAge / rb.fuseDuration, 0, 1);
+          scaleX = 1 + 0.24 * p;
+          scaleY = 1 + 0.24 * p;
+          flash = 0.4 + 0.6 * p;
         }
+        G.DeidaraArt?.drawClay?.(ctx, 'rabbit', rb.x, rb.y - rb.z, {
+          size: 40,
+          flipX: rb.facingLeft,
+          scaleX,
+          scaleY,
+          flash,
+        });
       }
 
       // 6. Cute Puffy Cloud Explosions, Shockwaves & Manga "喝!" Callouts
@@ -1622,10 +1667,8 @@
       const left = Math.max(0, dr.duration - dr.age);
       return { label: `騎龍 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, dr.duration) };
     }
-    if (move.digiMode === 'deidara-c4' && s.c4Fields.length) {
-      const c4 = s.c4Fields[0];
-      const left = Math.max(0, c4.statueTime + c4.auraTime - c4.age);
-      return { label: `領域 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, c4.statueTime + c4.auraTime) };
+    if (move.digiMode === 'deidara-rabbit' && s.rabbits.length) {
+      return { label: `小兔 ${s.rabbits.length}隻`, fraction: 1 };
     }
     const key = move.digiMode.replace('deidara-', '');
     const rem = s.cooldowns[key] || 0;
@@ -1695,6 +1738,8 @@
       if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
       const c3 = moveByMode(player, 'deidara-c3');
       if (c3) items.push(`C3子母彈 ${Math.min(12, (rank(c3) >= 2 ? 2 : 0) + (rank(c3) >= 4 ? 2 : 0) + bonus)}`);
+      const rb = moveByMode(player, 'deidara-rabbit');
+      if (rb) items.push(`蹦跳小兔 ${Math.min(6, 2 + Math.floor(rank(rb) / 2) + Math.floor((bonus + 1) / 2))}隻`);
       return items.join(' · ') || '起爆黏土數量與連鎖規模提升';
     });
   }
@@ -1715,7 +1760,7 @@
     castClone,
     castC2,
     castC3,
-    castC4,
+    castRabbit,
     clearPath,
     stats: (owner = G.Game?.player) => {
       const s = stateFor(owner);
