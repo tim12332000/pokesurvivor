@@ -94,7 +94,7 @@
         moving: false,
         cooldowns: { c1: 0, katsu: 2.2, clone: 0, c2: 1.5, c3: 3.0, c4: 5.0 },
         pose: null,
-        orbitSpiders: [],  // C1 close-range defensive spider ring around player
+        roamingSpiders: [], // C1 cute clay spiders that walk around on the road & explode on enemy contact!
         projectiles: [],   // C1 birds (XP-pulling), C2 rockets
         mines: [],         // Ground residual C1 clay & C2 macaron landmines
         marks: new Map(),  // enemy -> { stacks, until }
@@ -138,15 +138,17 @@
 
     if (mode === 'deidara-c1') {
       const count = Math.min(10, 2 + (L - 1) + Math.floor((Q + 1) / 2));
-      const spiders = Math.min(6, 1 + Math.floor(L / 2) + Math.floor(Q / 3));
+      const maxSpiders = Math.min(10, 3 + (L - 1) + Math.floor((Q + 1) / 2));
+      const spiderSpawn = Math.min(3, 1 + Math.floor((L + 1) / 3) + Math.floor(Q / 4));
       return {
         kind: 'c1', L, Q, A,
         count,
-        spiders,
-        orbitRadius: 62 + 6 * (L - 1),
+        maxSpiders,
+        spiderSpawn,
+        spiderBlastRadius: (82 + 10 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
         range: (380 + 24 * (L - 1)) * Math.min(1.4, giantScale),
         impactDmg: (8 + 2 * (L - 1)) * atk,
-        spiderDmg: (32 + 10 * (L - 1)) * atk,
+        spiderDmg: (58 + 18 * (L - 1)) * atk,
         katsuDmg: (54 + 18 * (L - 1)) * atk,
         blastRadius: (98 + 14 * (L - 1) + 5 * Math.min(8, Q)) * Math.min(1.5, giantScale),
         speed: 440 + 25 * (L - 1),
@@ -521,14 +523,27 @@
     const list = findTargets(owner.x, owner.y, spec.range, true)
       .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
 
-    // Refill orbital close-range guard spiders up to spec.spiders
-    while (s.orbitSpiders.length < spec.spiders) {
-      s.orbitSpiders.push({
-        angle: (Math.PI * 2 * s.orbitSpiders.length) / Math.max(1, spec.spiders),
-        cooldown: 0,
+    // Summon cute roaming clay spiders that wander on the road & explode when touching enemies!
+    for (let k = 0; k < spec.spiderSpawn && s.roamingSpiders.length < spec.maxSpiders; k++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sx = owner.x + Math.cos(ang) * 26;
+      const sy = owner.y + Math.sin(ang) * 26;
+      s.roamingSpiders.push({
+        x: G.World?.isFree?.(sx, sy, 8, true) ? sx : owner.x,
+        y: G.World?.isFree?.(sx, sy, 8, true) ? sy : owner.y,
+        dir: ang,
+        wanderTimer: 0.7 + Math.random() * 1.1,
+        speed: 92 + Math.random() * 24,
+        chaseSpeed: 195,
+        age: 0,
+        life: 16.0,
+        damage: spec.spiderDmg,
+        blastRadius: spec.spiderBlastRadius,
+        moveId: move.id,
+        chasing: false,
       });
     }
-    if (!list.length) return false;
+    if (!list.length) return s.roamingSpiders.length > 0;
 
     const primary = list[0];
     const baseAngle = Math.atan2(primary.y - owner.y, primary.x - owner.x);
@@ -842,28 +857,68 @@
 
     if (mC1 && s.cooldowns.katsu <= EPS) triggerKatsuPulse(s);
 
-    // 1. Update C1 Orbital Guard Spiders (anti-melee defensive ring around player!)
-    if (mC1 && s.orbitSpiders.length) {
-      const c1Spec = profile(owner, mC1);
-      for (const sp of s.orbitSpiders) {
-        if (!stateLegal(s)) return;
-        sp.angle += dt * 2.8;
-        sp.cooldown = Math.max(0, sp.cooldown - dt);
-        const sx = owner.x + Math.cos(sp.angle) * c1Spec.orbitRadius;
-        const sy = owner.y + Math.sin(sp.angle) * c1Spec.orbitRadius;
-        sp.x = sx;
-        sp.y = sy;
-        if (sp.cooldown <= 0) {
-          for (const e of G.EnemyMgr.queryCircle(sx, sy, 32)) {
-            if (targetable(e) && dist(sx, sy, e.x, e.y) <= (e.r || 14) + 18) {
-              sp.cooldown = 1.1;
-              addMark(s, e, 1);
-              addBlast(s, sx, sy, 48, 'normal', '');
-              dealDamage(s, e, c1Spec.spiderDmg, mC1.id, 'C1・護衛小蜘蛛', '#fde68a', 42, owner.x, owner.y);
-              break;
-            }
-          }
+    // 1. Update C1 Autonomous Roaming Clay Spiders (walk around on the road, chase nearby enemies & explode on contact!)
+    for (let i = s.roamingSpiders.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const sp = s.roamingSpiders[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
+        s.roamingSpiders.splice(i, 1);
+        continue;
+      }
+
+      // Check for nearby enemy to lock onto & rush, or explode immediately on contact
+      let nearest = null, bestD = 175;
+      for (const e of G.EnemyMgr.queryCircle(sp.x, sp.y, 175)) {
+        if (!targetable(e)) continue;
+        const d = dist(sp.x, sp.y, e.x, e.y);
+        if (d < bestD) { bestD = d; nearest = e; }
+      }
+
+      if (nearest && bestD <= (nearest.r || 14) + 18) {
+        // Touched enemy -> BOOM! Real AOE explosion + domino chain ignition!
+        s.roamingSpiders.splice(i, 1);
+        triggerExplosion(s, {
+          x: sp.x, y: sp.y,
+          radius: sp.blastRadius,
+          damage: sp.damage,
+          moveId: sp.moveId,
+          label: 'C1・漫步黏土蜘蛛',
+          style: 'normal',
+          text: '喝！',
+          knock: 36,
+        });
+        continue;
+      }
+
+      let spd = sp.speed;
+      if (nearest) {
+        sp.chasing = true;
+        sp.dir = Math.atan2(nearest.y - sp.y, nearest.x - sp.x);
+        spd = sp.chaseSpeed;
+      } else {
+        sp.chasing = false;
+        sp.wanderTimer -= dt;
+        const distOwner = dist(sp.x, sp.y, owner.x, owner.y);
+        if (distOwner > 360) {
+          // Gently stroll back toward Deidara so spiders stay around the action
+          sp.dir = Math.atan2(owner.y - sp.y, owner.x - sp.x) + (Math.random() - 0.5) * 0.7;
+          sp.wanderTimer = 0.9;
+        } else if (sp.wanderTimer <= 0) {
+          sp.dir += (Math.random() - 0.5) * 2.2;
+          sp.wanderTimer = 0.7 + Math.random() * 1.2;
         }
+      }
+
+      const nx = sp.x + Math.cos(sp.dir) * spd * dt;
+      const ny = sp.y + Math.sin(sp.dir) * spd * dt;
+      if (G.World?.isFree?.(nx, ny, 8, true)) {
+        sp.x = nx;
+        sp.y = ny;
+      } else {
+        // Bounce smoothly off walls & keep strolling
+        sp.dir += Math.PI * 0.65 + (Math.random() - 0.5) * 0.6;
+        sp.wanderTimer = 0.5;
       }
     }
 
@@ -1365,10 +1420,20 @@
       if (!stateLegal(s)) continue;
       ctx.save();
 
-      // 1. C1 Orbital Guard Spiders patrolling around Deidara
-      for (const sp of s.orbitSpiders) {
-        if (!Number.isFinite(sp.x)) continue;
-        G.DeidaraArt?.drawClay?.(ctx, 'c1Spider', sp.x, sp.y, { size: 30, alpha: sp.cooldown > 0.3 ? 0.55 : 1 });
+      // 1. C1 Autonomous Roaming Clay Spiders strolling on the road with cute waddle animation
+      for (const sp of s.roamingSpiders) {
+        const waddle = Math.sin(sp.age * (sp.chasing ? 22 : 13)) * 0.2;
+        const hop = Math.abs(Math.sin(sp.age * (sp.chasing ? 16 : 9))) * 3.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y + 9, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        G.DeidaraArt?.drawClay?.(ctx, 'c1Spider', sp.x, sp.y - hop, {
+          size: sp.chasing ? 36 : 32,
+          flipX: Math.cos(sp.dir) < 0,
+          rotation: waddle,
+          flash: sp.chasing ? 0.2 : 0,
+        });
       }
 
       // 2. Cute Taunt-Magnet Clay Clones (with visible magnetic taunt ring!)
@@ -1593,7 +1658,7 @@
     G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
       const items = [];
       const c1 = moveByMode(player, 'deidara-c1');
-      if (c1) items.push(`C1白文鳥 ${Math.min(10, 2 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))} · 護衛蜘蛛 ${Math.min(6, 1 + Math.floor(rank(c1) / 2) + Math.floor(bonus / 3))}`);
+      if (c1) items.push(`C1白文鳥 ${Math.min(10, 2 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))} · 漫步蜘蛛上限 ${Math.min(10, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
       const c2 = moveByMode(player, 'deidara-c2');
       if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
       const c3 = moveByMode(player, 'deidara-c3');
