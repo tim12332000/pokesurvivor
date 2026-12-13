@@ -139,7 +139,7 @@
         const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
         if(actor&&G.NarutoDeidara?.stateFor?.(actor)?.dragons?.length)return;
         const pose=actor?G.NarutoDeidara?.activeFor(actor):null;
-        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':pose?'cast':this.cur==='Walk'?'walk':'idle';
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':this.cur==='Walk'?'walk':pose?'cast':'idle';
         G.DeidaraArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:pose?.age??(this.frame*6+this.t)/60,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){

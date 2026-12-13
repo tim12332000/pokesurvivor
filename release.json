@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.13-f9b9d281",
-  "sourceCommit": "51ac10ce28b904b4778cc187673d5656a2f2b669",
+  "version": "v2026.12.13-c60a5485",
+  "sourceCommit": "e473fb5a82defe85889864ad21a06b42d8090ade",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "3b56171dd2ac7b2f215b3a624e1dcbcc6a4e5cac",
+  "previousStaticCommit": "26c43cb8bcd02d5424905f3419a92e26d7d68a1b",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "fa8dd3087c0e92a08b90df93cb5a93b766f35ae1d1f5e71e0a56d33e18ad071b",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "f4b38d429646f58b21665d8f0ca3a8573299148b711c12d9932228a5eca49bd8",
+    ".omx/digimon.html": "fad143c1fc53c2b5aaa6dfc2379031657332076194ce7d12b3976945d11f849e",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -79,7 +79,7 @@
     ".omx/naruto-temari.js": "666f2d3211b83e6c4563f0ade90492abd38c310731d15a4de4cd160b5ca72c4f",
     ".omx/naruto-tenten.js": "ced5cf0e57e4023991c57aabb3128298b9e6d3a7461d5b571029000c131337bf",
     ".omx/naruto-training.js": "6a59bccdb5d113e072b883cc651737bb9cb65e7dba0b4f0e829486fa6377fef5",
-    ".omx/naruto.js": "416c567e6f470e7af5e941bb388840792c170b9b604736ea4df21b5ab8215304",
+    ".omx/naruto.js": "6ee531a90aff5e2766cd3da5b83c5196a937f4e5363d6714eb5a4da97423168b",
     ".omx/naruto/sprites-data.js": "ebae4ad86450ba82cd055d0129a45ec54a2cf1f6d1ca465dd2d5495c08e8034c",
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
     ".omx/percent-health-damage.js": "5af1940604495c4b038d236451e0382f90677d1317d511766e491c8ec3bcbdbc",
@@ -194,6 +194,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "380af3d5dbf87ea9f09aac4f5910a4e5d4f6947cf78c35b8db8f800d36b63c3e"
+    "version.json": "7d566bf3cc7163a548e6247022e3af7ffa7193f4a49aeecfbe1d0fca5fa1bfd1"
   }
 }
