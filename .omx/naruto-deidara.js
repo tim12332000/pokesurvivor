@@ -434,27 +434,7 @@
           });
         }
       }
-      for (const cl of s.clones) {
-        if (cl.detonated) continue;
-        if (dist(x, y, cl.x, cl.y) <= igniteRange) {
-          cl.detonated = true;
-          s.chainQueue.push({
-            delay: 0.06,
-            x: cl.x,
-            y: cl.y,
-            radius: cl.blastRadius,
-            damage: cl.damage,
-            moveId: 'naruto-deidara-clone',
-            label: '起爆黏土分身',
-            style: 'c2',
-            chainId,
-            hop: hop + 1,
-            chainCountRef,
-            allowJackpot,
-            spawnMud: { radius: cl.mudRadius, duration: cl.mudDuration },
-          });
-        }
-      }
+      // Stationary white clay clones are NOT chain-detonated by friendly blasts; only enemy contact triggers them!
     }
 
     // "Art is an Explosion!" — Simple & ultra-satisfying: after every non-echo explosion, explode again +1..+5 times (1 per level)!
@@ -1035,7 +1015,8 @@
         s.clones.splice(i, 1);
         continue;
       }
-      // Explode immediately when any enemy touches the clay clone
+      // Explode only when an enemy touches the clay clone (after a brief 0.4s placement arm)
+      if (cl.age < 0.4) continue;
       for (const e of G.EnemyMgr.queryCircle(cl.x, cl.y, 40)) {
         if (targetable(e) && dist(cl.x, cl.y, e.x, e.y) <= (e.r || 14) + 22) {
           cl.detonated = true;
