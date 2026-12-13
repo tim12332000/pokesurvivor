@@ -110,6 +110,8 @@
         rabbits: [],       // Cute white clay rabbits: 3 random hops then explode in place!
         chainQueue: [],    // Scheduled domino detonations
         blasts: [],        // Cute puffy cloud explosions & Katsu callouts
+        cutIn: null,       // Iconic Naruto anime top-panel close-up Cut-in ("藝術就是爆炸！！")
+        screenFlash: null, // Anime dark-sky contrast + white flash for C0/C3 Patrick Star pillar
         c0Used: false,
         invulnUntil: 0,
         stats: {
@@ -341,7 +343,7 @@
     s.blasts.push({
       x, y, radius, style, text,
       age: 0,
-      duration: style === 'c0' ? 1.35 : style === 'c3' ? 0.95 : style === 'jackpot' || style === 'super' ? 0.65 : 0.42,
+      duration: style === 'c0' ? 1.55 : style === 'c3' ? 1.35 : style === 'jackpot' || style === 'super' ? 0.65 : 0.42,
     });
   }
 
@@ -647,6 +649,7 @@
     s.cooldowns.c3 = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
+    s.cutIn = { age: 0, duration: Math.min(0.82, spec.fallTime * 0.88) };
 
     s.c3Drops.push({
       x: best.x,
@@ -727,6 +730,8 @@
     owner.hp = Math.max(1, Math.round((owner.maxHp || 100) * 0.25));
     s.invulnUntil = s.clock + 1.4;
     setPose(s, 'katsu', 0.85, 0);
+    s.cutIn = { age: 0, duration: 0.90 };
+    s.screenFlash = { age: 0, duration: 1.25, strength: 0.65 };
 
     clearEnemyProjectilesIn(owner.x, owner.y, spec.c0Radius);
     const chainId = ++serial;
@@ -1120,6 +1125,7 @@
       }
       if (!c3.detonated && c3.age >= c3.fallTime) {
         c3.detonated = true;
+        s.screenFlash = { age: 0, duration: 1.05, strength: 0.48 };
         setPose(s, 'katsu', 0.42, Math.atan2(c3.y - owner.y, c3.x - owner.x));
         const chainId = ++serial;
         const chainRef = { count: 0 };
@@ -1296,6 +1302,14 @@
     for (let i = s.blasts.length - 1; i >= 0; i--) {
       s.blasts[i].age += dt;
       if (s.blasts[i].age >= s.blasts[i].duration) s.blasts.splice(i, 1);
+    }
+    if (s.cutIn) {
+      s.cutIn.age += dt;
+      if (s.cutIn.age >= s.cutIn.duration) s.cutIn = null;
+    }
+    if (s.screenFlash) {
+      s.screenFlash.age += dt;
+      if (s.screenFlash.age >= s.screenFlash.duration) s.screenFlash = null;
     }
   }
 
@@ -1532,6 +1546,19 @@
         });
       }
 
+      // 5b. Stormy anime twilight backdrop BEFORE blasts so the pure-white Patrick Star pillar glows blindingly bright!
+      if (s.screenFlash) {
+        const ft = clamp(s.screenFlash.age / s.screenFlash.duration, 0, 1);
+        if (ft >= 0.14) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          const darkAlpha = (1 - (ft - 0.14) / 0.86) * 0.42;
+          ctx.fillStyle = `rgba(15, 23, 42, ${darkAlpha})`;
+          ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.restore();
+        }
+      }
+
       // 6. Cute Puffy Cloud Explosions, Shockwaves & Manga "喝!" Callouts
       for (const b of s.blasts) {
         const t = clamp(b.age / b.duration, 0, 1);
@@ -1540,28 +1567,48 @@
         const alpha = 1 - t;
 
         if (b.style === 'c0' || b.style === 'c3') {
-          // Iconic Naruto Chapter 362 C0 / C3 radiant pure-white "Patrick Star" explosion sprite (no pink!)
+          // Exact Naruto anime C0 / C3 "Patrick Star" pure-white light pillar rising dramatically from the ground!
           const isC0 = b.style === 'c0';
-          const R = r * (isC0 ? 1.0 : 0.92);
+          const R = r * (isC0 ? 0.95 : 0.88);
+          const baseY = b.y + R * 0.28;
 
-          // 1. Expanding pure-white & pale-gold shockwave halo behind the Patrick Star blast
-          const halo = ctx.createRadialGradient(b.x, b.y, R * 0.12, b.x, b.y, R * 1.12);
-          halo.addColorStop(0, `rgba(255,255,255,${0.92 * alpha})`);
-          halo.addColorStop(0.52, `rgba(254,249,195,${0.55 * alpha})`);
-          halo.addColorStop(0.84, `rgba(224,242,254,${0.25 * alpha})`);
+          // 1. Expanding icy-white radiant glow aura around the pillar
+          const halo = ctx.createRadialGradient(b.x, b.y - R * 0.25, R * 0.1, b.x, b.y - R * 0.25, R * 1.15);
+          halo.addColorStop(0, `rgba(255,255,255,${0.90 * alpha})`);
+          halo.addColorStop(0.50, `rgba(216,243,255,${0.52 * alpha})`);
+          halo.addColorStop(0.84, `rgba(186,230,253,${0.22 * alpha})`);
           halo.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(b.x, b.y, R * 1.12, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y - R * 0.25, R * 1.15, 0, Math.PI * 2);
           ctx.fill();
 
-          // 2. Draw the high-detail manga Patrick Star explosion sprite (pops up dynamically, flashes pure white on impact)
-          const popScale = t < 0.16 ? (0.45 + (t / 0.16) * 0.65) : (1.10 - (t - 0.16) * 0.08);
-          const spriteSize = R * 2.08 * popScale;
-          const flashAmt = t < 0.18 ? (1 - t / 0.18) * 0.72 : 0;
-          const drewSprite = G.DeidaraArt?.drawStarburst?.(ctx, b.x, b.y, {
+          // 2. Horizontal wide sky shockwave cloud rings expanding outward (matching the anime screenshot!)
+          const ringAlpha = clamp((1 - t * 0.95) * 0.72, 0, 1);
+          ctx.strokeStyle = `rgba(240, 249, 255, ${ringAlpha})`;
+          ctx.lineWidth = (isC0 ? 7 : 5) * (1 - t * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(b.x, baseY - R * 0.75, R * (0.65 + 0.85 * ease), R * (0.14 + 0.12 * ease), 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha * 0.85})`;
+          ctx.lineWidth = (isC0 ? 5 : 3.5) * (1 - t * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(b.x, baseY - R * 1.12, R * (0.42 + 0.55 * ease), R * (0.10 + 0.08 * ease), 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 3. The iconic Patrick Star pure-white light pillar shooting skyward from flat ground base!
+          const rise = t < 0.16 ? (t / 0.16) : 1;
+          const riseEase = 1 - Math.pow(1 - rise, 3);
+          const scaleY = 0.25 + 0.82 * riseEase;
+          const scaleX = 0.78 + 0.28 * riseEase;
+          const spriteSize = R * 2.12;
+          const flashAmt = t < 0.18 ? (1 - t / 0.18) * 0.65 : 0;
+          const drewSprite = G.DeidaraArt?.drawStarburst?.(ctx, b.x, baseY, {
             size: spriteSize,
-            alpha: clamp(alpha * 1.15, 0, 1),
+            scaleX,
+            scaleY,
+            alpha: clamp(alpha * 1.35, 0, 1),
             flash: flashAmt,
           });
 
@@ -1571,13 +1618,6 @@
             ctx.arc(b.x, b.y, R * 0.85, 0, Math.PI * 2);
             ctx.fill();
           }
-
-          // 3. Crisp anime shockwave ring
-          ctx.strokeStyle = `rgba(255,255,255,${0.88 * alpha})`;
-          ctx.lineWidth = (isC0 ? 6 : 4) * alpha;
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, R * (0.58 + 0.55 * ease), 0, Math.PI * 2);
-          ctx.stroke();
         } else {
           const isGold = b.style === 'jackpot' || b.style === 'super';
           const grad = ctx.createRadialGradient(b.x, b.y, r * 0.08, b.x, b.y, r);
@@ -1624,6 +1664,24 @@
           ctx.fillText(b.text, b.x, ty);
           ctx.restore();
         }
+      }
+
+      // 7. Brief pure-white initial detonation flash on top
+      if (s.screenFlash) {
+        const ft = clamp(s.screenFlash.age / s.screenFlash.duration, 0, 1);
+        if (ft < 0.14) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - ft / 0.14) * s.screenFlash.strength})`;
+          ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.restore();
+        }
+      }
+
+      // 8. Top-panel Anime Cut-in Banner ("藝術就是爆炸！！ / 芸術は爆発なのだァァ！！")
+      if (s.cutIn) {
+        const ct = clamp(s.cutIn.age / s.cutIn.duration, 0, 1);
+        G.DeidaraArt?.drawCutIn?.(ctx, ct);
       }
 
       ctx.restore();

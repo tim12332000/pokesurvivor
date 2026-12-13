@@ -54,13 +54,34 @@
     const named = name => prefix ? prefix + name[0].toUpperCase() + name.slice(1) : name;
     const idle = prefix ? prefix + 'Idle' : 'idle';
     const walkTime = Math.max(0, Number(pose?.walkTime ?? time) || 0);
-    const walkIndex = 1 + Math.floor(walkTime * 10) % 2;
-    const walkKey = (facing, index = walkIndex) =>
-      (facing === 'down' ? 'frontRun' : facing === 'up' ? 'backRun' : 'run') + index;
+    // 4-beat lively chibi run cycle: run1 -> idle -> run2 -> idle so feet visibly stride instead of gliding
+    const cycleFor = (facing, tSec) => {
+      const step = Math.floor(tSec * 9.5) % 4;
+      const baseIdle = facing === 'down' ? 'frontIdle' : facing === 'up' ? 'backIdle' : 'idle';
+      const baseRun = facing === 'down' ? 'frontRun' : facing === 'up' ? 'backRun' : 'run';
+      if (step === 0) return { key: baseRun + '1', step };
+      if (step === 2) return { key: baseRun + '2', step };
+      return { key: baseIdle, step };
+    };
+    const walkMotion = (facing, tSec) => {
+      const phase = tSec * 9.5 * Math.PI * 0.5;
+      const bounce = Math.abs(Math.sin(phase));
+      const stride = Math.sin(phase);
+      const isSide = facing === 'left' || facing === 'right';
+      return {
+        bobY: -bounce * 4.5,
+        scaleX: 1 + (1 - bounce) * 0.06,
+        scaleY: 1 - (1 - bounce) * 0.06 + bounce * 0.04,
+        tilt: isSide ? 0.065 * bounce : 0.045 * stride,
+      };
+    };
 
     let key = idle;
+    let motion = null;
     if (state === 'walk' || state === 'move') {
-      key = walkKey(movementDirection, 1 + Math.floor(age * 10) % 2);
+      const c = cycleFor(movementDirection, walkTime);
+      key = c.key;
+      motion = walkMotion(movementDirection, walkTime);
     } else if (state === 'hurt') {
       key = 'hurt';
     } else if (state === 'faint' || state === 'death') {
@@ -89,16 +110,18 @@
 
     const frames = metadata.sheets.body.frames;
     const frame = frames[key] || frames[idle];
-    const result = { ...frame, key, sheet: 'body', direction: d, source: metadata.sheets.body.source, state };
+    const result = { ...frame, key, sheet: 'body', direction: d, source: metadata.sheets.body.source, state, motion };
     if (composite) {
-      const lowerKey = walkKey(movementDirection);
+      const lower = cycleFor(movementDirection, walkTime);
+      result.motion = walkMotion(movementDirection, walkTime);
       result.lowerFrame = {
-        ...frames[lowerKey],
-        key: lowerKey,
+        ...frames[lower.key],
+        key: lower.key,
         sheet: 'body',
         direction: movementDirection,
         source: metadata.sheets.body.source,
         state: 'walk',
+        motion: result.motion,
       };
       result.splitHeight = 0.34;
     }
@@ -108,9 +131,15 @@
   function paintFrame(ctx, frame, options) {
     const [sx, sy, sw, sh] = frame.rect;
     const k = (options.height ?? 64) / frame.bodyHeight;
+    const m = frame.motion;
+    const bobY = m?.bobY ?? 0;
+    const scaleX = m?.scaleX ?? 1;
+    const scaleY = m?.scaleY ?? 1;
+    const tilt = m?.tilt ?? 0;
     ctx.save();
-    ctx.translate(options.x ?? 0, options.y ?? 0);
-    ctx.scale(frame.direction === 'left' ? -k : k, k);
+    ctx.translate(options.x ?? 0, (options.y ?? 0) + bobY);
+    ctx.scale((frame.direction === 'left' ? -k : k) * scaleX, k * scaleY);
+    if (tilt) ctx.rotate(tilt);
     ctx.globalAlpha *= options.alpha ?? 1;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(images.body, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
@@ -159,13 +188,18 @@
     if (!options) { options = actor; actor = {}; }
     if (!api.loaded) { void load().catch(() => {}); return false; }
     const livePose = options.pose ?? G.NarutoDeidara?.activeFor?.(actor);
+    const combatClock = G.NarutoDeidara?.stateFor?.(actor)?.clock;
+    const smoothWalkTime = Number.isFinite(combatClock)
+      ? combatClock
+      : (actor.anim ? ((actor.anim.frame || 0) * 6 + (actor.anim.t || 0)) / 60 : (options.time ?? 0));
     const state = options.state || 'idle';
-    const pose = livePose?.moving && actor.anim
-      ? { ...livePose, walkTime: ((actor.anim.frame || 0) * 6 + (actor.anim.t || 0)) / 60 }
-      : livePose;
+    const isMoving = state === 'walk' || state === 'move' || !!livePose?.moving;
+    const pose = livePose
+      ? { ...livePose, moving: isMoving, walkTime: smoothWalkTime }
+      : (isMoving ? { moving: true, walkTime: smoothWalkTime } : null);
     const frame = sample(
       state,
-      options.time ?? pose?.age ?? 0,
+      state === 'walk' || state === 'move' ? smoothWalkTime : (options.time ?? pose?.age ?? 0),
       pose && !pose.moving && Number.isFinite(pose.aim)
         ? G.Sprites.dirFromAngle(pose.aim)
         : (options.dir ?? actor.anim?.dir ?? 0),
@@ -345,16 +379,115 @@
     }
     const img = images.starburst;
     const size = options.size ?? 320;
+    const scaleX = options.scaleX ?? 1;
+    const scaleY = options.scaleY ?? 1;
     ctx.save();
     ctx.translate(x, y);
     if (options.rotation) ctx.rotate(options.rotation);
+    ctx.scale(scaleX, scaleY);
     ctx.globalAlpha *= options.alpha ?? 1;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(img, -size * 0.5, -size * 0.54, size, size);
+    // Pillar base is anchored cleanly to the bottom edge of the 320x320 sprite so it rises dramatically from the ground!
+    ctx.drawImage(img, -size * 0.5, -size * 0.92, size, size);
     if (options.flash > 0.02 && whites.starburst) {
       ctx.globalAlpha *= Math.min(1, options.flash);
-      ctx.drawImage(whites.starburst, -size * 0.5, -size * 0.54, size, size);
+      ctx.drawImage(whites.starburst, -size * 0.5, -size * 0.92, size, size);
     }
+    ctx.restore();
+    return true;
+  }
+
+  function drawCutIn(ctx, t, options = {}) {
+    if (!api.loaded || !images.body || !metadata?.sheets?.body) return false;
+    const W = ctx.canvas.width;
+    const H = ctx.canvas.height;
+    const dpr = Math.max(1, Math.min(3, W / Math.max(320, window.innerWidth || W)));
+    // Slide-in (0..0.18), hold (0.18..0.82), slide/fade-out (0.82..1)
+    const enter = t < 0.16 ? t / 0.16 : 1;
+    const exit = t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1;
+    const alpha = Math.min(enter, exit);
+    const slideOffset = (1 - enter) * W * 0.35;
+    const bandH = Math.round(Math.min(H * 0.26, Math.max(138 * dpr, W * 0.40)));
+    const bandY = Math.round(H * 0.33);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = alpha;
+
+    // Cinematic dark anime slate backdrop band
+    const bgGrad = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
+    bgGrad.addColorStop(0, 'rgba(15, 20, 26, 0.92)');
+    bgGrad.addColorStop(0.5, 'rgba(30, 38, 46, 0.90)');
+    bgGrad.addColorStop(1, 'rgba(12, 16, 22, 0.94)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, bandY, W, bandH);
+
+    // Clip inside cinematic band
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, bandY, W, bandH);
+    ctx.clip();
+
+    // Dynamic anime speed lines streaking across the dark sky
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+    ctx.lineWidth = 2 * dpr;
+    for (let i = 0; i < 14; i++) {
+      const ly = bandY + ((i * 37 + t * 180) % bandH);
+      ctx.beginPath();
+      ctx.moveTo(-40, ly + 12 * dpr);
+      ctx.lineTo(W + 40, ly - 18 * dpr);
+      ctx.stroke();
+    }
+
+    // Close-up of Deidara making the one-handed Katsu hand seal (frontKatsu frame)
+    const frame = metadata.sheets.body.frames.frontKatsu || metadata.sheets.body.frames.katsu || metadata.sheets.body.frames.frontIdle;
+    if (frame) {
+      const [sx, sy, sw, sh] = frame.rect;
+      // Crop upper 68% (intense eyes + headband + raised hand seal!) and scale generously inside the band
+      const cropH = Math.round(sh * 0.68);
+      const drawH = bandH * 0.92;
+      const drawW = drawH * (sw / cropH);
+      const cx = W * 0.5 + slideOffset;
+      const cy = bandY + bandH * 0.40;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(images.body, sx, sy, sw, cropH, cx - drawW * 0.5, cy - drawH * 0.5, drawW, drawH);
+      if (t < 0.14 && whites.body) {
+        ctx.globalAlpha = alpha * (1 - t / 0.14) * 0.55;
+        ctx.drawImage(whites.body, sx, sy, sw, cropH, cx - drawW * 0.5, cy - drawH * 0.54, drawW, drawH);
+        ctx.globalAlpha = alpha;
+      }
+    }
+
+    // Subtitle bar at bottom of the cut-in banner matching the iconic anime screenshot!
+    const subH = Math.round(bandH * 0.34);
+    const subY = bandY + bandH - subH - Math.round(4 * dpr);
+    const subW = Math.min(W * 0.88, 340 * dpr);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+    ctx.fillRect((W - subW) * 0.5, subY, subW, subH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const zhSize = Math.round(Math.max(13 * dpr, subH * 0.38));
+    const jpSize = Math.round(Math.max(11 * dpr, subH * 0.32));
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+    ctx.lineWidth = 3 * dpr;
+    ctx.font = `bold ${zhSize}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+    const zhY = subY + subH * 0.33;
+    ctx.strokeText('藝術就是爆炸！！', W * 0.5, zhY);
+    ctx.fillText('藝術就是爆炸！！', W * 0.5, zhY);
+
+    ctx.font = `bold ${jpSize}px "Noto Sans JP", "Yu Gothic", sans-serif`;
+    const jpY = subY + subH * 0.74;
+    ctx.strokeText('芸術は爆発なのだァァ！！', W * 0.5, jpY);
+    ctx.fillText('芸術は爆発なのだァァ！！', W * 0.5, jpY);
+
+    ctx.restore();
+
+    // Crisp top & bottom anime frame borders
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.fillRect(0, bandY, W, Math.max(2, 2 * dpr));
+    ctx.fillRect(0, bandY + bandH - Math.max(2, 2 * dpr), W, Math.max(2, 2 * dpr));
     ctx.restore();
     return true;
   }
@@ -368,6 +501,7 @@
     drawClay,
     drawWhiteClay,
     drawStarburst,
+    drawCutIn,
     handSocketWorld,
     get ready() { return load(); },
     get metadata() { return metadata; },
