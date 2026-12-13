@@ -1,4 +1,11 @@
-/* Deidara (dex 30022): Explosive Clay C1-C4, C0 Ultimate Art & Katsu Chain-Detonation Dopamine Engine. */
+/* Deidara (dex 30022) v2: 6 Distinct Survivor-Synergy Explosive Clay Mechanics + Katsu Dopamine System.
+ * - C1: Orbital baby spider guard ring (anti-melee knockback) + homing birds that pull nearby XP gems.
+ * - Clone: Taunt magnet decoy + 4s sticky clay slow mud zone on detonation (kite & crowd control).
+ * - C2: Rideable Cute White Dragon (5.5s flight: +38% move speed, pass over enemies safely, paint mines along player's path!).
+ * - Art is an Explosion!: Chain multiplier + Jackpot waves trigger XP magnet, 6% heal, & -0.15s ult CD per marked kill + once-per-run C0.
+ * - C3: Gravity vacuum pull during drop + massive knockback shockwave + 5s burning clay ember zone.
+ * - C4: Player-following mobile micron aura (slows enemies, executes <22% HP mobs, grand Katsu burst at end).
+ */
 (() => {
   'use strict';
   if (G.NarutoDeidara) return;
@@ -25,7 +32,6 @@
   const rank = m => clamp(Math.floor(m?.lvl || 1), 1, 5);
   const strong = e => !!(e && (e.boss || e.elite || e.legend || e.judge));
   const targetable = e => alive(e) && !e.friendly && e.behavior !== 'thief';
-  const learned = (a, id) => !!a?.moves?.some(m => m.id === id);
   const moveByMode = (a, mode) => a?.moves?.find(m => m.digiMode === mode) || null;
   const supports = m => MODES.has(typeof m === 'string' ? m : m?.digiMode);
   const epoch = () => G.CombatPulse?.epoch;
@@ -51,10 +57,21 @@
       s.world === G.World && s.epoch === epoch() && gs !== 'over' && gs !== 'ui';
   }
 
+  function removeRideBonus(s) {
+    if (!s || !s.rideSpeedApplied) return;
+    if (s.owner && Number.isFinite(s.owner.spd)) {
+      s.owner.spd = Math.max(40, s.owner.spd - s.rideSpeedApplied);
+    }
+    s.rideSpeedApplied = 0;
+  }
+
   function clear(owner) {
     if (owner) {
+      const s = states.get(owner);
+      if (s) removeRideBonus(s);
       states.delete(owner);
     } else {
+      for (const s of states.values()) removeRideBonus(s);
       states.clear();
     }
   }
@@ -77,17 +94,20 @@
         moving: false,
         cooldowns: { c1: 0, katsu: 2.2, clone: 0, c2: 1.5, c3: 3.0, c4: 5.0 },
         pose: null,
-        projectiles: [],   // C1 birds/spiders, C2 missiles, C3 cluster submunitions
-        mines: [],         // Ground residual C1 clay & C2 landmines
+        orbitSpiders: [],  // C1 close-range defensive spider ring around player
+        projectiles: [],   // C1 birds (XP-pulling), C2 rockets
+        mines: [],         // Ground residual C1 clay & C2 macaron landmines
         marks: new Map(),  // enemy -> { stacks, until }
-        clones: [],        // Explosive clay decoys
-        dragons: [],       // Active C2 dragons
-        c3Drops: [],       // Falling C3 No.18 bombs
-        c4Fields: [],      // C4 Karura statue & micron clouds
+        clones: [],        // Taunt-magnet clay clones
+        mudZones: [],      // Sticky white clay slow zones left by clones
+        emberZones: [],    // Burning clay zones left by C3
+        dragons: [],       // Rideable C2 dragon (follows player, paints mines along path)
+        rideSpeedApplied: 0,
+        c3Drops: [],       // Falling C3 No.18 with gravity vacuum pull
+        c4Fields: [],      // Player-following mobile micron aura + execute
         chainQueue: [],    // Scheduled domino detonations
-        blasts: [],        // Purely visual explosion rings / fireballs / Katsu callouts
+        blasts: [],        // Cute puffy cloud explosions & Katsu callouts
         c0Used: false,
-        c0Active: null,
         invulnUntil: 0,
         stats: {
           casts: 0,
@@ -118,17 +138,21 @@
 
     if (mode === 'deidara-c1') {
       const count = Math.min(10, 2 + (L - 1) + Math.floor((Q + 1) / 2));
+      const spiders = Math.min(6, 1 + Math.floor(L / 2) + Math.floor(Q / 3));
       return {
         kind: 'c1', L, Q, A,
         count,
+        spiders,
+        orbitRadius: 62 + 6 * (L - 1),
         range: (380 + 24 * (L - 1)) * Math.min(1.4, giantScale),
-        impactDmg: (5 + 1.5 * (L - 1)) * atk,
+        impactDmg: (8 + 2 * (L - 1)) * atk,
+        spiderDmg: (32 + 10 * (L - 1)) * atk,
         katsuDmg: (54 + 18 * (L - 1)) * atk,
         blastRadius: (98 + 14 * (L - 1) + 5 * Math.min(8, Q)) * Math.min(1.5, giantScale),
         speed: 440 + 25 * (L - 1),
         cd: Math.max(0.45, (1.45 - 0.08 * (L - 1)) * cdMul),
-        katsuCd: Math.max(2.4, (4.2 - 0.2 * (L - 1)) * cdMul),
-        maxMines: Math.min(32, 14 + 2 * L + Q),
+        katsuCd: Math.max(2.3, (4.0 - 0.2 * (L - 1)) * cdMul),
+        maxMines: Math.min(34, 14 + 2 * L + Q),
       };
     }
     if (mode === 'deidara-clone') {
@@ -136,11 +160,12 @@
         kind: 'clone', L, Q, A,
         clones: Math.min(3, 1 + (L >= 4 ? 1 : 0) + (Q >= 3 ? 1 : 0)),
         tauntRadius: 270 + 28 * (L - 1),
-        blastRadius: (205 + 24 * (L - 1) + 6 * Math.min(8, Q)) * Math.min(1.5, giantScale),
-        damage: (145 + 48 * (L - 1)) * atk,
+        blastRadius: (195 + 22 * (L - 1) + 6 * Math.min(8, Q)) * Math.min(1.5, giantScale),
+        mudRadius: (145 + 16 * (L - 1)) * Math.min(1.4, giantScale),
+        mudDuration: 4.0 + 0.4 * (L - 1),
+        damage: (135 + 45 * (L - 1)) * atk,
         duration: 2.3 + 0.15 * (L - 1),
-        dashDist: 112,
-        cd: Math.max(3.6, (9.5 - 0.65 * (L - 1)) * cdMul),
+        cd: Math.max(3.6, (9.2 - 0.65 * (L - 1)) * cdMul),
       };
     }
     if (mode === 'deidara-c2') {
@@ -148,24 +173,28 @@
         kind: 'c2', L, Q, A,
         mines: Math.min(16, 5 + (L - 1) + Q),
         missiles: Math.min(12, 4 + (L - 1) + Math.floor((Q + 1) / 2)),
-        mineRadius: (138 + 15 * (L - 1)) * Math.min(1.45, giantScale),
-        missileRadius: (124 + 12 * (L - 1)) * Math.min(1.45, giantScale),
+        mineRadius: (136 + 14 * (L - 1)) * Math.min(1.45, giantScale),
+        missileRadius: (122 + 12 * (L - 1)) * Math.min(1.45, giantScale),
         mineDmg: (125 + 42 * (L - 1)) * atk,
-        missileDmg: (82 + 28 * (L - 1)) * atk,
-        duration: 6.0 + 0.4 * (L - 1),
-        cd: Math.max(6.5, (14.5 - 0.75 * (L - 1)) * cdMul),
+        missileDmg: (84 + 28 * (L - 1)) * atk,
+        duration: 5.5 + 0.45 * (L - 1),
+        rideSpeedPct: 0.38 + 0.04 * (L - 1),
+        cd: Math.max(6.5, (14.0 - 0.75 * (L - 1)) * cdMul),
         maxHops: 10,
       };
     }
     if (mode === 'deidara-art') {
       return {
         kind: 'art', L, Q, A: L,
-        chainStepBonus: 0.16 + 0.05 * (L - 1), // +16%..+36% per chain link
+        chainStepBonus: 0.16 + 0.05 * (L - 1),
         maxChainStacks: 15,
-        jackpotChance: 0.45 + 0.10 * (L - 1),  // 45%..85%
+        jackpotChance: 0.45 + 0.10 * (L - 1),
         superJackpotChance: 0.22 + 0.06 * (L - 1),
         jackpotRadius: (340 + 30 * (L - 1)) * Math.min(1.45, giantScale),
-        jackpotDmg: (240 + 78 * (L - 1)) * atk,
+        jackpotDmg: (230 + 75 * (L - 1)) * atk,
+        magnetRadius: 420 + 40 * (L - 1),
+        healPct: 0.06 + 0.015 * (L - 1),
+        cdRefundPerKill: 0.15 + 0.03 * (L - 1),
         c0Unlocked: L >= 3,
         c0Radius: 680,
         c0Dmg: (820 + 220 * (L - 1)) * atk,
@@ -175,27 +204,31 @@
       return {
         kind: 'c3', L, Q, A,
         submunitions: Math.min(12, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Q),
-        coreRadius: (345 + 30 * (L - 1)) * Math.min(1.5, giantScale),
-        waveRadius: (460 + 34 * (L - 1)) * Math.min(1.5, giantScale),
-        igniteRadius: 560 + 30 * (L - 1),
-        coreDmg: (420 + 135 * (L - 1)) * atk,
-        waveDmg: (220 + 72 * (L - 1)) * atk,
-        subDmg: (115 + 34 * (L - 1)) * atk,
-        fallTime: 0.85,
-        cd: Math.max(12, (24 - 1.4 * (L - 1)) * cdMul),
+        coreRadius: (335 + 28 * (L - 1)) * Math.min(1.5, giantScale),
+        waveRadius: (450 + 32 * (L - 1)) * Math.min(1.5, giantScale),
+        igniteRadius: 540 + 30 * (L - 1),
+        emberRadius: (210 + 20 * (L - 1)) * Math.min(1.4, giantScale),
+        emberDuration: 5.0,
+        emberDps: (42 + 14 * (L - 1)) * atk,
+        coreDmg: (400 + 130 * (L - 1)) * atk,
+        waveDmg: (210 + 68 * (L - 1)) * atk,
+        subDmg: (110 + 32 * (L - 1)) * atk,
+        fallTime: 0.95,
+        cd: Math.max(12, (23 - 1.4 * (L - 1)) * cdMul),
       };
     }
-    // deidara-c4
+    // deidara-c4: player-following mobile micron aura + low-HP execute
     return {
       kind: 'c4', L, Q, A,
       stacks: Math.min(8, 4 + Math.floor((L + 1) / 2) + Math.floor(Q / 3)),
-      radius: (540 + 40 * (L - 1) + 12 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-      stackDmg: (95 + 34 * (L - 1)) * atk,
+      radius: (340 + 28 * (L - 1) + 10 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+      stackDmg: (92 + 32 * (L - 1)) * atk,
       pctHp: 0.09 + 0.018 * (L - 1),
       bossPctCap: 0.025,
-      statueTime: 0.95,
-      permeateTime: 1.3,
-      cd: Math.max(16, (32 - 1.8 * (L - 1)) * cdMul),
+      executePct: 0.22 + 0.03 * (L - 1),
+      statueTime: 0.75,
+      auraTime: 4.0 + 0.35 * (L - 1),
+      cd: Math.max(16, (30 - 1.8 * (L - 1)) * cdMul),
     };
   }
 
@@ -230,9 +263,40 @@
     return out;
   }
 
-  function dealDamage(s, enemy, amount, moveId, label, fxColor = '#ff9d2e') {
+  function pullPickupsToward(x, y, radius, strength = 1.0) {
+    const list = G.Pickups?.list || G.Pickups?.items || G.PickupMgr?.list;
+    if (!Array.isArray(list)) return;
+    for (const pk of list) {
+      if (!pk || pk.dead || pk.collected) continue;
+      const d = dist(x, y, pk.x, pk.y);
+      if (d > 4 && d <= radius) {
+        if (strength >= 0.99) {
+          pk.magnet = true;
+          pk.magnetized = true;
+        }
+        const step = Math.min(d, 260 * strength);
+        pk.x += (x - pk.x) / d * step;
+        pk.y += (y - pk.y) / d * step;
+      }
+    }
+  }
+
+  function pushEnemyAway(e, ox, oy, amount) {
+    if (!targetable(e) || amount <= 0) return;
+    const d = dist(ox, oy, e.x, e.y) || 1;
+    const scale = strong(e) ? 0.25 : 1.0;
+    const nx = e.x + (e.x - ox) / d * amount * scale;
+    const ny = e.y + (e.y - oy) / d * amount * scale;
+    if (G.World?.isFree?.(nx, ny, e.r || 10, true)) {
+      e.x = nx;
+      e.y = ny;
+    }
+  }
+
+  function dealDamage(s, enemy, amount, moveId, label, fxColor = '#ffb902', knock = 0, ox = 0, oy = 0) {
     if (!stateLegal(s) || !targetable(enemy) || amount <= 0) return false;
     const owner = s.owner;
+    const wasMarked = s.marks.has(enemy);
     const mult = G.Types?.mult?.('fire', enemy.types) ?? 1;
     const crit = Math.random() < (owner.critChance || 0);
     const dmg = amount * mult * (G.Weather?.mult?.('fire') ?? 1) * (crit ? 1.5 : 1);
@@ -252,6 +316,19 @@
     owner.dmgDealt = (owner.dmgDealt || 0) + dmg;
     s.stats.hits++;
     s.stats.damage += dmg;
+    if (knock > 0 && targetable(enemy)) pushEnemyAway(enemy, ox, oy, knock);
+
+    // Art passive synergy: killing marked enemies refunds C2/C3/C4 cooldowns!
+    if ((enemy.dead || enemy.hp <= 0) && wasMarked) {
+      const artMove = moveByMode(owner, 'deidara-art');
+      if (artMove) {
+        const ref = profile(owner, artMove).cdRefundPerKill;
+        s.cooldowns.c2 = Math.max(0, s.cooldowns.c2 - ref);
+        s.cooldowns.c3 = Math.max(0, s.cooldowns.c3 - ref);
+        s.cooldowns.c4 = Math.max(0, s.cooldowns.c4 - ref);
+      }
+    }
+
     if (G.Particles?.burst && Math.random() < 0.35) {
       G.Particles.burst(enemy.x, enemy.y, fxColor, 3, 90);
     }
@@ -301,6 +378,7 @@
       text = '',
       canChain = true,
       allowJackpot = true,
+      knock = 0,
     } = opts;
 
     const owner = s.owner;
@@ -312,7 +390,6 @@
     if (hop > 0) s.stats.chainDetonations++;
     if (chainCountRef.count > s.stats.maxChain) s.stats.maxChain = chainCountRef.count;
 
-    // Chain multiplier from "Art is an Explosion!" passive + domino hop scaling
     const chainStacks = Math.min(artSpec ? artSpec.maxChainStacks : 10, chainCountRef.count - 1);
     const artMul = artSpec ? (1 + chainStacks * artSpec.chainStepBonus) : (1 + chainStacks * 0.04);
     const hopMul = 1 + Math.min(10, hop) * 0.12;
@@ -321,29 +398,26 @@
 
     addBlast(s, x, y, effRadius, style, text);
 
-    // Apply real AOE damage — re-check stateLegal(s) before every enemy (contract: cancel on 1st hurt stops 2nd!)
     const targets = findTargets(x, y, effRadius, needLos);
     for (const e of targets) {
       if (!stateLegal(s)) return chainCountRef.count;
       let total = effDmg;
       const mark = s.marks.get(e);
       if (mark && mark.until > s.clock && mark.stacks > 0) {
-        // Consume clay marks on hit for bonus burst
         const c1Move = moveByMode(owner, 'deidara-c1');
-        const c1Spec = c1Move ? profile(owner, c1Move) : { katsuDmg: 34 * (owner.atk ?? 1) };
+        const c1Spec = c1Move ? profile(owner, c1Move) : { katsuDmg: 54 * (owner.atk ?? 1) };
         total += mark.stacks * c1Spec.katsuDmg * 0.55 * artMul;
         s.marks.delete(e);
         chainCountRef.count++;
         if (chainCountRef.count > s.stats.maxChain) s.stats.maxChain = chainCountRef.count;
       }
-      if (!dealDamage(s, e, total, moveId, label, style === 'c0' ? '#e11d48' : '#ffb902')) {
+      if (!dealDamage(s, e, total, moveId, label, style === 'c0' ? '#e11d48' : '#ffb902', knock, x, y)) {
         return chainCountRef.count;
       }
     }
 
     if (!stateLegal(s)) return chainCountRef.count;
 
-    // Schedule domino chain detonation for nearby un-detonated mines (capped at 10 hops, never infinite)
     if (canChain && hop < 10) {
       const igniteRange = effRadius + 55;
       for (const mine of s.mines) {
@@ -366,7 +440,6 @@
           });
         }
       }
-      // Also ignite active clay clones in range
       for (const cl of s.clones) {
         if (cl.detonated) continue;
         if (dist(x, y, cl.x, cl.y) <= igniteRange) {
@@ -384,12 +457,13 @@
             hop: hop + 1,
             chainCountRef,
             allowJackpot,
+            spawnMud: { radius: cl.mudRadius, duration: cl.mudDuration },
           });
         }
       }
     }
 
-    // Dopamine Jackpot Check ("Artistic Sublimation" / 藝術昇華) — max once per chainId
+    // Dopamine Jackpot ("Artistic Sublimation") + Survivor Synergy: XP Magnet + 6% Heal!
     if (allowJackpot && artSpec && !chainCountRef.jackpotRolled && chainCountRef.count >= 4) {
       chainCountRef.jackpotRolled = true;
       const roll = Math.random();
@@ -397,6 +471,11 @@
         s.stats.jackpots++;
         const isSuper = Math.random() < artSpec.superJackpotChance;
         if (isSuper) s.stats.superJackpots++;
+        // Survivor reward: magnet XP gems + heal Deidara!
+        pullPickupsToward(owner.x, owner.y, artSpec.magnetRadius, 1.0);
+        if (alive(owner) && owner.maxHp > 0) {
+          owner.hp = Math.min(owner.maxHp, owner.hp + Math.round(owner.maxHp * artSpec.healPct));
+        }
         s.chainQueue.push({
           delay: 0.14,
           x, y,
@@ -407,7 +486,7 @@
           style: isSuper ? 'super' : 'jackpot',
           text: isSuper ? '藝術就是爆炸！！' : '喝！！',
           chainId,
-          hop: 10, // Jackpot wave does not re-trigger infinite loops
+          hop: 10,
           chainCountRef,
           canChain: false,
           allowJackpot: false,
@@ -420,18 +499,17 @@
     return chainCountRef.count;
   }
 
-  function spawnMine(s, x, y, kind, radius, damage, moveId, label, life = 11) {
+  function spawnMine(s, x, y, kind, radius, damage, moveId, label, life = 12) {
     if (!G.World?.isFree?.(x, y, 8, true)) return false;
     const c1Move = moveByMode(s.owner, 'deidara-c1');
-    const maxMines = c1Move ? profile(s.owner, c1Move).maxMines : 20;
+    const maxMines = c1Move ? profile(s.owner, c1Move).maxMines : 22;
     if (s.mines.length >= maxMines) {
-      // Remove oldest non-c2 mine first
       const idx = s.mines.findIndex(m => m.kind !== 'c2Mine');
       s.mines.splice(idx >= 0 ? idx : 0, 1);
     }
     s.mines.push({
       x, y, kind, radius, damage, moveId, label,
-      age: 0, life, armTime: kind === 'c2Mine' ? 0.35 : 0.2,
+      age: 0, life, armTime: kind === 'c2Mine' ? 0.3 : 0.2,
       detonated: false,
     });
     return true;
@@ -442,6 +520,14 @@
     const spec = profile(owner, move);
     const list = findTargets(owner.x, owner.y, spec.range, true)
       .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
+
+    // Refill orbital close-range guard spiders up to spec.spiders
+    while (s.orbitSpiders.length < spec.spiders) {
+      s.orbitSpiders.push({
+        angle: (Math.PI * 2 * s.orbitSpiders.length) / Math.max(1, spec.spiders),
+        cooldown: 0,
+      });
+    }
     if (!list.length) return false;
 
     const primary = list[0];
@@ -454,27 +540,26 @@
     const origin = G.DeidaraArt?.handSocketWorld?.(owner, { pose: s.pose }) || { x: owner.x, y: owner.y - 24 };
     for (let i = 0; i < spec.count; i++) {
       const tgt = list[i % list.length];
-      const d = dist(owner.x, owner.y, tgt.x, tgt.y);
-      const isSpider = d < 165;
       const spread = spec.count > 1 ? ((i / (spec.count - 1)) - 0.5) * 0.42 : 0;
       const ang = Math.atan2(tgt.y - origin.y, tgt.x - origin.x) + spread;
       s.projectiles.push({
-        kind: isSpider ? 'c1Spider' : 'c1Bird',
+        kind: 'c1Bird',
         x: origin.x,
         y: origin.y,
-        vx: Math.cos(ang) * spec.speed * (isSpider ? 0.85 : 1.05),
-        vy: Math.sin(ang) * spec.speed * (isSpider ? 0.85 : 1.05),
-        speed: spec.speed * (isSpider ? 0.85 : 1.05),
+        vx: Math.cos(ang) * spec.speed,
+        vy: Math.sin(ang) * spec.speed,
+        speed: spec.speed,
         target: tgt,
-        homing: isSpider ? 4.8 : 6.2,
+        homing: 6.4,
         age: 0,
         life: 1.65,
         impactDmg: spec.impactDmg,
         blastRadius: spec.blastRadius,
         katsuDmg: spec.katsuDmg,
         moveId: move.id,
-        label: '起爆黏土・C1',
+        label: '起爆黏土・C1白文鳥',
         leavesMine: true,
+        pullsXp: true,
       });
     }
     return true;
@@ -486,7 +571,6 @@
     if (!c1Move) return false;
     const spec = profile(owner, c1Move);
 
-    // Count active marks + armed mines
     let markedEnemies = [];
     for (const [e, mk] of s.marks) {
       if (targetable(e) && mk.until > s.clock) markedEnemies.push(e);
@@ -500,7 +584,6 @@
     const chainId = ++serial;
     const chainRef = { count: 0 };
 
-    // Detonate up to 4 marked enemies directly, which cascades into nearby mines
     let first = true;
     for (const e of markedEnemies.slice(0, 4)) {
       if (!stateLegal(s)) return true;
@@ -519,7 +602,6 @@
       first = false;
     }
 
-    // Also detonate 1~2 armed mines nearest to enemies if no marked enemy triggered them
     for (const mine of armedMines.slice(0, 2)) {
       if (!stateLegal(s)) return true;
       if (mine.detonated) continue;
@@ -548,7 +630,7 @@
       .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
     if (!list.length) return false;
 
-    // Never pull or teleport the player! Spawn autonomous rushing Explosive Clay Clones instead.
+    // Place cute taunt-magnet clay decoy slightly behind/beside player so enemies flock to it, leaving a 4s slow mud zone!
     const tgt = list[0];
     setPose(s, 'mould', 0.30, Math.atan2(tgt.y - owner.y, tgt.x - owner.x));
     s.cooldowns.clone = spec.cd;
@@ -557,20 +639,19 @@
 
     for (let i = 0; i < spec.clones; i++) {
       const target = list[i % list.length];
-      const ang = Math.atan2(target.y - owner.y, target.x - owner.x) + (i - (spec.clones - 1) / 2) * 0.45;
-      const sx = owner.x + Math.cos(ang) * 28;
-      const sy = owner.y + Math.sin(ang) * 28;
+      const ang = Math.atan2(target.y - owner.y, target.x - owner.x) + (i - (spec.clones - 1) / 2) * 0.5;
+      const sx = owner.x + Math.cos(ang) * 42;
+      const sy = owner.y + Math.sin(ang) * 42;
       s.clones.push({
         x: G.World?.isFree?.(sx, sy, 10, true) ? sx : owner.x,
         y: G.World?.isFree?.(sx, sy, 10, true) ? sy : owner.y,
-        vx: Math.cos(ang) * 210,
-        vy: Math.sin(ang) * 210,
-        speed: 225,
         target,
         age: 0,
         duration: spec.duration,
         tauntRadius: spec.tauntRadius,
         blastRadius: spec.blastRadius,
+        mudRadius: spec.mudRadius,
+        mudDuration: spec.mudDuration,
         damage: spec.damage,
         detonated: false,
       });
@@ -581,7 +662,7 @@
   function castC2(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const list = findTargets(owner.x, owner.y, 440, false);
+    const list = findTargets(owner.x, owner.y, 460, false);
     if (!list.length) return false;
 
     setPose(s, 'summon', 0.45, Math.atan2(list[0].y - owner.y, list[0].x - owner.x));
@@ -589,25 +670,26 @@
     move.t = spec.cd;
     s.stats.casts++;
 
-    // Immediately lay half the landmine field around the horde
-    for (let i = 0; i < spec.mines; i++) {
-      const tgt = list[i % list.length];
-      const ang = (Math.PI * 2 * i) / Math.max(1, spec.mines) + Math.random() * 0.4;
-      const r = 36 + Math.random() * 75;
-      const mx = tgt.x + Math.cos(ang) * r;
-      const my = tgt.y + Math.sin(ang) * r;
-      spawnMine(s, mx, my, 'c2Mine', spec.mineRadius, spec.mineDmg, move.id, 'C2・黏土地雷', 14);
+    // Mount Cute C2 White Dragon: speed boost + flight immunity + paint macaron landmines along your movement path!
+    if (!s.rideSpeedApplied && Number.isFinite(owner.spd)) {
+      const bonus = Math.round(owner.spd * spec.rideSpeedPct);
+      owner.spd += bonus;
+      s.rideSpeedApplied = bonus;
     }
 
-    // Summon hovering C2 Dragon independent actor
     s.dragons.push({
       x: owner.x,
-      y: owner.y - 70,
+      y: owner.y - 12,
       age: 0,
       duration: spec.duration,
+      minesLeft: spec.mines,
+      lastMineX: owner.x,
+      lastMineY: owner.y,
+      mineRadius: spec.mineRadius,
+      mineDmg: spec.mineDmg,
       missilesLeft: spec.missiles,
       fireTimer: 0.35,
-      fireInterval: Math.max(0.32, (spec.duration - 0.8) / Math.max(1, spec.missiles)),
+      fireInterval: Math.max(0.32, (spec.duration - 0.6) / Math.max(1, spec.missiles)),
       missileDmg: spec.missileDmg,
       missileRadius: spec.missileRadius,
       moveId: move.id,
@@ -622,7 +704,6 @@
     const list = findTargets(owner.x, owner.y, 420, false);
     if (!list.length) return false;
 
-    // Pick densest cluster center
     let best = list[0], bestCount = 0;
     for (const cand of list.slice(0, 10)) {
       let c = 0;
@@ -653,7 +734,7 @@
   function castC4(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const list = findTargets(owner.x, owner.y, spec.radius, false);
+    const list = findTargets(owner.x, owner.y, spec.radius + 80, false);
     if (!list.length) return false;
 
     setPose(s, 'summon', 0.55, Math.atan2(list[0].y - owner.y, list[0].x - owner.x));
@@ -661,17 +742,18 @@
     move.t = spec.cd;
     s.stats.casts++;
 
+    // Mobile player-following micron aura! Walk through hordes to stack & execute <22% HP mobs!
     s.c4Fields.push({
       x: owner.x,
       y: owner.y,
       age: 0,
       statueTime: spec.statueTime,
-      permeateTime: spec.permeateTime,
+      auraTime: spec.auraTime,
       spec,
       moveId: move.id,
-      permeated: new Map(), // enemy -> stacks
+      permeated: new Map(),
       detonated: false,
-      ticksDone: 0,
+      tickTimer: 0,
     });
     return true;
   }
@@ -705,6 +787,7 @@
       chainCountRef: { count: 0, jackpotRolled: true },
       needLos: false,
       allowJackpot: false,
+      knock: 140,
     });
     return true;
   }
@@ -712,7 +795,9 @@
   function updateState(s, dt) {
     const owner = s.owner;
     s.clock += dt;
-    const moved = Math.hypot(owner.x - s.prevX, owner.y - s.prevY);
+    const dxMove = owner.x - s.prevX;
+    const dyMove = owner.y - s.prevY;
+    const moved = Math.hypot(dxMove, dyMove);
     s.moving = moved > 0.35;
     s.prevX = owner.x;
     s.prevY = owner.y;
@@ -724,7 +809,6 @@
       if (s.pose.age >= s.pose.duration) s.pose = null;
     }
 
-    // Cooldowns tick
     for (const k of Object.keys(s.cooldowns)) {
       s.cooldowns[k] = Math.max(0, s.cooldowns[k] - dt);
     }
@@ -736,7 +820,6 @@
       else if (m.digiMode === 'deidara-c4') m.t = s.cooldowns.c4;
     }
 
-    // Expire marks
     for (const [e, mk] of s.marks) {
       if (!targetable(e) || mk.until <= s.clock) s.marks.delete(e);
     }
@@ -759,7 +842,32 @@
 
     if (mC1 && s.cooldowns.katsu <= EPS) triggerKatsuPulse(s);
 
-    // Update projectiles (C1 birds/spiders, C2 missiles, C3 submunitions)
+    // 1. Update C1 Orbital Guard Spiders (anti-melee defensive ring around player!)
+    if (mC1 && s.orbitSpiders.length) {
+      const c1Spec = profile(owner, mC1);
+      for (const sp of s.orbitSpiders) {
+        if (!stateLegal(s)) return;
+        sp.angle += dt * 2.8;
+        sp.cooldown = Math.max(0, sp.cooldown - dt);
+        const sx = owner.x + Math.cos(sp.angle) * c1Spec.orbitRadius;
+        const sy = owner.y + Math.sin(sp.angle) * c1Spec.orbitRadius;
+        sp.x = sx;
+        sp.y = sy;
+        if (sp.cooldown <= 0) {
+          for (const e of G.EnemyMgr.queryCircle(sx, sy, 32)) {
+            if (targetable(e) && dist(sx, sy, e.x, e.y) <= (e.r || 14) + 18) {
+              sp.cooldown = 1.1;
+              addMark(s, e, 1);
+              addBlast(s, sx, sy, 48, 'normal', '');
+              dealDamage(s, e, c1Spec.spiderDmg, mC1.id, 'C1・護衛小蜘蛛', '#fde68a', 42, owner.x, owner.y);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Update Projectiles (C1 XP-pulling birds, C2 rockets)
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const p = s.projectiles[i];
@@ -784,7 +892,6 @@
       const nx = p.x + p.vx * dt;
       const ny = p.y + p.vy * dt;
       if (G.World?.isWall?.(nx, ny)) {
-        // Wall hit detonates missiles or drops C1 clay safely before wall
         if (p.detonateOnHit) {
           triggerExplosion(s, {
             x: p.x, y: p.y,
@@ -803,7 +910,11 @@
       p.x = nx;
       p.y = ny;
 
-      // Check enemy collision
+      // C1 Cute Birds gently sweep nearby XP gems toward Deidara as they fly!
+      if (p.pullsXp) {
+        pullPickupsToward(owner.x, owner.y, 130, dt * 1.4);
+      }
+
       let hitEnemy = null;
       for (const e of G.EnemyMgr.queryCircle(p.x, p.y, 28)) {
         if (targetable(e) && dist(p.x, p.y, e.x, e.y) <= (e.r || 14) + 12) {
@@ -823,7 +934,6 @@
             style: 'c2',
           });
         } else {
-          // C1 impact: light hit + clay mark + leave unexploded clay on ground for Katsu chain!
           addMark(s, hitEnemy, 1);
           dealDamage(s, hitEnemy, p.impactDmg, p.moveId, p.label, '#f4f6f8');
           if (stateLegal(s) && p.leavesMine) {
@@ -833,7 +943,7 @@
       }
     }
 
-    // Update mines (proximity detonation for C2 landmines)
+    // 3. Update Ground Mines (proximity detonation for C2 macaron mines)
     for (let i = s.mines.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const m = s.mines[i];
@@ -860,43 +970,27 @@
       }
     }
 
-    // Update Clay Clones: autonomously rush into the enemy pack, swell & detonate (never pulls player!)
+    // 4. Update Taunt-Magnet Clay Clones & Sticky Slow Mud Zones
     for (let i = s.clones.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const cl = s.clones[i];
       if (cl.detonated) { s.clones.splice(i, 1); continue; }
       cl.age += dt;
-      // Rush toward nearest enemy pack
-      if (!targetable(cl.target)) {
-        const near = findTargets(cl.x, cl.y, 380, false).sort((u, v) => dist(cl.x, cl.y, u.x, u.y) - dist(cl.x, cl.y, v.x, v.y));
-        cl.target = near[0] || null;
-      }
-      let reachedPack = false;
-      if (targetable(cl.target)) {
-        const d = dist(cl.x, cl.y, cl.target.x, cl.target.y);
-        if (d <= 28) {
-          reachedPack = true;
-        } else {
-          const step = Math.min(d, (cl.speed || 225) * dt);
-          const nx = cl.x + (cl.target.x - cl.x) / d * step;
-          const ny = cl.y + (cl.target.y - cl.y) / d * step;
-          if (G.World?.isFree?.(nx, ny, 10, true)) { cl.x = nx; cl.y = ny; }
-        }
-      }
-      // Gently pull nearby normal enemies into the swelling clone
+      // Strong taunt-pull normal enemies toward decoy (kite relief!)
       for (const e of G.EnemyMgr.queryCircle(cl.x, cl.y, cl.tauntRadius)) {
         if (!targetable(e) || strong(e)) continue;
         const d = dist(e.x, e.y, cl.x, cl.y);
         if (d > 20 && d <= cl.tauntRadius && clearPath(e.x, e.y, cl.x, cl.y)) {
-          const step = Math.min(d - 16, 70 * dt);
+          const step = Math.min(d - 16, 105 * dt);
           const nx = e.x + (cl.x - e.x) / d * step;
           const ny = e.y + (cl.y - e.y) / d * step;
           if (G.World?.isFree?.(nx, ny, e.r || 10, true)) { e.x = nx; e.y = ny; }
         }
       }
-      if (cl.age >= cl.duration || (reachedPack && cl.age >= 0.45)) {
+      if (cl.age >= cl.duration) {
         cl.detonated = true;
         s.clones.splice(i, 1);
+        s.mudZones.push({ x: cl.x, y: cl.y, radius: cl.mudRadius, age: 0, duration: cl.mudDuration, markTick: 0 });
         triggerExplosion(s, {
           x: cl.x, y: cl.y,
           radius: cl.blastRadius,
@@ -909,32 +1003,60 @@
       }
     }
 
-    // Update C2 Dragons
+    for (let i = s.mudZones.length - 1; i >= 0; i--) {
+      const mz = s.mudZones[i];
+      mz.age += dt;
+      mz.markTick += dt;
+      const doMark = mz.markTick >= 0.85;
+      if (doMark) mz.markTick = 0;
+      for (const e of G.EnemyMgr.queryCircle(mz.x, mz.y, mz.radius)) {
+        if (!targetable(e)) continue;
+        if (dist(mz.x, mz.y, e.x, e.y) <= mz.radius + (e.r || 0)) {
+          // Sticky white clay slows enemies by 45% (respects existing slow timers cleanly)
+          e.slowT = Math.max(e.slowT || 0, 0.35);
+          e.slowMul = Math.min(e.slowMul || 1, strong(e) ? 0.8 : 0.55);
+          if (doMark) addMark(s, e, 1);
+        }
+      }
+      if (mz.age >= mz.duration) s.mudZones.splice(i, 1);
+    }
+
+    // 5. Update Rideable C2 White Dragon (mounted flight + paint macaron mines along player's path!)
     for (let i = s.dragons.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const dr = s.dragons[i];
       dr.age += dt;
-      // Hover above & orbit near owner
-      const orbitAng = dr.age * 1.4;
-      const wantX = owner.x + Math.cos(orbitAng) * 76;
-      const wantY = owner.y - 68 + Math.sin(orbitAng * 1.3) * 26;
-      dr.x += (wantX - dr.x) * Math.min(1, dt * 4.5);
-      dr.y += (wantY - dr.y) * Math.min(1, dt * 4.5);
+      // Dragon carries Deidara directly!
+      dr.x = owner.x;
+      dr.y = owner.y - 6;
+      if (Math.abs(dxMove) > 0.25) dr.facingLeft = dxMove < 0;
+
+      // Paint macaron landmines along the player's flight path (every 52px moved, or every 0.65s if hovering)
+      dr.mineTimer = (dr.mineTimer || 0) + dt;
+      if (dr.minesLeft > 0 && (dist(owner.x, owner.y, dr.lastMineX, dr.lastMineY) >= 52 || dr.mineTimer >= 0.65)) {
+        if (spawnMine(s, owner.x, owner.y + 8, 'c2Mine', dr.mineRadius, dr.mineDmg, dr.moveId, 'C2・空投地雷', 14)) {
+          dr.minesLeft--;
+          dr.lastMineX = owner.x;
+          dr.lastMineY = owner.y;
+          dr.mineTimer = 0;
+        }
+      }
+
+      // Fire guided cute >w< rockets while riding
       dr.fireTimer -= dt;
       if (dr.missilesLeft > 0 && dr.fireTimer <= 0) {
-        const list = findTargets(dr.x, dr.y, 500, false);
+        const list = findTargets(dr.x, dr.y, 520, false);
         if (list.length) {
           const tgt = list[Math.floor(Math.random() * Math.min(4, list.length))];
-          dr.facingLeft = tgt.x < dr.x;
           const ang = Math.atan2(tgt.y - dr.y, tgt.x - dr.x);
           s.projectiles.push({
             kind: 'c2Missile',
-            x: dr.x, y: dr.y,
-            vx: Math.cos(ang) * 490,
-            vy: Math.sin(ang) * 490,
-            speed: 490,
+            x: dr.x, y: dr.y - 10,
+            vx: Math.cos(ang) * 500,
+            vy: Math.sin(ang) * 500,
+            speed: 500,
             target: tgt,
-            homing: 6.5,
+            homing: 6.8,
             age: 0,
             life: 1.8,
             impactDmg: dr.missileDmg,
@@ -947,14 +1069,30 @@
           dr.fireTimer = dr.fireInterval;
         }
       }
-      if (dr.age >= dr.duration) s.dragons.splice(i, 1);
+      if (dr.age >= dr.duration) {
+        s.dragons.splice(i, 1);
+        if (!s.dragons.length) removeRideBonus(s);
+      }
     }
 
-    // Update C3 No.18 Drops
+    // 6. Update C3 No.18 Drops (gravity vacuum pull during fall + knockback wave + 5s burning ember zone!)
     for (let i = s.c3Drops.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const c3 = s.c3Drops[i];
       c3.age += dt;
+      if (!c3.detonated) {
+        // Gravity pressure pulls normal enemies inward toward the drop zone so they can't escape!
+        for (const e of G.EnemyMgr.queryCircle(c3.x, c3.y, c3.spec.coreRadius)) {
+          if (!targetable(e) || strong(e)) continue;
+          const d = dist(e.x, e.y, c3.x, c3.y);
+          if (d > 18 && d <= c3.spec.coreRadius) {
+            const pull = Math.min(d - 14, 130 * dt);
+            const nx = e.x + (c3.x - e.x) / d * pull;
+            const ny = e.y + (c3.y - e.y) / d * pull;
+            if (G.World?.isFree?.(nx, ny, e.r || 10, true)) { e.x = nx; e.y = ny; }
+          }
+        }
+      }
       if (!c3.detonated && c3.age >= c3.fallTime) {
         c3.detonated = true;
         setPose(s, 'katsu', 0.42, Math.atan2(c3.y - owner.y, c3.x - owner.x));
@@ -972,9 +1110,18 @@
           hop: 0,
           chainCountRef: chainRef,
           needLos: false,
+          knock: 95,
         });
         if (!stateLegal(s)) return;
-        // Ignite all mines in wider igniteRadius
+        s.emberZones.push({
+          x: c3.x, y: c3.y,
+          radius: c3.spec.emberRadius,
+          age: 0,
+          duration: c3.spec.emberDuration,
+          dps: c3.spec.emberDps,
+          moveId: c3.moveId,
+          tick: 0,
+        });
         for (const mine of s.mines) {
           if (!mine.detonated && dist(c3.x, c3.y, mine.x, mine.y) <= c3.spec.igniteRadius) {
             mine.detonated = true;
@@ -993,7 +1140,6 @@
             });
           }
         }
-        // Scatter submunitions from Quantity bonus
         for (let k = 0; k < c3.spec.submunitions; k++) {
           const ang = (Math.PI * 2 * k) / Math.max(1, c3.spec.submunitions);
           const tx = c3.x + Math.cos(ang) * (120 + Math.random() * 140);
@@ -1020,34 +1166,62 @@
           radius: c3.spec.waveRadius,
           damage: c3.spec.waveDmg,
           moveId: c3.moveId,
-          label: 'C3・熱浪衝擊',
+          label: 'C3・震盪衝擊波',
           style: 'c3wave',
           needLos: false,
           canChain: false,
           allowJackpot: false,
+          knock: 120,
         });
         s.c3Drops.splice(i, 1);
       }
     }
 
-    // Update C4 Karura Fields
+    // Update C3 Burning Ember Zones
+    for (let i = s.emberZones.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const ez = s.emberZones[i];
+      ez.age += dt;
+      ez.tick += dt;
+      if (ez.tick >= 0.45) {
+        ez.tick = 0;
+        for (const e of findTargets(ez.x, ez.y, ez.radius, false)) {
+          if (!stateLegal(s)) return;
+          dealDamage(s, e, ez.dps * 0.45, ez.moveId, 'C3・黏土餘燼', '#fbbf24');
+        }
+      }
+      if (ez.age >= ez.duration) s.emberZones.splice(i, 1);
+    }
+
+    // 7. Update C4 Karura Mobile Player-Following Micron Aura + Execute <22% HP!
     for (let i = s.c4Fields.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const c4 = s.c4Fields[i];
       c4.age += dt;
+      // Aura follows Deidara so you actively roam through hordes to stack & execute!
+      c4.x = owner.x;
+      c4.y = owner.y;
       if (c4.age >= c4.statueTime && !c4.detonated) {
-        const permAge = c4.age - c4.statueTime;
-        const targetTicks = Math.min(c4.spec.stacks, Math.floor((permAge / c4.permeateTime) * c4.spec.stacks) + 1);
-        while (c4.ticksDone < targetTicks) {
-          c4.ticksDone++;
+        const auraAge = c4.age - c4.statueTime;
+        c4.tickTimer += dt;
+        if (c4.tickTimer >= 0.45) {
+          c4.tickTimer = 0;
           for (const e of findTargets(c4.x, c4.y, c4.spec.radius, false)) {
+            if (!stateLegal(s)) return;
+            // Execute low-HP normal enemies on contact with micron cloud!
+            if (!strong(e) && e.maxHp > 0 && (e.hp / e.maxHp) <= c4.spec.executePct) {
+              dealDamage(s, e, e.hp + 10, c4.moveId, 'C4・微米斬殺', '#f5d0fe');
+              continue;
+            }
+            e.slowT = Math.max(e.slowT || 0, 0.55);
+            e.slowMul = Math.min(e.slowMul || 1, strong(e) ? 0.85 : 0.72);
             c4.permeated.set(e, Math.min(c4.spec.stacks, (c4.permeated.get(e) || 0) + 1));
           }
         }
-        if (permAge >= c4.permeateTime) {
+        if (auraAge >= c4.auraTime) {
           c4.detonated = true;
           setPose(s, 'katsu', 0.45, 0);
-          addBlast(s, c4.x, c4.y, c4.spec.radius, 'c4', 'C4・迦樓羅・喝！！');
+          addBlast(s, c4.x, c4.y, c4.spec.radius, 'c4', 'C4・微米收割・喝！！');
           const artMove = moveByMode(owner, 'deidara-art');
           const artMul = artMove ? (1 + 0.25 * rank(artMove)) : 1;
           for (const [e, stacks] of c4.permeated) {
@@ -1071,6 +1245,9 @@
       if (item.delay <= 0) {
         s.chainQueue.splice(i, 1);
         if (item.clearProjectiles) clearEnemyProjectilesIn(item.x, item.y, item.radius);
+        if (item.spawnMud) {
+          s.mudZones.push({ x: item.x, y: item.y, radius: item.spawnMud.radius, age: 0, duration: item.spawnMud.duration, markTick: 0 });
+        }
         triggerExplosion(s, item);
         if (stateLegal(s) && item.scatterClay > 0) {
           for (let k = 0; k < item.scatterClay; k++) {
@@ -1081,7 +1258,6 @@
       }
     }
 
-    // Update visual blasts (read-only cosmetics)
     for (let i = s.blasts.length - 1; i >= 0; i--) {
       s.blasts[i].age += dt;
       if (s.blasts[i].age >= s.blasts[i].duration) s.blasts.splice(i, 1);
@@ -1093,16 +1269,42 @@
     for (const s of states.values()) {
       if (!stateLegal(s)) continue;
       ctx.save();
-      // 1. C4 Karura micron cloud ground veil (strictly alpha <= 0.16 so enemy projectiles stay vivid)
+
+      // 1. Sticky White Clay Slow Mud Zones (left by Clones)
+      for (const mz of s.mudZones) {
+        const fade = clamp(1 - Math.max(0, mz.age - (mz.duration - 0.8)) / 0.8, 0, 1);
+        ctx.fillStyle = `rgba(235, 244, 255, ${0.22 * fade})`;
+        ctx.beginPath();
+        ctx.arc(mz.x, mz.y, mz.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(186, 230, 253, ${0.65 * fade})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 2. C3 Burning Clay Ember Zones
+      for (const ez of s.emberZones) {
+        const fade = clamp(1 - Math.max(0, ez.age - (ez.duration - 0.8)) / 0.8, 0, 1);
+        ctx.fillStyle = `rgba(255, 200, 80, ${0.18 * fade})`;
+        ctx.beginPath();
+        ctx.arc(ez.x, ez.y, ez.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 165, 50, ${0.6 * fade})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // 3. C4 Player-Following Mobile Micron Aura (strictly alpha <= 0.14 so enemy projectiles stay vivid)
       for (const c4 of s.c4Fields) {
         if (c4.age >= c4.statueTime) {
-          const p = clamp((c4.age - c4.statueTime) / c4.permeateTime, 0, 1);
-          const r = c4.spec.radius * (0.25 + 0.75 * Math.min(1, p * 1.4));
-          ctx.fillStyle = 'rgba(245, 208, 254, 0.12)';
+          const r = c4.spec.radius;
+          ctx.fillStyle = 'rgba(245, 208, 254, 0.11)';
           ctx.beginPath();
           ctx.arc(c4.x, c4.y, r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(253, 230, 138, 0.65)';
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.72)';
           ctx.lineWidth = 2.5;
           ctx.setLineDash([10, 8]);
           ctx.beginPath();
@@ -1112,37 +1314,48 @@
         }
       }
 
-      // 2. C3 target drop indicator ring
+      // 4. C3 Gravity Vacuum Drop Ring
       for (const c3 of s.c3Drops) {
         if (!c3.detonated) {
           const p = clamp(c3.age / c3.fallTime, 0, 1);
-          ctx.fillStyle = `rgba(255, 185, 2, ${0.08 + 0.12 * p})`;
+          ctx.fillStyle = `rgba(255, 205, 80, ${0.10 + 0.12 * p})`;
           ctx.beginPath();
           ctx.arc(c3.x, c3.y, c3.spec.coreRadius, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#ffb902';
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(c3.x, c3.y, c3.spec.coreRadius * (1 - 0.35 * (1 - p)), 0, Math.PI * 2);
+          ctx.arc(c3.x, c3.y, c3.spec.coreRadius * (1 - 0.4 * p), 0, Math.PI * 2);
           ctx.stroke();
         }
       }
 
-      // 3. Armed ground mines & residual C1 clay
+      // 5. Armed Ground Mines & Residual Clay
       for (const m of s.mines) {
         if (m.detonated) continue;
         const pulse = 0.5 + 0.5 * Math.sin(s.clock * 8 + m.x);
         if (m.kind === 'c2Mine') {
-          ctx.strokeStyle = `rgba(240, 116, 4, ${0.24 + 0.2 * pulse})`;
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = `rgba(251, 191, 36, ${0.32 + 0.25 * pulse})`;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(m.x, m.y, 26, 0, Math.PI * 2);
           ctx.stroke();
-          G.DeidaraArt?.drawClay?.(ctx, 'c2Mine', m.x, m.y, { size: 30, flash: pulse * 0.25 });
+          G.DeidaraArt?.drawClay?.(ctx, 'c2Mine', m.x, m.y, { size: 32, flash: pulse * 0.22 });
         } else {
-          G.DeidaraArt?.drawClay?.(ctx, m.kind === 'c1Bird' ? 'c1Bird' : 'c1Spider', m.x, m.y, { size: 22, alpha: 0.92 });
+          G.DeidaraArt?.drawClay?.(ctx, m.kind === 'c1Bird' ? 'c1Bird' : 'c1Spider', m.x, m.y, { size: 24, alpha: 0.92 });
         }
       }
+
+      // 6. Rideable C2 White Dragon Shadow & Mount Under Deidara
+      for (const dr of s.dragons) {
+        const bob = Math.sin(dr.age * 6) * 5;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath();
+        ctx.ellipse(dr.x, dr.y + 34, 44, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, dr.y - 8 + bob, { size: 118, flipX: dr.facingLeft });
+      }
+
       ctx.restore();
     }
   }
@@ -1152,19 +1365,25 @@
       if (!stateLegal(s)) continue;
       ctx.save();
 
-      // 1. Autonomous Rushing Clay Clones (swell & pulse orange-white before detonation)
+      // 1. C1 Orbital Guard Spiders patrolling around Deidara
+      for (const sp of s.orbitSpiders) {
+        if (!Number.isFinite(sp.x)) continue;
+        G.DeidaraArt?.drawClay?.(ctx, 'c1Spider', sp.x, sp.y, { size: 30, alpha: sp.cooldown > 0.3 ? 0.55 : 1 });
+      }
+
+      // 2. Cute Taunt-Magnet Clay Clones (with visible magnetic taunt ring!)
       for (const cl of s.clones) {
         const swell = 1 + 0.25 * clamp(cl.age / Math.max(0.4, cl.duration), 0, 1);
-        const blink = cl.age > cl.duration - 0.55 ? (Math.sin(cl.age * 36) > 0 ? 0.75 : 0.15) : 0.12;
-        ctx.strokeStyle = 'rgba(255, 165, 30, 0.55)';
+        const blink = cl.age > cl.duration - 0.55 ? (Math.sin(cl.age * 36) > 0 ? 0.7 : 0.1) : 0.08;
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(cl.x, cl.y, 26 + 8 * Math.sin(cl.age * 10), 0, Math.PI * 2);
+        ctx.arc(cl.x, cl.y, 30 + 14 * Math.sin(cl.age * 9), 0, Math.PI * 2);
         ctx.stroke();
         G.DeidaraArt?.drawClay?.(ctx, 'clayClone', cl.x, cl.y - 24, { size: 58 * swell, flash: blink });
       }
 
-      // 2. Flying Projectiles (C1 birds/spiders, C2 missiles) with crisp trails so players clearly see them fly!
+      // 3. Flying Projectiles (Cute White Birds + >w< Rockets with trails)
       for (const p of s.projectiles) {
         const ang = Math.atan2(p.vy, p.vx);
         const flipX = p.vx < 0;
@@ -1172,19 +1391,13 @@
         const size = isMissile ? 48 : 38;
         const tx = p.x - Math.cos(ang) * (isMissile ? 26 : 18);
         const ty = p.y - Math.sin(ang) * (isMissile ? 26 : 18);
-        ctx.strokeStyle = isMissile ? 'rgba(255, 145, 25, 0.85)' : 'rgba(255, 252, 235, 0.75)';
+        ctx.strokeStyle = isMissile ? 'rgba(255, 190, 50, 0.88)' : 'rgba(255, 253, 240, 0.78)';
         ctx.lineWidth = isMissile ? 6 : 3.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(tx, ty);
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
-        if (isMissile) {
-          ctx.fillStyle = 'rgba(255, 225, 90, 0.85)';
-          ctx.beginPath();
-          ctx.arc(tx, ty, 5, 0, Math.PI * 2);
-          ctx.fill();
-        }
         G.DeidaraArt?.drawClay?.(ctx, p.kind, p.x, p.y, {
           size,
           flipX,
@@ -1192,23 +1405,13 @@
         });
       }
 
-      // 3. Hovering C2 Dragons (with ground shadow)
-      for (const dr of s.dragons) {
-        const bob = Math.sin(dr.age * 5.5) * 6;
-        ctx.fillStyle = 'rgba(0,0,0,0.32)';
-        ctx.beginPath();
-        ctx.ellipse(dr.x, dr.y + 66, 40, 15, 0, 0, Math.PI * 2);
-        ctx.fill();
-        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, dr.y + bob, { size: 116, flipX: dr.facingLeft });
-      }
-
-      // 4. Falling C3 No.18 Giant Doll with speed lines
+      // 4. Falling C3 No.18 Cute Giant Doll
       for (const c3 of s.c3Drops) {
         if (!c3.detonated) {
           const p = clamp(c3.age / c3.fallTime, 0, 1);
           const lift = (1 - p * p) * 280;
-          const scaleSize = 78 + p * 64;
-          ctx.strokeStyle = 'rgba(255, 220, 110, 0.65)';
+          const scaleSize = 80 + p * 64;
+          ctx.strokeStyle = 'rgba(255, 230, 120, 0.7)';
           ctx.lineWidth = 3;
           for (const ox of [-26, 0, 26]) {
             ctx.beginPath();
@@ -1216,20 +1419,20 @@
             ctx.lineTo(c3.x + ox, c3.y - lift - 10);
             ctx.stroke();
           }
-          G.DeidaraArt?.drawClay?.(ctx, 'c3Doll', c3.x, c3.y - lift, { size: scaleSize, flash: p > 0.72 ? (p - 0.72) * 3.2 : 0 });
+          G.DeidaraArt?.drawClay?.(ctx, 'c3Doll', c3.x, c3.y - lift, { size: scaleSize, flash: p > 0.72 ? (p - 0.72) * 3 : 0 });
         }
       }
 
-      // 5. Rising C4 Karura Giant Deidara Statue
+      // 5. Rising C4 Cute Karura Statue
       for (const c4 of s.c4Fields) {
         if (c4.age < c4.statueTime) {
           const p = clamp(c4.age / c4.statueTime, 0, 1);
-          const size = 60 + p * 95;
-          G.DeidaraArt?.drawClay?.(ctx, 'c4Karura', c4.x, c4.y - 45 - p * 25, { size, flash: p > 0.75 ? (p - 0.75) * 3 : 0 });
+          const size = 64 + p * 90;
+          G.DeidaraArt?.drawClay?.(ctx, 'c4Karura', c4.x, c4.y - 45 - p * 22, { size, flash: p > 0.75 ? (p - 0.75) * 3 : 0 });
         }
       }
 
-      // 6. Explosion Fireballs, Shockwaves & Manga "喝!" Callouts
+      // 6. Cute Puffy Cloud Explosions, Shockwaves & Manga "喝!" Callouts
       for (const b of s.blasts) {
         const t = clamp(b.age / b.duration, 0, 1);
         const ease = 1 - Math.pow(1 - t, 3);
@@ -1237,7 +1440,6 @@
         const alpha = 1 - t;
 
         if (b.style === 'c0') {
-          // C0 Ultimate Art: Pure white -> Crimson -> Deep violet sphere (brief <0.14s white flash)
           const grad = ctx.createRadialGradient(b.x, b.y, r * 0.1, b.x, b.y, r);
           grad.addColorStop(0, t < 0.14 ? `rgba(255,255,255,${0.85 * alpha})` : `rgba(255,220,235,${0.62 * alpha})`);
           grad.addColorStop(0.55, `rgba(225,29,72,${0.48 * alpha})`);
@@ -1268,7 +1470,6 @@
           ctx.beginPath();
           ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
           ctx.fill();
-          // Cute puffy cartoon cloud scallops & sparkling gold stars around the blast rim
           const puffs = isGold ? 8 : 6;
           for (let k = 0; k < puffs; k++) {
             const ang = (Math.PI * 2 * k) / puffs + t * 0.6;
@@ -1298,7 +1499,7 @@
           ctx.textAlign = 'center';
           ctx.lineWidth = 4;
           ctx.strokeStyle = `rgba(18,12,16,${0.9 * (1 - t / 0.78)})`;
-          ctx.fillStyle = b.style === 'c0' || b.style === 'super' ? `rgba(255,255,255,${1 - t / 0.78})` : `rgba(255,220,70,${1 - t / 0.78})`;
+          ctx.fillStyle = b.style === 'c0' || b.style === 'super' ? `rgba(255,255,255,${1 - t / 0.78})` : `rgba(255,230,90,${1 - t / 0.78})`;
           const ty = b.y - 26 - t * 28;
           ctx.strokeText(b.text, b.x, ty);
           ctx.fillText(b.text, b.x, ty);
@@ -1320,6 +1521,16 @@
         label: s.c0Used ? `昇華 ${jp} · C0已用` : spec.c0Unlocked ? `昇華 ${jp} · C0就緒` : `昇華 ${jp}次`,
         fraction: spec.c0Unlocked && !s.c0Used ? 1 : 0.5,
       };
+    }
+    if (move.digiMode === 'deidara-c2' && s.dragons.length) {
+      const dr = s.dragons[0];
+      const left = Math.max(0, dr.duration - dr.age);
+      return { label: `騎龍 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, dr.duration) };
+    }
+    if (move.digiMode === 'deidara-c4' && s.c4Fields.length) {
+      const c4 = s.c4Fields[0];
+      const left = Math.max(0, c4.statueTime + c4.auraTime - c4.age);
+      return { label: `領域 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, c4.statueTime + c4.auraTime) };
     }
     const key = move.digiMode.replace('deidara-', '');
     const rem = s.cooldowns[key] || 0;
@@ -1359,14 +1570,17 @@
     return res;
   };
 
-  // Player hurt hook: C0 Ultimate Art lethal-save (strictly once per run; never forces player teleport)
+  // Player hurt hook: Dragon flight immunity (reduced/dodged ground contact) + once-per-run C0 lethal-save
   const prevHurt = G.Player?.prototype?.hurt;
   if (typeof prevHurt === 'function') {
     G.Player.prototype.hurt = function (dmg, ...rest) {
       if ((this.mon?.dex ?? this.dex) === DEX && alive(this)) {
         const s = stateFor(this);
         if (s && s.clock < s.invulnUntil) return false;
-        // C0 Ultimate Art lethal save (strictly once per run when Art >= Lv.3)
+        // Flying high on C2 White Dragon reduces contact threat by 60%
+        if (s && s.dragons.length > 0 && dmg > 0 && dmg < this.hp) {
+          return prevHurt.call(this, Math.max(1, Math.round(dmg * 0.4)), ...rest);
+        }
         if (s && !s.c0Used && dmg >= this.hp) {
           if (triggerC0Ultimate(s)) return false;
         }
@@ -1375,14 +1589,13 @@
     };
   }
 
-  // Register Quantity card consumer so card previews reflect Deidara's real scaling
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
     G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
       const items = [];
       const c1 = moveByMode(player, 'deidara-c1');
-      if (c1) items.push(`C1黏土彈 ${Math.min(10, 2 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
+      if (c1) items.push(`C1白文鳥 ${Math.min(10, 2 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))} · 護衛蜘蛛 ${Math.min(6, 1 + Math.floor(rank(c1) / 2) + Math.floor(bonus / 3))}`);
       const c2 = moveByMode(player, 'deidara-c2');
-      if (c2) items.push(`C2地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
+      if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
       const c3 = moveByMode(player, 'deidara-c3');
       if (c3) items.push(`C3子母彈 ${Math.min(12, (rank(c3) >= 2 ? 2 : 0) + (rank(c3) >= 4 ? 2 : 0) + bonus)}`);
       return items.join(' · ') || '起爆黏土數量與連鎖規模提升';
@@ -1390,7 +1603,7 @@
   }
 
   G.NarutoDeidara = {
-    version: '1.0.0',
+    version: '2.0.0',
     DEX,
     supports,
     profile,
@@ -1409,7 +1622,7 @@
     clearPath,
     stats: (owner = G.Game?.player) => {
       const s = stateFor(owner);
-      return s ? { ...s.stats, mines: s.mines.length, marks: s.marks.size, c0Used: s.c0Used } : null;
+      return s ? { ...s.stats, mines: s.mines.length, marks: s.marks.size, c0Used: s.c0Used, ridingDragon: s.dragons.length > 0 } : null;
     },
   };
 })();
