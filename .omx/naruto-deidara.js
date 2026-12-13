@@ -649,7 +649,6 @@
     s.cooldowns.c3 = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
-    s.cutIn = { age: 0, duration: Math.min(0.82, spec.fallTime * 0.88) };
 
     s.c3Drops.push({
       x: best.x,
@@ -730,7 +729,6 @@
     owner.hp = Math.max(1, Math.round((owner.maxHp || 100) * 0.25));
     s.invulnUntil = s.clock + 1.4;
     setPose(s, 'katsu', 0.85, 0);
-    s.cutIn = { age: 0, duration: 0.90 };
     s.screenFlash = { age: 0, duration: 1.25, strength: 0.65 };
 
     clearEnemyProjectilesIn(owner.x, owner.y, spec.c0Radius);
@@ -1471,26 +1469,36 @@
         });
       }
 
-      // 3b. Rideable Cute C2 White Dragon flying HIGH in top air layer (never hidden behind trees/grass/mobs!)
+      // 3b. Rideable Anime Giant White Clay Owl-Bird Mount flying HIGH in top air layer!
       for (const dr of s.dragons) {
-        const bob = Math.sin(dr.age * 6.5) * 6;
-        const flyY = dr.y - 26 + bob;
-        // Bright sky-white wind aura ring around the soaring dragon
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
-        ctx.lineWidth = 3;
+        const bob = Math.sin(dr.age * 5.2) * 5;
+        const flap = 1 + Math.sin(dr.age * 7.5) * 0.04;
+        const tilt = Math.sin(dr.age * 5.2) * 0.04 * (dr.facingLeft ? -1 : 1);
+        const flyY = dr.y - 30 + bob;
+        // Soft sky-white wind aura ring around the soaring giant clay bird
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.ellipse(dr.x, flyY + 18, 56 + 6 * Math.sin(dr.age * 10), 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(dr.x, flyY + 26, 66 + 6 * Math.sin(dr.age * 9), 22, 0, 0, Math.PI * 2);
         ctx.stroke();
-        G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, flyY, { size: 132, flipX: dr.facingLeft });
-        // Draw mounted Deidara perched proudly on top of the dragon's back!
+        const drewMount = G.DeidaraArt?.drawMountBird?.(ctx, dr.x, flyY, {
+          size: 164,
+          flipX: dr.facingLeft,
+          rotation: tilt,
+          scaleY: flap,
+        });
+        if (!drewMount) {
+          G.DeidaraArt?.drawClay?.(ctx, 'c2Dragon', dr.x, flyY, { size: 132, flipX: dr.facingLeft });
+        }
+        // Draw mounted Deidara standing proudly on the giant white bird's saddle back (just like the anime!)
         G.DeidaraArt?.draw?.(ctx, s.owner, {
-          x: dr.x + (dr.facingLeft ? 8 : -8),
-          y: flyY + 6,
-          height: 58 * (s.owner.anim?.scale || 1),
-          state: 'cast',
+          x: dr.x + (dr.facingLeft ? -16 : 16),
+          y: flyY + 12,
+          height: 54 * (s.owner.anim?.scale || 1),
+          state: 'idle',
           time: dr.age,
           dir: dr.facingLeft ? 6 : 2,
-          pose: { phase: 'katsu', age: dr.age, phaseAge: dr.age, phaseDuration: 1, moving: false },
+          pose: null,
         });
       }
 
@@ -1567,44 +1575,48 @@
         const alpha = 1 - t;
 
         if (b.style === 'c0' || b.style === 'c3') {
-          // Exact Naruto anime C0 / C3 "Patrick Star" pure-white light pillar rising dramatically from the ground!
+          // Exact Naruto anime C0 / C3 "Patrick Star" pure-white light pillar growing straight UP from a fixed ground anchor!
           const isC0 = b.style === 'c0';
-          const R = r * (isC0 ? 0.95 : 0.88);
-          const baseY = b.y + R * 0.28;
+          const finalR = b.radius * (isC0 ? 0.96 : 0.88);
+          const groundY = b.y + 34; // Fixed floor anchor — NEVER slides downward while growing!
 
-          // 1. Expanding icy-white radiant glow aura around the pillar
-          const halo = ctx.createRadialGradient(b.x, b.y - R * 0.25, R * 0.1, b.x, b.y - R * 0.25, R * 1.15);
-          halo.addColorStop(0, `rgba(255,255,255,${0.90 * alpha})`);
-          halo.addColorStop(0.50, `rgba(216,243,255,${0.52 * alpha})`);
-          halo.addColorStop(0.84, `rgba(186,230,253,${0.22 * alpha})`);
+          // Fast ground-up growth curve (0 -> 1 over first 22% of duration), then holds tall & fades cleanly
+          const rise = clamp(t / 0.22, 0, 1);
+          const riseEase = 1 - Math.pow(1 - rise, 3);
+          const scaleY = 0.06 + 0.94 * riseEase;
+          const scaleX = 0.78 + 0.22 * riseEase;
+          const spriteSize = finalR * 2.05;
+          const currentTopY = groundY - spriteSize * scaleY;
+
+          // 1. Expanding icy-white radiant glow aura centered above the fixed ground base
+          const glowY = groundY - spriteSize * scaleY * 0.45;
+          const halo = ctx.createRadialGradient(b.x, glowY, finalR * 0.1, b.x, glowY, finalR * 1.15);
+          halo.addColorStop(0, `rgba(255,255,255,${0.88 * alpha})`);
+          halo.addColorStop(0.50, `rgba(216,243,255,${0.48 * alpha})`);
+          halo.addColorStop(0.84, `rgba(186,230,253,${0.20 * alpha})`);
           halo.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(b.x, b.y - R * 0.25, R * 1.15, 0, Math.PI * 2);
+          ctx.arc(b.x, glowY, finalR * 1.15, 0, Math.PI * 2);
           ctx.fill();
 
-          // 2. Horizontal wide sky shockwave cloud rings expanding outward (matching the anime screenshot!)
-          const ringAlpha = clamp((1 - t * 0.95) * 0.72, 0, 1);
+          // 2. Horizontal wide sky shockwave cloud rings expanding outward as the pillar shoots up
+          const ringAlpha = clamp((1 - t * 0.95) * 0.72 * riseEase, 0, 1);
           ctx.strokeStyle = `rgba(240, 249, 255, ${ringAlpha})`;
           ctx.lineWidth = (isC0 ? 7 : 5) * (1 - t * 0.5);
           ctx.beginPath();
-          ctx.ellipse(b.x, baseY - R * 0.75, R * (0.65 + 0.85 * ease), R * (0.14 + 0.12 * ease), 0, 0, Math.PI * 2);
+          ctx.ellipse(b.x, groundY - spriteSize * scaleY * 0.48, finalR * (0.55 + 0.85 * ease), finalR * (0.12 + 0.10 * ease), 0, 0, Math.PI * 2);
           ctx.stroke();
 
           ctx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha * 0.85})`;
           ctx.lineWidth = (isC0 ? 5 : 3.5) * (1 - t * 0.5);
           ctx.beginPath();
-          ctx.ellipse(b.x, baseY - R * 1.12, R * (0.42 + 0.55 * ease), R * (0.10 + 0.08 * ease), 0, 0, Math.PI * 2);
+          ctx.ellipse(b.x, currentTopY + spriteSize * scaleY * 0.18, finalR * (0.38 + 0.52 * ease), finalR * (0.08 + 0.08 * ease), 0, 0, Math.PI * 2);
           ctx.stroke();
 
-          // 3. The iconic Patrick Star pure-white light pillar shooting skyward from flat ground base!
-          const rise = t < 0.16 ? (t / 0.16) : 1;
-          const riseEase = 1 - Math.pow(1 - rise, 3);
-          const scaleY = 0.25 + 0.82 * riseEase;
-          const scaleX = 0.78 + 0.28 * riseEase;
-          const spriteSize = R * 2.12;
-          const flashAmt = t < 0.18 ? (1 - t / 0.18) * 0.65 : 0;
-          const drewSprite = G.DeidaraArt?.drawStarburst?.(ctx, b.x, baseY, {
+          // 3. The iconic Patrick Star pure-white light pillar anchored strictly at groundY, shooting straight skyward!
+          const flashAmt = t < 0.16 ? (1 - t / 0.16) * 0.60 : 0;
+          const drewSprite = G.DeidaraArt?.drawStarburst?.(ctx, b.x, groundY, {
             size: spriteSize,
             scaleX,
             scaleY,
@@ -1615,7 +1627,7 @@
           if (!drewSprite) {
             ctx.fillStyle = `rgba(255,255,255,${0.95 * alpha})`;
             ctx.beginPath();
-            ctx.arc(b.x, b.y, R * 0.85, 0, Math.PI * 2);
+            ctx.arc(b.x, b.y, finalR * 0.85, 0, Math.PI * 2);
             ctx.fill();
           }
         } else {
@@ -1678,12 +1690,6 @@
         }
       }
 
-      // 8. Top-panel Anime Cut-in Banner ("藝術就是爆炸！！ / 芸術は爆発なのだァァ！！")
-      if (s.cutIn) {
-        const ct = clamp(s.cutIn.age / s.cutIn.duration, 0, 1);
-        G.DeidaraArt?.drawCutIn?.(ctx, ct);
-      }
-
       ctx.restore();
     }
   }
@@ -1707,7 +1713,7 @@
     if (move.digiMode === 'deidara-c2' && s.dragons.length) {
       const dr = s.dragons[0];
       const left = Math.max(0, dr.duration - dr.age);
-      return { label: `騎龍 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, dr.duration) };
+      return { label: `騎鳥 ${left.toFixed(1)}s`, fraction: left / Math.max(EPS, dr.duration) };
     }
     if (move.digiMode === 'deidara-rabbit' && s.rabbits.length) {
       return { label: `小兔 ${s.rabbits.length}隻`, fraction: 1 };
