@@ -200,6 +200,35 @@
     return true;
   }
 
+  function drawWhiteClay(ctx, x, y, options = {}) {
+    if (!api.loaded || !metadata?.sheets?.body || !whites.body) {
+      if (!api.loaded) void load().catch(() => {});
+      return false;
+    }
+    const dir = direction(options.dir ?? 0);
+    const prefix = dir === 'down' ? 'front' : dir === 'up' ? 'back' : '';
+    const key = options.key || (prefix ? prefix + 'Idle' : 'idle');
+    const frame = metadata.sheets.body.frames[key] || metadata.sheets.body.frames.idle;
+    if (!frame) return false;
+    const [sx, sy, sw, sh] = frame.rect;
+    const k = (options.height ?? 64) / frame.bodyHeight;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir === 'left' ? -k : k, k);
+    ctx.imageSmoothingEnabled = false;
+    // Soft dark outline halo underneath so the pure-white clay silhouette pops crisply on grass
+    ctx.globalAlpha = (options.alpha ?? 1) * 0.35;
+    ctx.filter = 'brightness(0.2)';
+    for (const [ox, oy] of [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]]) {
+      ctx.drawImage(whites.body, sx, sy, sw, sh, -frame.anchor[0] + ox, -frame.anchor[1] + oy, sw, sh);
+    }
+    ctx.filter = 'none';
+    ctx.globalAlpha = (options.alpha ?? 1) * 0.94;
+    ctx.drawImage(whites.body, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
+    ctx.restore();
+    return true;
+  }
+
   const api = {
     loaded: false,
     load,
@@ -207,6 +236,7 @@
     paint,
     draw,
     drawClay,
+    drawWhiteClay,
     handSocketWorld,
     get ready() { return load(); },
     get metadata() { return metadata; },

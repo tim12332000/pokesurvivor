@@ -153,32 +153,29 @@
         blastRadius: (98 + 14 * (L - 1) + 5 * Math.min(8, Q)) * Math.min(1.5, giantScale),
         cd: Math.max(0.55, (1.35 - 0.08 * (L - 1)) * cdMul),
         katsuCd: Math.max(2.3, (3.8 - 0.2 * (L - 1)) * cdMul),
-        maxMines: Math.min(40, 16 + 2 * L + Q),
+        maxMines: Math.min(22, 10 + 2 * L + Math.floor(Q / 2)),
       };
     }
     if (mode === 'deidara-bird') {
-      const orbitBirds = Math.min(4, 1 + Math.floor(L / 2) + Math.floor((Q + 1) / 3));
+      const orbitBirds = Math.min(2, 1 + (L >= 4 || Q >= 4 ? 1 : 0));
       return {
         kind: 'bird', L, Q, A,
         orbitBirds,
         orbitBirdRadius: (152 + 10 * (L - 1)) * Math.min(1.3, giantScale),
-        orbitDropInterval: Math.max(0.58, (1.1 - 0.09 * (L - 1)) * cdMul),
-        orbitBombDmg: (72 + 24 * (L - 1)) * atk,
-        orbitBombRadius: (92 + 11 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
+        orbitDropInterval: Math.max(1.45, (2.4 - 0.18 * (L - 1)) * cdMul),
+        orbitBombDmg: (82 + 26 * (L - 1)) * atk,
+        orbitBombRadius: (94 + 11 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
         cd: 0,
       };
     }
     if (mode === 'deidara-clone') {
       return {
         kind: 'clone', L, Q, A,
-        clones: Math.min(3, 1 + (L >= 4 ? 1 : 0) + (Q >= 3 ? 1 : 0)),
-        tauntRadius: 270 + 28 * (L - 1),
-        blastRadius: (195 + 22 * (L - 1) + 6 * Math.min(8, Q)) * Math.min(1.5, giantScale),
-        mudRadius: (145 + 16 * (L - 1)) * Math.min(1.4, giantScale),
-        mudDuration: 4.0 + 0.4 * (L - 1),
-        damage: (135 + 45 * (L - 1)) * atk,
-        duration: 2.3 + 0.15 * (L - 1),
-        cd: Math.max(3.6, (9.2 - 0.65 * (L - 1)) * cdMul),
+        maxClones: Math.min(8, 2 + (L - 1) + Math.floor(Q / 2)),
+        blastRadius: (185 + 22 * (L - 1) + 6 * Math.min(8, Q)) * Math.min(1.5, giantScale),
+        damage: (155 + 48 * (L - 1)) * atk,
+        duration: 30.0,
+        cd: Math.max(3.5, (8.0 - 0.6 * (L - 1)) * cdMul),
       };
     }
     if (mode === 'deidara-c2') {
@@ -599,36 +596,25 @@
   function castClone(s, move) {
     const owner = s.owner;
     const spec = profile(owner, move);
-    const list = findTargets(owner.x, owner.y, 380, false)
-      .sort((u, v) => dist(owner.x, owner.y, u.x, u.y) - dist(owner.x, owner.y, v.x, v.y));
-    if (!list.length) return false;
+    if (s.clones.length >= spec.maxClones) s.clones.shift();
 
-    // Place cute taunt-magnet clay decoy slightly behind/beside player so enemies flock to it, leaving a 4s slow mud zone!
-    const tgt = list[0];
-    setPose(s, 'mould', 0.30, Math.atan2(tgt.y - owner.y, tgt.x - owner.x));
+    // Place a stationary pure-white clay copy of Deidara right where he stands (30s lifetime, explodes on contact, nothing else!)
+    setPose(s, 'mould', 0.28, s.pose?.aim ?? 0);
     s.cooldowns.clone = spec.cd;
     move.t = spec.cd;
     s.stats.casts++;
 
-    for (let i = 0; i < spec.clones; i++) {
-      const target = list[i % list.length];
-      const ang = Math.atan2(target.y - owner.y, target.x - owner.x) + (i - (spec.clones - 1) / 2) * 0.5;
-      const sx = owner.x + Math.cos(ang) * 42;
-      const sy = owner.y + Math.sin(ang) * 42;
-      s.clones.push({
-        x: G.World?.isFree?.(sx, sy, 10, true) ? sx : owner.x,
-        y: G.World?.isFree?.(sx, sy, 10, true) ? sy : owner.y,
-        target,
-        age: 0,
-        duration: spec.duration,
-        tauntRadius: spec.tauntRadius,
-        blastRadius: spec.blastRadius,
-        mudRadius: spec.mudRadius,
-        mudDuration: spec.mudDuration,
-        damage: spec.damage,
-        detonated: false,
-      });
-    }
+    s.clones.push({
+      x: owner.x,
+      y: owner.y,
+      dir: owner.anim?.dir ?? 0,
+      scale: owner.anim?.scale || 1,
+      age: 0,
+      duration: spec.duration,
+      blastRadius: spec.blastRadius,
+      damage: spec.damage,
+      detonated: false,
+    });
     return true;
   }
 
@@ -897,7 +883,7 @@
       for (const bird of s.orbitBirds) {
         if (!stateLegal(s)) return;
         const prevAngle = bird.angle;
-        bird.angle += dt * 1.45;
+        bird.angle += dt * 0.72;
         const bx = owner.x + Math.cos(bird.angle) * birdSpec.orbitBirdRadius;
         const by = owner.y + Math.sin(bird.angle) * birdSpec.orbitBirdRadius;
         bird.facingLeft = Math.cos(bird.angle) < Math.cos(prevAngle);
@@ -932,7 +918,7 @@
       fb.age += dt;
       if (fb.age >= fb.duration) {
         s.fallingBombs.splice(i, 1);
-        spawnMine(s, fb.x, fb.y, 'birdBomb', fb.radius, fb.damage, fb.moveId, '白鳥空投炸彈', 12);
+        spawnMine(s, fb.x, fb.y, 'birdBomb', fb.radius, fb.damage, fb.moveId, '白鳥空投炸彈', 8);
       }
     }
 
@@ -1039,36 +1025,32 @@
       }
     }
 
-    // 4. Update Taunt-Magnet Clay Clones & Sticky Slow Mud Zones
+    // 4. Update Stationary White Clay Clones (30s lifetime, explode on enemy contact, do nothing else!)
     for (let i = s.clones.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const cl = s.clones[i];
       if (cl.detonated) { s.clones.splice(i, 1); continue; }
       cl.age += dt;
-      // Strong taunt-pull normal enemies toward decoy (kite relief!)
-      for (const e of G.EnemyMgr.queryCircle(cl.x, cl.y, cl.tauntRadius)) {
-        if (!targetable(e) || strong(e)) continue;
-        const d = dist(e.x, e.y, cl.x, cl.y);
-        if (d > 20 && d <= cl.tauntRadius && clearPath(e.x, e.y, cl.x, cl.y)) {
-          const step = Math.min(d - 16, 105 * dt);
-          const nx = e.x + (cl.x - e.x) / d * step;
-          const ny = e.y + (cl.y - e.y) / d * step;
-          if (G.World?.isFree?.(nx, ny, e.r || 10, true)) { e.x = nx; e.y = ny; }
-        }
-      }
       if (cl.age >= cl.duration) {
-        cl.detonated = true;
         s.clones.splice(i, 1);
-        s.mudZones.push({ x: cl.x, y: cl.y, radius: cl.mudRadius, age: 0, duration: cl.mudDuration, markTick: 0 });
-        triggerExplosion(s, {
-          x: cl.x, y: cl.y,
-          radius: cl.blastRadius,
-          damage: cl.damage,
-          moveId: 'naruto-deidara-clone',
-          label: '起爆黏土分身',
-          style: 'c2',
-          text: '分身・喝！',
-        });
+        continue;
+      }
+      // Explode immediately when any enemy touches the clay clone
+      for (const e of G.EnemyMgr.queryCircle(cl.x, cl.y, 40)) {
+        if (targetable(e) && dist(cl.x, cl.y, e.x, e.y) <= (e.r || 14) + 22) {
+          cl.detonated = true;
+          s.clones.splice(i, 1);
+          triggerExplosion(s, {
+            x: cl.x, y: cl.y,
+            radius: cl.blastRadius,
+            damage: cl.damage,
+            moveId: 'naruto-deidara-clone',
+            label: '起爆黏土分身',
+            style: 'c2',
+            text: '分身・喝！',
+          });
+          break;
+        }
       }
     }
 
@@ -1473,16 +1455,18 @@
         });
       }
 
-      // 2. Cute Taunt-Magnet Clay Clones (with visible magnetic taunt ring!)
+      // 2. Stationary Pure-White Clay Clones (identical silhouette to Deidara, 30s lifetime, explode on touch)
       for (const cl of s.clones) {
-        const swell = 1 + 0.25 * clamp(cl.age / Math.max(0.4, cl.duration), 0, 1);
-        const blink = cl.age > cl.duration - 0.55 ? (Math.sin(cl.age * 36) > 0 ? 0.7 : 0.1) : 0.08;
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
-        ctx.lineWidth = 2.5;
+        const fade = clamp(1 - Math.max(0, cl.age - (cl.duration - 1.5)) / 1.5, 0, 1);
+        ctx.fillStyle = `rgba(0,0,0,${0.22 * fade})`;
         ctx.beginPath();
-        ctx.arc(cl.x, cl.y, 30 + 14 * Math.sin(cl.age * 9), 0, Math.PI * 2);
-        ctx.stroke();
-        G.DeidaraArt?.drawClay?.(ctx, 'clayClone', cl.x, cl.y - 24, { size: 58 * swell, flash: blink });
+        ctx.ellipse(cl.x, cl.y + 4, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        G.DeidaraArt?.drawWhiteClay?.(ctx, cl.x, cl.y, {
+          dir: cl.dir,
+          height: 64 * (cl.scale || 1),
+          alpha: fade,
+        });
       }
 
       // 3. Flying Projectiles (Cute White Birds + >w< Rockets with trails)
@@ -1725,7 +1709,7 @@
       const c1 = moveByMode(player, 'deidara-c1');
       if (c1) items.push(`漫步蜘蛛上限 ${Math.min(12, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
       const bird = moveByMode(player, 'deidara-bird');
-      if (bird) items.push(`外圍白鳥 ${Math.min(4, 1 + Math.floor(rank(bird) / 2) + Math.floor((bonus + 1) / 3))}隻`);
+      if (bird) items.push(`外圍白鳥 ${Math.min(2, 1 + (rank(bird) >= 4 || bonus >= 4 ? 1 : 0))}隻`);
       const c2 = moveByMode(player, 'deidara-c2');
       if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
       const c3 = moveByMode(player, 'deidara-c3');
