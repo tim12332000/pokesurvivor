@@ -48,6 +48,16 @@ review_runtime.extend(['.omx/naruto-shikamaru.js', '.omx/naruto-shikamaru-mass.j
                        '.omx/naruto-shikamaru-black-hole.js', '.omx/naruto-shikamaru-orbs.js', 'art-review/shikamaru-art.js',
                        'art-review/shikamaru-frames.json', 'art-review/shikamaru/atlas-v1.png',
                        'art-review/shikamaru/reference-shadow-geometry.js'])
+deidara = json.loads((ROOT / 'art-review/deidara-frames.json').read_text('utf-8'))
+review_runtime.extend(['.omx/naruto-deidara.js', 'art-review/deidara-art.js', 'art-review/deidara-frames.json',
+                       '.omx/naruto/portraits/deidara.png'])
+for sheet in deidara['sheets'].values():
+    deidara_atlas = Path('art-review') / sheet['source']
+    assert deidara_atlas.suffix == '.png' and (ROOT / deidara_atlas).resolve().is_relative_to((ROOT / 'art-review/deidara').resolve())
+    atlas_bytes = (ROOT / deidara_atlas).read_bytes()
+    assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Deidara atlas differs from metadata: {deidara_atlas}'
+    assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Deidara PNG: {deidara_atlas}'
+    review_runtime.append(deidara_atlas.as_posix())
 review_runtime.extend(['.omx/naruto-summoning.js', 'art-review/redrawn/gamabunta-summon-v2.png', 'art-review/redrawn/gamabunta-water-v1.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-sword-v1.png','gamabunta-oil-v1.png','gamabunta-combo-fox-v2.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-breath-actor-v1.png','gamabunta-oil-flame-v1.png'])

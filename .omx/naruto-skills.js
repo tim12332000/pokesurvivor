@@ -741,6 +741,38 @@
     '............','....rrrr....','..rrw..wrr..','.rskk..kksr.','.skkk..kkks.','r..ss..ss..r',
     'r....rr....r','.r..rwwr..r.','..rrskksrr..','....skks....','.....ss.....','............'
   ]};
+  const deidaraSource='https://naruto.fandom.com/wiki/Deidara';
+  const deidaraUps=Array.from({length:4},(_,i)=>({t:'爆破傷害與覆蓋範圍成長',m:{dmg:[1.24,1.5/1.24,1.82/1.5,2.2/1.82][i]}}));
+  const deidaraDesigns=[
+    ['naruto-deidara','起爆黏土・C1雙型','c1',1,1.45,34,'自動依距離拋出白色 C1 黏土飛鳥（中遠距追蹤）或黏土蜘蛛（近距奔襲），命中掛上黏土標記並殘留地上未爆黏土；每 3.4 秒累積達標即單手結印喊「喝！」引發連鎖爆破。升階與數量卡增加彈數與爆破半徑。'],
+    ['naruto-deidara-clone','起爆黏土分身','clone',2,9.5,95,'敵群逼近或受擊瞬間自動沿可通行方向滑步脫困（0.35 秒短保護），原地留下白色起爆黏土分身嘲諷聚怪 2.3 秒後轟然自爆，直接點燃周圍未爆黏土連鎖。'],
+    ['naruto-deidara-c2','C2・巨龍與地雷原','c2',3,13.5,78,'空中召喚 C2 白色巨龍盤旋 6.2 秒，先在敵潮周圍佈設半埋黏土地雷原，再連射誘導翼龍飛彈；任一爆破觸發 0.075 秒間隔骨牌連鎖（每跳擴大半徑與傷害，上限 10 跳）。數量卡直接增加地雷與飛彈數。'],
+    ['naruto-deidara-art','藝術就是爆炸！','art',4,0,115,'多巴胺核心被動：連鎖每多引爆 1 枚黏土／地雷／標記即疊加乘算爆傷（最高 15 層）；單次連鎖引爆 ≥ 4 枚時高機率觸發「藝術昇華」金紅二次全屏衝擊波與清彈，以及稀有「究極昇華」白金三次餘震＋補灑黏土。升至 Lv.3 解鎖每局限 1 次的瀕死免死「C0・究極藝術」全場核爆！'],
+    ['naruto-deidara-c3','C3・十八番空投','c3',5,24,210,'朝最密集敵群高空空投巨型白色人偶炸彈，落地瞬間引發核心核爆並強制點火半徑 440 內所有未爆黏土骨牌連鎖，0.22 秒後再補一段外環熱浪收割；升階與數量卡追加伴隨子母黏土彈。'],
+    ['naruto-deidara-c4','C4・迦樓羅微米雲','c4',7,35,48,'升起巨型白色迪達拉雕像破裂鋪開微米爆彈雲，對全場敵人無聲滲透多層微米爆彈後喊「喝！」瞬間全場多段分解（基礎傷＋敵人最大生命百分比，對首領設合理上限）。']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of deidaraDesigns){
+    const design={
+      name,mode:'deidara-'+key,icon:id,type:'fire',learnLevel,cd,dmg,
+      range:key==='c4'?420:key==='c3'?420:key==='c2'?440:360,
+      radius:key==='c4'?420:key==='c3'?265:key==='clone'?165:key==='c2'?112:76,
+      passive:true,autoCast:key!=='art',
+      ups:deidaraUps.map(u=>({...u,t:key==='art'?'連鎖增幅、藝術昇華機率與傷害提升；Lv.3 解鎖 C0 究極藝術':key==='c1'?'黏土彈數 +1；引爆傷害與半徑提升':key==='clone'?'自爆傷害與半徑提升；Lv.4 追加分身':key==='c2'?'地雷與誘導飛彈數 +1；爆破傷害提升':key==='c3'?'核心與熱浪傷害及半徑提升；Lv.2/4 追加子母彈':'微米滲透層數、分解傷害與雲域半徑提升',m:key==='art'?{}:{...u.m}})),
+      source_url:deidaraSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='art'?'buff':'aura';
+    if(key==='c1')profiles.push([30022,'deidara',name,'Deidara','01_1910',{...design,count:2}]);
+    else extra.push([id,[30022],design]);
+    const iconRows={
+      c1:['....ww......','..wwwwww....','.wwwrrwww...','..wwwwww....','...wwww..w..','..wwwww.ww..','.wwwwwwwww..','..wwwwwww...','...ww.ww....','..ww...ww...','............','............'],
+      clone:['....wwww....','...wwwwww...','...wkwwkw...','...wwwwww...','..wwrwwrww..','.wwwrwwrwww.','.wwwwrwwwww.','..wwwwrwww..','..www..www..','..ww....ww..','............','............'],
+      c2:['.ww......ww.','wwww....wwww','.wwwwwwwwww.','..wwwwwwww..','...wwrrww...','..wwwwwwww..','.ww.wwww.ww.','....wwww....','...ww..ww...','..ww....ww..','............','............'],
+      art:['.....yy.....','..y..yy..y..','.ryy.rr.yyr.','..ryywwyyr..','...rywwyr...','yyrrwwwwrryy','...rywwyr...','..ryywwyyr..','.ryy.rr.yyr.','..y..yy..y..','.....yy.....','............'],
+      c3:['....wwww....','...wwwwww...','..wwkwwkww..','..wwwwwwww..','wwwwwwwwwwww','wwwwwwwwwwww','..wwwwwwww..','..wwwwwwww..','.wwwwwwwwww.','.ww.wwww.ww.','............','............'],
+      c4:['...yyyyyy...','..yywwwwyy..','.yywwkkwwyy.','.ywwrwwrwwy.','.ywwwwwwwwy.','..ywwwwwwy..','..rrwwwwrr..','.r..wwww..r.','....wwww....','...ww..ww...','............','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#1a1a1f',w:'#f4f6f8',r:'#e11d48',y:'#ffb902'},outline:true,rows:iconRows[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
