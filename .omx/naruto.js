@@ -137,10 +137,13 @@
       if(this.dex===30022&&!ui){
         if(!record.ready){void record.loaded;return;}
         const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
-        if(actor&&G.NarutoDeidara?.stateFor?.(actor)?.dragons?.length)return;
+        const ds=actor?G.NarutoDeidara?.stateFor?.(actor):null;
+        if(ds?.dragons?.length)return;
         const pose=actor?G.NarutoDeidara?.activeFor(actor):null;
-        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':this.cur==='Walk'?'walk':pose?'cast':'idle';
-        G.DeidaraArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:pose?.age??(this.frame*6+this.t)/60,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+        const walking=!!(actor?.walking||this.cur==='Walk'||ds?.moving);
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
+        const sampleTime=state==='walk'?(ds?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.DeidaraArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}
@@ -322,6 +325,8 @@
     30007:['砂術防守','砂盾護身、砂兵協戰，掌控周圍戰場。'],
     30009:['忍具遠攻','連投忍具、鋪設陷阱，以卷軸展開大範圍攻勢。'],
     30010:['六道協同','天道引斥控場，五道分工護衛，以通靈、飛彈與地爆天星壓制敵群。'],
+    30011:['三星扇風遁','鐮鼬連斬切開敵群，召喚遊走小龍捲與斬斬舞橫掃戰場，並以返風壁震退來襲彈幕。'],
+    30012:['屍骨脈五舞','柳之舞與椿之舞近戰連刺、十指穿彈遠距連鎖，開啟地之咒印二並以早蕨之舞骨林清場。'],
     30013:['雙人連打・里香共鳴','里香常駐追擊，顯現巨大化接雙人連打；十二級可學協戰共鳴終擊。'],
     30014:['升空索敵・蓄能爆發','普通砲命中蓄能，接續全力砲；散射砲升空迴旋後遠距追敵，圓環砲繞身迎擊，固定爆破對付敵群。'],
     30017:['多重捕捉・苦無連投','腳下常駐微流動的人形影底，出手時直接伸展影面捕捉敵群，收回後仍在原處備戰；捕捉後連投苦無，影縫再沿接影穿身。'],
@@ -331,11 +336,31 @@
     30018:['經典 LF2・冰之鬥士','冰波凍住前方敵人，召出冰劍近戰；三連冰柱沿路升起，再以冰旋風捲走敵潮。採用舊版 LF2 2.0a 的像素動作，招式自動施放。'],
     30016:['穢土斑・須佐軍團','開局兩名常駐木分身，升階擴軍、全軍披上須佐；本體蓄勢展開完全體，雙隕石壓境。'],
     30015:['巨幅裂面・反擊連鎖','連續碎面與巨型裂區壓制敵潮，真反射接獨立反擊；十二級可學裂面殘響。'],
-    30022:['漫步蜘蛛・外圍白鳥・騎龍畫雷','無手丟技！Lv.1 召小蜘蛛在路上漫步撞怪爆，Lv.2 召白鳥在外圈繞飛空投地板炸彈；30 秒純白黏土分身、騎 C2 白龍沿路留炸彈、藝術就是爆炸追加連爆、C3 派大星大爆炸與 Lv.7 隨機三跳蹦跳小兔！']
+    30022:['漫步蜘蛛・蹦跳小兔・騎鳥核爆','無手丟技！Lv.1 召小蜘蛛漫步撞怪爆、Lv.2 召蹦跳小兔隨機三跳自爆、Lv.3 召外圍白鳥繞飛空投炸彈；中後期解鎖 30 秒純白黏土分身、騎巨型白鳥沿路留雷、藝術昇華追加連爆，壓軸 C3 十八番核爆清場！']
   };
   const learning=document.createElement('div');learning.className='launch-kit';learning.hidden=true;
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
-  const kitLabels={30022:['漫步蜘蛛','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番','蹦跳小兔'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
+  const kitLabels={30022:['漫步蜘蛛','蹦跳小兔','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
+  const kitShortById={
+    'naruto-shadow-clones':'影分身','naruto-sexy-jutsu':'色誘之術','naruto-naruto':'螺旋丸','naruto-rasenshuriken':'螺旋手裏劍','naruto-toad-summon':'蛤蟆文太','naruto-nine-tails-cloak':'九尾外衣',
+    'naruto-sasuke':'千鳥','naruto-kusanagi':'草薙劍','naruto-fireball':'豪火球','naruto-sharingan':'寫輪眼','naruto-fuma-shuriken':'風魔手裏劍',
+    'naruto-lee':'木葉旋風','naruto-lee-pursuit':'疾速追身','naruto-lotus':'表蓮華','naruto-lee-drunken':'醉拳','naruto-gates':'八門遁甲','naruto-reverse-lotus':'裏蓮華',
+    'naruto-gaara':'砂時雨','naruto-sand-shield':'砂之盾','naruto-sand-coffin':'砂縛柩','naruto-sand-tsunami':'流砂瀑流','naruto-sand-prison':'流砂牢',
+    'naruto-tenten':'忍具連投','naruto-tenten-bounce':'忍具連彈','naruto-tenten-fuma':'風魔迴刃','naruto-tenten-guard':'護身陣','naruto-tenten-mastery':'忍具精通','naruto-tenten-tags':'起爆卷','naruto-tenten-twin':'雙昇龍',
+    'naruto-pain':'黑棒連射','naruto-pain-gravity':'神羅天征','naruto-pain-missiles':'修羅飛彈','naruto-pain-absorb':'封術吸印','naruto-pain-summon':'畜生通靈','naruto-pain-soul':'魂魄牽引','naruto-pain-repair':'閻王修復','naruto-pain-planet':'地爆天星',
+    'naruto-temari':'鐮鼬之術','naruto-temari-three-stars':'三星扇','naruto-temari-roaming':'小龍捲','naruto-temari-great-scythe':'大鐮鼬','naruto-temari-blade-dance':'斬斬舞','naruto-temari-typhoon':'颱風迴旋','naruto-temari-reflect':'返風壁',
+    'naruto-kimimaro':'柳之舞','naruto-kimimaro-camellia':'椿之舞','naruto-kimimaro-bullets':'十指穿彈','naruto-kimimaro-curse':'地之咒印','naruto-kimimaro-larch':'唐松之舞','naruto-kimimaro-vine':'鐵線花・蔓','naruto-kimimaro-flower':'鐵線花・花','naruto-kimimaro-lily':'鬼百合','naruto-kimimaro-bracken':'早蕨之舞',
+    'naruto-shikamaru':'影模仿','naruto-shikamaru-sewing':'影縫','naruto-shikamaru-decoy':'留影誘敵','naruto-shikamaru-orbs':t('影子黑球'),'naruto-shikamaru-trap':'起爆札','naruto-shikamaru-tactics':'影術精修','naruto-shikamaru-strangle':'影首縛','naruto-shikamaru-mass':'大捕縛','naruto-shikamaru-black-hole':t('影蝕黑洞')
+  };
+  const catalogKitFor=dex=>{
+    const sig=G.NarutoSkillCatalog?.byDex?.get(dex);
+    const extras=G.NarutoSkillCatalog?.extraPools?.get(dex)||[];
+    const ids=[...new Set([sig?.id,...extras].filter(id=>id&&G.Moves.BY_ID[id]))];
+    if(!ids.length)return null;
+    const entries=ids.map((id,idx)=>{const d=G.Moves.BY_ID[id];return {idx,row:[id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1]};});
+    entries.sort((a,b)=>(a.row[4]-b.row[4])||(a.idx-b.idx));
+    return [dex,entries.map(e=>e.row)];
+  };
   let learningDex;
   let previewDex;
   const syncQuickPick=()=>{
@@ -353,14 +378,14 @@
     detail.querySelector('.launch-name').textContent=isNaruto?record.chinese:'';
     detail.querySelector('.launch-role').textContent=isNaruto?roles[selected]?.[0]||record.team:'';
     detail.querySelector('.launch-description').textContent=isNaruto?roles[selected]?.[1]||'選好角色，準備出發。':'';
-    const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30022?[30022,['naruto-deidara',...(G.NarutoSkillCatalog?.extraPools.get(30022)||[])].map(id=>{const d=G.Moves.BY_ID[id];return [id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1];})]:+selected===30018?G.LF2?.kit:+selected===30017?[30017,['naruto-shikamaru',...(G.NarutoSkillCatalog?.extraPools.get(30017)||[])].map(id=>{const d=G.Moves.BY_ID[id];return [id,d?.digiMode,d?.name,d?.type,d?.learnLevel||1];})]:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected));
+    const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30018?G.LF2?.kit:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected))||catalogKitFor(+selected);
     learning.hidden=!kit;
     if(kit&&learningDex!==selected){
       learning.dataset.skillCount=String(kit[1].length);learning.style.setProperty('--kit-columns',String(kit[1].length));
       learning.replaceChildren(...kit[1].map(([id,,,,level],index)=>{
         const cell=document.createElement('span'),label=document.createElement('b'),stage=document.createElement('small');
-        cell.title=`Lv.${level} ${G.Moves.BY_ID[id].name}`;cell.innerHTML=G.Icons.html('move:'+id,22);
-        label.textContent=+selected===30017?({'naruto-shikamaru':'影模仿','naruto-shikamaru-sewing':'影縫','naruto-shikamaru-decoy':'留影誘敵','naruto-shikamaru-orbs':t('影子黑球'),'naruto-shikamaru-trap':'起爆札','naruto-shikamaru-tactics':'影術精修','naruto-shikamaru-strangle':'影首縛','naruto-shikamaru-mass':'大捕縛','naruto-shikamaru-black-hole':t('影蝕黑洞')}[id]||G.Moves.BY_ID[id].name):kitLabels[selected][index];stage.textContent=`Lv.${level}`;cell.append(label,stage);return cell;
+        const move=G.Moves.BY_ID[id];cell.title=`Lv.${level} ${move.name}${move.desc?'：'+move.desc:''}`;cell.innerHTML=G.Icons.html('move:'+id,22);
+        label.textContent=kitShortById[id]||kitLabels[selected]?.[index]||move.name;stage.textContent=`Lv.${level}`;cell.append(label,stage);return cell;
       }));
       learningDex=selected;
     }
@@ -384,7 +409,7 @@
   document.getElementById('btn-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').hidden=!G.Digimon.enabled;
-  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、乙骨憂太、石流龍、烏鷺亨子、宇智波斑、奈良鹿丸、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人。`;
+  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、乙骨憂太、石流龍、烏鷺亨子、宇智波斑、奈良鹿丸、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人、迪達拉。`;
   document.getElementById('naruto-close').onclick=()=>{hideOverlays();G.Flow.goMenu();};
   const nav=document.createElement('button');nav.id='btn-naruto';nav.className='btn small gold';nav.textContent='跨界角色';nav.translate=true;nav.onclick=openPicker;
   document.getElementById('btn-settings').before(nav);

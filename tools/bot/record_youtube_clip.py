@@ -208,6 +208,20 @@ RECKLESS_RUSH_JS = r"""() => {
       if (b) b.click();
       return;
     }
+    const si = document.getElementById('scr-item');
+    if (si && !si.classList.contains('hidden')) {
+      sync([]);
+      const c = document.querySelector('#item-cards .card');
+      if (c) c.click();
+      return;
+    }
+    const sb = document.getElementById('scr-bond');
+    if (sb && !sb.classList.contains('hidden')) {
+      sync([]);
+      const c = document.querySelector('#bond-cards .card');
+      if (c) c.click();
+      return;
+    }
     if (G.Game.state !== 'playing') { sync([]); return; }
     const enemies = (G.EnemyMgr ? G.EnemyMgr.queryCircle(p.x, p.y, 650) : []).filter(e => e && !e.dead);
     enemies.sort((a, b) => {
@@ -317,7 +331,7 @@ def main():
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    slug = 'shikamaru' if args.hero == 30017 else f'dex{args.hero}'
+    slug = {30017: 'shikamaru', 30022: 'deidara'}.get(args.hero, f'dex{args.hero}')
     base_out = Path(args.out) if args.out else (OUT_DIR / f'{slug}_yt_{stamp}.mp4')
     session_id = f'yt_{slug}_{stamp}'
     title_token = f'PSYT_{stamp}'

@@ -142,97 +142,99 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'deidara-c1');
 
     if (mode === 'deidara-c1') {
-      const maxSpiders = Math.min(12, 3 + (L - 1) + Math.floor((Q + 1) / 2));
-      const spiderSpawn = Math.min(3, 1 + Math.floor((L + 1) / 3) + Math.floor(Q / 4));
+      const maxSpiders = Math.min(9, 3 + (L - 1) + Math.floor((Q + 1) / 2));
+      const spiderSpawn = Math.min(2, 1 + (L >= 5 || Q >= 4 ? 1 : 0));
       return {
         kind: 'c1', L, Q, A,
         count: maxSpiders,
         maxSpiders,
         spiderSpawn,
-        spiderBlastRadius: (48 + 6 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
-        spiderDmg: (76 + 24 * (L - 1)) * atk,
-        katsuDmg: (62 + 18 * (L - 1)) * atk,
-        blastRadius: (58 + 7 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
-        cd: Math.max(0.55, (1.35 - 0.08 * (L - 1)) * cdMul),
-        katsuCd: Math.max(2.3, (3.8 - 0.2 * (L - 1)) * cdMul),
-        maxMines: Math.min(22, 10 + 2 * L + Math.floor(Q / 2)),
+        spiderBlastRadius: (38 + 4 * (L - 1) + 1.5 * Math.min(6, Q)) * Math.min(1.3, giantScale),
+        spiderDmg: (86 + 14 * (L - 1)) * atk,
+        katsuDmg: (72 + 14 * (L - 1)) * atk,
+        blastRadius: (46 + 5 * (L - 1) + 1.5 * Math.min(6, Q)) * Math.min(1.3, giantScale),
+        cd: Math.max(1.1, (2.4 - 0.15 * (L - 1)) * cdMul),
+        katsuCd: Math.max(3.2, (5.5 - 0.3 * (L - 1)) * cdMul),
+        maxMines: Math.min(14, 8 + L + Math.floor(Q / 3)),
       };
     }
     if (mode === 'deidara-bird') {
-      const orbitBirds = Math.min(2, 1 + (L >= 4 || Q >= 4 ? 1 : 0));
+      const orbitBirds = Math.min(6, L + Math.floor(Q / 2));
+      const birdDmgByLv = [96, 70, 64, 64, 66];
       return {
         kind: 'bird', L, Q, A,
         orbitBirds,
-        orbitBirdRadius: (152 + 10 * (L - 1)) * Math.min(1.3, giantScale),
-        orbitDropInterval: Math.max(1.45, (2.4 - 0.18 * (L - 1)) * cdMul),
-        orbitBombDmg: (86 + 26 * (L - 1)) * atk,
-        orbitBombRadius: (68 + 7 * (L - 1) + 2 * Math.min(8, Q)) * Math.min(1.4, giantScale),
+        orbitBirdRadius: (152 + 10 * (L - 1)) * Math.min(1.25, giantScale),
+        orbitDropInterval: Math.max(2.4, (3.6 - 0.15 * (L - 1)) * cdMul),
+        orbitBombDmg: birdDmgByLv[Math.min(4, Math.max(0, L - 1))] * atk,
+        orbitBombRadius: (52 + 5 * (L - 1) + 1.5 * Math.min(6, Q)) * Math.min(1.3, giantScale),
         cd: 0,
       };
     }
     if (mode === 'deidara-clone') {
       return {
         kind: 'clone', L, Q, A,
-        maxClones: Math.min(8, 2 + (L - 1) + Math.floor(Q / 2)),
-        blastRadius: (165 + 15 * (L - 1) + 4 * Math.min(8, Q)) * Math.min(1.45, giantScale),
-        damage: (165 + 50 * (L - 1)) * atk,
-        duration: 30.0,
-        cd: Math.max(3.5, (8.0 - 0.6 * (L - 1)) * cdMul),
+        maxClones: Math.min(4, 1 + Math.floor(L / 2) + Math.floor(Q / 3)),
+        blastRadius: (122 + 11 * (L - 1) + 3 * Math.min(6, Q)) * Math.min(1.35, giantScale),
+        damage: (195 + 58 * (L - 1)) * atk,
+        duration: 20.0,
+        cd: Math.max(6.5, (13.0 - 0.9 * (L - 1)) * cdMul),
       };
     }
     if (mode === 'deidara-c2') {
       return {
         kind: 'c2', L, Q, A,
-        mines: Math.min(18, 6 + (L - 1) + Q),
-        mineRadius: (115 + 10 * (L - 1)) * Math.min(1.4, giantScale),
-        mineDmg: (140 + 46 * (L - 1)) * atk,
-        duration: 5.5 + 0.45 * (L - 1),
+        mines: Math.min(10, 4 + Math.floor((L + 1) / 2) + Math.floor(Q / 2)),
+        mineRadius: (86 + 7 * (L - 1)) * Math.min(1.3, giantScale),
+        mineDmg: (165 + 52 * (L - 1)) * atk,
+        duration: 4.8 + 0.3 * (L - 1),
         rideSpeedPct: 0.38 + 0.04 * (L - 1),
-        cd: Math.max(6.5, (14.0 - 0.75 * (L - 1)) * cdMul),
-        maxHops: 10,
+        cd: Math.max(12.0, (22.0 - 1.2 * (L - 1)) * cdMul),
+        maxHops: 8,
       };
     }
     if (mode === 'deidara-art') {
+      const extraByLv = [1, 1, 2, 2, 3];
       return {
         kind: 'art', L, Q, A: L,
-        extraBlasts: L, // Lv.1..5 => +1..+5 extra repeat blasts after every explosion!
-        echoInterval: 0.18,
-        echoDmgScale: 0.72 + 0.06 * (L - 1),
+        extraBlasts: extraByLv[Math.min(4, Math.max(0, L - 1))],
+        echoInterval: 0.24,
+        echoDmgScale: 0.85 + 0.08 * (L - 1),
         c0Unlocked: L >= 3,
         c0Radius: 600,
-        c0Dmg: (820 + 220 * (L - 1)) * atk,
+        c0Dmg: (860 + 230 * (L - 1)) * atk,
       };
     }
     if (mode === 'deidara-rabbit') {
       return {
         kind: 'rabbit', L, Q, A,
-        count: Math.min(6, 2 + Math.floor(L / 2) + Math.floor((Q + 1) / 2)),
+        count: Math.min(4, 1 + Math.floor((L - 1) / 2) + Math.floor(Q / 3)),
         hops: 3,
         hopDistMin: 62,
         hopDistMax: 108,
         hopDuration: 0.40,
         pauseDuration: 0.14,
         fuseDuration: 0.18,
-        blastRadius: (95 + 10 * (L - 1)) * Math.min(1.4, giantScale),
-        dmg: (138 + 42 * (L - 1)) * atk,
-        cd: Math.max(2.2, (4.2 - 0.35 * (L - 1)) * cdMul),
+        blastRadius: (72 + 7 * (L - 1)) * Math.min(1.3, giantScale),
+        dmg: (160 + 48 * (L - 1)) * atk,
+        cd: Math.max(3.6, (7.0 - 0.5 * (L - 1)) * cdMul),
       };
     }
     // deidara-c3
     return {
       kind: 'c3', L, Q, A,
-      submunitions: Math.min(12, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Q),
+      submunitions: Math.min(6, (L >= 2 ? 2 : 0) + (L >= 4 ? 2 : 0) + Math.floor(Q / 2)),
       coreRadius: (280 + 20 * (L - 1)) * Math.min(1.45, giantScale),
       waveRadius: (360 + 25 * (L - 1)) * Math.min(1.45, giantScale),
       igniteRadius: 540 + 30 * (L - 1),
       emberRadius: (210 + 20 * (L - 1)) * Math.min(1.4, giantScale),
       emberDuration: 5.0,
-      emberDps: (42 + 14 * (L - 1)) * atk,
-      coreDmg: (400 + 130 * (L - 1)) * atk,
-      waveDmg: (210 + 68 * (L - 1)) * atk,
-      subDmg: (110 + 32 * (L - 1)) * atk,
+      emberDps: (48 + 16 * (L - 1)) * atk,
+      coreDmg: (460 + 145 * (L - 1)) * atk,
+      waveDmg: (240 + 76 * (L - 1)) * atk,
+      subDmg: (125 + 36 * (L - 1)) * atk,
       fallTime: 0.95,
-      cd: Math.max(12, (23 - 1.4 * (L - 1)) * cdMul),
+      cd: Math.max(18.0, (32.0 - 1.6 * (L - 1)) * cdMul),
     };
   }
 
@@ -251,7 +253,7 @@
   function activeFor(actor) {
     const s = stateFor(actor);
     if (!s || !s.pose) return null;
-    return { ...s.pose, moving: s.moving };
+    return { ...s.pose, moving: s.moving, walkTime: s.clock };
   }
 
   function findTargets(x, y, radius, needLos = true) {
@@ -391,6 +393,14 @@
     const effDmg = damage * hopMul;
 
     addBlast(s, x, y, effRadius, style, text);
+    if (owner === G.Game.player && G.Audio?.sfx && (!G.Camera?.sees || G.Camera.sees(x, y, 80))) {
+      const heavy = style === 'c0' || style === 'c3';
+      const minGap = heavy ? 0.1 : 0.14;
+      if (s.clock - (s.lastBlastSfxAt ?? -9) >= minGap) {
+        s.lastBlastSfxAt = s.clock;
+        G.Audio.sfx(heavy ? 'quake' : 'break');
+      }
+    }
 
     const targets = findTargets(x, y, effRadius, needLos);
     for (const e of targets) {
@@ -871,6 +881,7 @@
     const mBird = moveByMode(owner, 'deidara-bird');
     if (mBird) {
       const birdSpec = profile(owner, mBird);
+      const prevBirdCount = s.orbitBirds.length;
       while (s.orbitBirds.length < birdSpec.orbitBirds) {
         const idx = s.orbitBirds.length;
         s.orbitBirds.push({
@@ -882,6 +893,13 @@
         });
       }
       if (s.orbitBirds.length > birdSpec.orbitBirds) s.orbitBirds.length = birdSpec.orbitBirds;
+      if (s.orbitBirds.length !== prevBirdCount && s.orbitBirds.length > 0) {
+        const baseAngle = s.orbitBirds[0].angle || 0;
+        const n = s.orbitBirds.length;
+        for (let bi = 0; bi < n; bi++) {
+          s.orbitBirds[bi].angle = baseAngle + (Math.PI * 2 * bi) / n;
+        }
+      }
 
       for (const bird of s.orbitBirds) {
         if (!stateLegal(s)) return;
@@ -1779,15 +1797,15 @@
     G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
       const items = [];
       const c1 = moveByMode(player, 'deidara-c1');
-      if (c1) items.push(`漫步蜘蛛上限 ${Math.min(12, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
+      if (c1) items.push(`漫步蜘蛛上限 ${Math.min(9, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
       const bird = moveByMode(player, 'deidara-bird');
-      if (bird) items.push(`外圍白鳥 ${Math.min(2, 1 + (rank(bird) >= 4 || bonus >= 4 ? 1 : 0))}隻`);
+      if (bird) items.push(`外圍白鳥 ${Math.min(6, rank(bird) + Math.floor(bonus / 2))}隻`);
       const c2 = moveByMode(player, 'deidara-c2');
-      if (c2) items.push(`C2路徑地雷 ${Math.min(16, 5 + (rank(c2) - 1) + bonus)}`);
+      if (c2) items.push(`C2路徑地雷 ${Math.min(10, 4 + Math.floor((rank(c2) + 1) / 2) + Math.floor(bonus / 2))}`);
       const c3 = moveByMode(player, 'deidara-c3');
-      if (c3) items.push(`C3子母彈 ${Math.min(12, (rank(c3) >= 2 ? 2 : 0) + (rank(c3) >= 4 ? 2 : 0) + bonus)}`);
+      if (c3) items.push(`C3子母彈 ${Math.min(6, (rank(c3) >= 2 ? 2 : 0) + (rank(c3) >= 4 ? 2 : 0) + Math.floor(bonus / 2))}`);
       const rb = moveByMode(player, 'deidara-rabbit');
-      if (rb) items.push(`蹦跳小兔 ${Math.min(6, 2 + Math.floor(rank(rb) / 2) + Math.floor((bonus + 1) / 2))}隻`);
+      if (rb) items.push(`蹦跳小兔 ${Math.min(4, 1 + Math.floor((rank(rb) - 1) / 2) + Math.floor(bonus / 3))}隻`);
       return items.join(' · ') || '起爆黏土數量與連鎖規模提升';
     });
   }
