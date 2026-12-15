@@ -266,7 +266,7 @@
   // Learned clones run independently of the currently selected attack.
   const tick = C.tick;
   C.tick = function(dt, owner, now) {
-    if (dt > 0 && Number.isFinite(dt) && controlled(owner) && owner?.mon?.dex === 30001 && !owner.dead && owner.hp > 0) {
+    if (dt > 0 && Number.isFinite(dt) && !G.NarutoRework && controlled(owner) && owner?.mon?.dex === 30001 && !owner.dead && owner.hp > 0) {
       const move = owner.moves.find(m => m.id === 'naruto-shadow-clones');
       if (move) {
         move.t = Math.max(0, (move.t || 0) - dt);

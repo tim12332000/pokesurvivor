@@ -43,7 +43,7 @@
   const alive = actor => actor && !actor.dead && actor.hp > 0;
   const controlled = owner => G.SelfClones?.isControlled(owner) ?? (owner === G.Game.player);
   const valid = f => controlled(f.owner) && alive(f.owner) && f.owner.mon?.dex === 30001 && f.world === G.World;
-  const supports = mode => mode === 'toad-summon';
+  const supports = mode => mode === 'toad-summon' || mode === 'naruto-toad-gamabunta';
   const clearPath = (...args) => G.World.projectilePathClear(...args);
 
   function targetFor(owner, move) {

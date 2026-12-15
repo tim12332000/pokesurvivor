@@ -26,6 +26,7 @@
     // Wrap Animator.prototype.draw to render the animated tail behind and boiling crimson chakra cloak + fox ears right onto every real animation frame!
     const origDraw = G.Sprites.Animator.prototype.draw;
     G.Sprites.Animator.prototype.draw = function(ctx, x, y, options = {}) {
+      if (this.dex === 30001 && G.NarutoArt) return origDraw.apply(this, arguments);
       const owner = G.Game.player?.anim === this ? G.Game.player
         : G.SelfClones?.actors().find(a => a.anim === this)
         || G.NarutoClones?.actors.find(a => a.anim === this);

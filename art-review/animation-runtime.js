@@ -337,7 +337,7 @@
     }
     const draw = G.Sprites.Animator.prototype.draw;
     G.Sprites.Animator.prototype.draw = function(ctx, x, y, opts = {}) {
-      if (!supported(this) || !enabled() || G.Naruto?.isPreview(ctx.canvas)) { counters.source++; return draw.apply(this, arguments); }
+      if ((this.dex === 30001 && G.NarutoArt) || !supported(this) || !enabled() || G.Naruto?.isPreview(ctx.canvas)) { counters.source++; return draw.apply(this, arguments); }
       const pose = stateFor(this);
       if (!assets.get(pose.key)?.image) { counters.source++; return draw.apply(this, arguments); }
       const rendered = assets.draw(ctx, pose.key, pose.frame, x+(pose.offsetX||0), y+(pose.offsetY||0)-(pose.visualLift||0), { scale: this.scale || 1, alpha: opts.alpha ?? 1, flash: !!opts.flash, mirror: pose.mirror, rotation: pose.rotation });
