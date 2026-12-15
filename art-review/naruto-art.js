@@ -161,7 +161,9 @@
     if (options.rotation) ctx.rotate(options.rotation);
     ctx.scale(k * sxMul * (options.flipX ? -1 : 1), k * syMul);
     ctx.globalAlpha *= options.alpha ?? 1;
-    ctx.imageSmoothingEnabled = false;
+    const smooth = !!(options.smooth ?? (options.rotation || k < 0.9));
+    ctx.imageSmoothingEnabled = smooth;
+    if (smooth) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(images.props, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
     ctx.restore();
     return true;

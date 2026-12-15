@@ -139,10 +139,10 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'naruto-clone-squad');
 
     if (mode === 'naruto-clone-squad') {
-      const maxClones = Math.min(10, 2 + L + Math.floor((Q + 1) / 2)); // Lv.1..5 => 3..7 (+Q up to 10)
+      const maxClones = Math.min(16, 2 + L + Q); // Lv.1..5 => 3..7, 數量卡每選 1 次直接 +1（最高 16）
       return {
         kind: 'clones', L, Q, maxClones,
-        spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 3 ? 1 : 0)),
+        spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 2 ? 1 : 0)),
         cd: Math.max(2.0, (3.6 - (L - 1) * 0.15) * cdMul),
         dmg: [38, 48, 58, 70, 84][L - 1] * atk,
         punchCd: Math.max(0.65, 0.90 - (L - 1) * 0.04),
@@ -152,7 +152,7 @@
       };
     }
     if (mode === 'naruto-shuriken-clone') {
-      const splitCount = Math.min(15, [5, 7, 9, 11, 13][L - 1] + Math.floor(Q / 2) * 2);
+      const splitCount = Math.min(20, [5, 7, 9, 11, 13][L - 1] + Q); // 數量卡每選 1 次直接 +1（最高 20）
       return {
         kind: 'fuma', L, Q, splitCount,
         cd: Math.max(2.6, (5.0 - (L - 1) * 0.25) * cdMul),
@@ -163,7 +163,7 @@
       };
     }
     if (mode === 'naruto-rasengan-rush') {
-      const bursts = Math.min(5, [1, 2, 2, 3, 3][L - 1] + Math.floor(Q / 2));
+      const bursts = Math.min(8, [1, 2, 2, 3, 3][L - 1] + Q); // 數量卡每選 1 次直接 +1（最高 8）
       const tierNames = ['螺旋丸', '雙連螺旋丸', '大玉螺旋丸', '超大玉連彈', '行星螺旋丸'];
       return {
         kind: 'rasengan', L, Q, bursts,
@@ -363,19 +363,29 @@
     setPose(s, 'fuma', 0.32, aim);
     s.fumaShots.push({
       id: ++serial, m, p, x: s.owner.x, y: s.owner.y - 24,
-      vx: Math.cos(aim) * 430, vy: Math.sin(aim) * 430,
-      aim, age: 0, splitAt: 0.26, hitSet: new Set(),
+      vx: Math.cos(aim) * 220, vy: Math.sin(aim) * 220,
+      aim, age: 0, splitAt: 0.55, hitSet: new Set(),
     });
-    // Living shadow clones toss follow-up steel kunai!
-    for (let i = 0; i < Math.min(3, s.clones.length); i++) {
+    // Living shadow clones ALSO cast Shuriken Shadow Clone (clone Fuma -> split fan) + kunai!
+    for (let i = 0; i < s.clones.length; i++) {
       const c = s.clones[i];
-      const a = Math.atan2(target.y - c.y, target.x - c.x);
-      c.pose = { kind: 'throw', age: 0, duration: 0.24, aim: a };
-      s.blades.push({
-        kind: 'kunai', m, dmg: p.kunaiDmg, x: c.x, y: c.y - 20,
-        vx: Math.cos(a) * 510, vy: Math.sin(a) * 510,
-        angle: a, age: 0, maxAge: 0.85, pierce: 2, hitSet: new Set(),
-      });
+      const ct = densestCluster(c, p.range, 130) || target;
+      const a = Math.atan2(ct.y - c.y, ct.x - c.x);
+      c.pose = { kind: 'throw', age: 0, duration: 0.30, aim: a };
+      if (i < 3) {
+        s.fumaShots.push({
+          id: ++serial, m, p: { ...p, fumaDmg: p.fumaDmg * 0.20, bladeDmg: p.bladeDmg * 0.20, splitCount: Math.max(3, Math.ceil(p.splitCount * 0.55)) },
+          x: c.x, y: c.y - 22, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
+          aim: a, age: 0, splitAt: 0.48, isClone: true, hitSet: new Set(),
+        });
+      } else if (i < 6) {
+        const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
+        s.blades.push({
+          kind: 'kunai', m, dmg: p.kunaiDmg, x: c.x, y: c.y - 20,
+          vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+          angle: a, age: 0, maxAge: 1.15, pierce: 2, bouncesLeft: bounces, hitSet: new Set(),
+        });
+      }
     }
     playSfxThrottled(s, 'shoot', 0.22);
     return true;
@@ -390,10 +400,24 @@
     setPose(s, 'rasengan', 0.35, aim);
     for (let i = 0; i < p.bursts; i++) {
       s.rasengans.push({
-        id: ++serial, m, p, delay: 0.08 + i * 0.22, age: 0, launched: false,
+        id: ++serial, m, p, delay: 0.16 + i * 0.28, age: 0, launched: false,
         x: s.owner.x, y: s.owner.y - 24, sx: s.owner.x, sy: s.owner.y - 24,
-        tx: target.x, ty: target.y, flyT: 0, flyDur: 0.32,
-        aim, idx: i, stage: s.cloak.stage, hitSet: new Set(),
+        tx: target.x, ty: target.y, flyT: 0, flyDur: 0.55,
+        aim, idx: i, stage: s.cloak.stage, isClone: false, src: null, hitSet: new Set(),
+      });
+    }
+    // Shadow clones ALSO charge & launch Rasengans simultaneously!
+    for (let i = 0; i < Math.min(4, s.clones.length); i++) {
+      const c = s.clones[i];
+      const ct = densestCluster(c, p.range, 110) || target;
+      const ca = Math.atan2(ct.y - c.y, ct.x - c.x);
+      c.pose = { kind: 'rasengan', age: 0, duration: 0.36, aim: ca };
+      s.rasengans.push({
+        id: ++serial, m, p: { ...p, dmg: p.dmg * 0.20, radius: p.radius * 0.78, orbSize: Math.max(32, p.orbSize * 0.8) },
+        delay: 0.18 + i * 0.10, age: 0, launched: false,
+        x: c.x, y: c.y - 22, sx: c.x, sy: c.y - 22,
+        tx: ct.x, ty: ct.y, flyT: 0, flyDur: 0.52,
+        aim: ca, idx: i + 1, stage: s.cloak.stage, isClone: true, src: c, hitSet: new Set(),
       });
     }
     return true;
@@ -481,8 +505,23 @@
     s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.85);
     s.bijuuShots.push({
       id: ++serial, m, p, sx: s.owner.x, sy: s.owner.y - 36, x: s.owner.x, y: s.owner.y - 36,
-      tx, ty, age: 0, flyDur: 0.72, stage: s.cloak.stage,
+      tx, ty, age: 0, flyDur: 0.72, stage: s.cloak.stage, isClone: false,
     });
+    // Shadow clones ALSO throw secondary Bijuu Rasenshurikens!
+    for (let i = 0; i < Math.min(2, s.clones.length); i++) {
+      const c = s.clones[i];
+      const ct = densestCluster(c, p.range, 160) || target;
+      const spreadA = (i === 0 ? -0.55 : 0.55);
+      const ctx2 = ct === target ? tx + Math.cos(aim + spreadA) * 110 : ct.x;
+      const cty2 = ct === target ? ty + Math.sin(aim + spreadA) * 90 : ct.y;
+      c.pose = { kind: 'bijuu', age: 0, duration: 0.55, aim: Math.atan2(cty2 - c.y, ctx2 - c.x) };
+      s.bijuuShots.push({
+        id: ++serial, m,
+        p: { ...p, pullRadius: p.pullRadius * 0.65, blastRadius: p.blastRadius * 0.70, coreDmg: p.coreDmg * 0.20, ringDmg: p.ringDmg * 0.20 },
+        sx: c.x, sy: c.y - 30, x: c.x, y: c.y - 30,
+        tx: ctx2, ty: cty2, age: 0, flyDur: 0.68 + i * 0.08, stage: s.cloak.stage, isClone: true,
+      });
+    }
     if (G.FX?.dmgText) {
       G.FX.dmgText(tx, ty - 95, s.cloak.stage >= 2 ? '尾獸玉・螺旋手裏劍！！' : '仙法・風遁螺旋手裏劍！！', s.cloak.stage >= 2 ? '#fbbf24' : '#38bdf8');
     }
@@ -535,13 +574,6 @@
       else s.cooldowns.sexy = 0.4;
     }
 
-    const mToad = moveByMode(owner, 'naruto-toad-gamabunta');
-    if (mToad && s.cooldowns.toad <= 0) {
-      const p = profile(owner, mToad);
-      if (castToad(s, mToad)) { s.cooldowns.toad = p.cd; mToad.t = p.cd; }
-      else s.cooldowns.toad = 0.55;
-    }
-
     const mCloak = moveByMode(owner, 'naruto-kyuubi-cloak');
     if (mCloak) {
       syncPermanentCloak(s, mCloak, false);
@@ -569,6 +601,16 @@
             s.truthOrbs.push({
               x: owner.x, y: owner.y - 30, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480,
               target: tgt, dmg: p.orbDmg, m: mCloak, age: 0, maxAge: 0.9, hitSet: new Set(),
+            });
+          }
+          // Shadow clones in Six Paths mode ALSO launch Truth-Seeking Balls!
+          for (let ci = 0; ci < Math.min(3, s.clones.length); ci++) {
+            const c = s.clones[ci];
+            const ct = targets[ci % targets.length];
+            const ca = Math.atan2(ct.y - c.y, ct.x - c.x);
+            s.truthOrbs.push({
+              x: c.x, y: c.y - 26, vx: Math.cos(ca) * 460, vy: Math.sin(ca) * 460,
+              target: ct, dmg: p.orbDmg * 0.20, m: mCloak, age: 0, maxAge: 0.85, hitSet: new Set(),
             });
           }
         } else {
@@ -662,15 +704,18 @@
       const blocked = G.World?.projectileBlock?.(f.x, f.y, 4);
       if (blocked || f.age >= f.splitAt) {
         // POOF! Split into a gleaming fan of piercing shurikens!
-        spawnPoof(s, f.x, f.y, false);
+        spawnPoof(s, f.x, f.y, true);
+        spawnSpark(s, f.x, f.y, s.cloak.stage >= 2 ? '#fde047' : '#e0f2fe', 8);
+        if (!f.isClone && G.FX?.dmgText) G.FX.dmgText(f.x, f.y - 28, '影分身手裏劍！', s.cloak.stage >= 2 ? '#fde047' : '#bae6fd');
         const n = f.p.splitCount;
-        const arc = Math.min(1.55, 0.45 + n * 0.09);
+        const arc = Math.min(1.55, 0.50 + n * 0.08);
+        const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
         for (let k = 0; k < n; k++) {
           const a = f.aim + (n === 1 ? 0 : (k / (n - 1) - 0.5) * arc);
           s.blades.push({
             kind: 'shuriken', m: f.m, dmg: f.p.bladeDmg, x: f.x, y: f.y,
-            vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
-            angle: a, age: 0, maxAge: 0.72, pierce: 3, hitSet: new Set(),
+            vx: Math.cos(a) * 290, vy: Math.sin(a) * 290,
+            angle: a, age: 0, maxAge: 1.25, pierce: 3, bouncesLeft: bounces, hitSet: new Set(),
           });
         }
         playSfxThrottled(s, 'hit', 0.16);
@@ -684,11 +729,24 @@
       b.age += dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      for (const e of enemiesIn(b.x, b.y, 22)) {
+      for (const e of enemiesIn(b.x, b.y, 24)) {
         if (b.hitSet.has(e)) continue;
         b.hitSet.add(e);
         deal(s, e, b.dmg, 'steel', 28, b.x, b.y, b.m.id, '#e2e8f0');
         spawnSpark(s, e.x, e.y, '#ffffff', 3);
+        if (b.bouncesLeft > 0 && G.NinjaToolBounce?.nearest) {
+          const next = G.NinjaToolBounce.nearest(e, b.hitSet, 185);
+          if (next) {
+            b.bouncesLeft--;
+            const spd = Math.hypot(b.vx, b.vy) || 300;
+            const na = Math.atan2(next.y - e.y, next.x - e.x);
+            b.x = e.x; b.y = e.y;
+            b.vx = Math.cos(na) * spd; b.vy = Math.sin(na) * spd;
+            b.angle = na; b.age = Math.min(b.age, b.maxAge * 0.45);
+            spawnSpark(s, e.x, e.y, '#67e8f9', 5);
+            break;
+          }
+        }
         if (b.hitSet.size >= b.pierce) { b.age = b.maxAge; break; }
       }
       if (b.age >= b.maxAge || G.World?.projectileBlock?.(b.x, b.y, 3)) s.blades.splice(i, 1);
@@ -699,15 +757,16 @@
       const r = s.rasengans[i];
       r.age += dt;
       if (!r.launched) {
-        r.x = owner.x; r.y = owner.y - 24;
+        const anchor = (r.src && s.clones.includes(r.src)) ? r.src : owner;
+        r.x = anchor.x; r.y = anchor.y - 24;
         if (r.age >= r.delay) {
           r.launched = true;
-          r.sx = owner.x; r.sy = owner.y - 24;
-          const near = densestCluster(owner, r.p.range, 110);
-          r.tx = near ? near.x : owner.x + Math.cos(r.aim) * 125;
-          r.ty = near ? near.y : owner.y + Math.sin(r.aim) * 125;
+          r.sx = anchor.x; r.sy = anchor.y - 24;
+          const near = densestCluster(anchor, r.p.range, 110);
+          r.tx = near ? near.x : anchor.x + Math.cos(r.aim) * 125;
+          r.ty = near ? near.y : anchor.y + Math.sin(r.aim) * 125;
           r.stage = s.cloak.stage;
-          setPose(s, 'rasengan', 0.28, Math.atan2(r.ty - owner.y, r.tx - owner.x));
+          if (!r.isClone) setPose(s, 'rasengan', 0.28, Math.atan2(r.ty - owner.y, r.tx - owner.x));
         }
         continue;
       }
@@ -792,8 +851,8 @@
           deal(s, e, d <= b.p.blastRadius * 0.68 ? b.p.coreDmg : b.p.ringDmg, 'fighting', 280, b.tx, b.ty, b.m.id, col);
         }
         magnetGems(s, b.tx, b.ty, b.p.blastRadius * 1.2);
-        s.pillars.push({ x: b.tx, y: b.ty, r: b.p.blastRadius, age: 0, life: 1.05, stage: b.stage });
-        s.darkSky = { age: 0, life: 0.72 };
+        s.pillars.push({ x: b.tx, y: b.ty, r: b.p.blastRadius, age: 0, life: 1.05, stage: b.stage, isClone: !!b.isClone });
+        if (!b.isClone) s.darkSky = { age: 0, life: 0.72 };
         spawnPoof(s, b.tx, b.ty, true);
         spawnSpark(s, b.tx, b.ty, col, 16);
         playSfxThrottled(s, 'boom', 0.1);
@@ -877,28 +936,83 @@
       ctx.restore();
     }
 
-    // 3. Giant Fuma Shurikens & Split Blades (Authored Steel Props!)
+    // 3. Giant Fuma Shurikens & Split Blades (High-Contrast Crisp Steel + Wind Trails!)
+    const bladeGlow = s.cloak.stage >= 2 ? '#fde047' : s.cloak.stage === 1 ? '#fb923c' : '#7dd3fc';
     for (const f of s.fumaShots) {
-      G.NarutoArt?.drawProp(ctx, 'fumaShuriken', f.x, f.y, { size: 54, rotation: f.age * 20 });
+      const ang = Math.atan2(f.vy, f.vx);
+      ctx.save();
+      ctx.strokeStyle = bladeGlow;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(f.x - Math.cos(ang) * 44, f.y - Math.sin(ang) * 44);
+      ctx.lineTo(f.x, f.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 34, f.age * 14, f.age * 14 + Math.PI * 1.35);
+      ctx.stroke();
+      ctx.restore();
+      G.NarutoArt?.drawProp(ctx, 'fumaShuriken', f.x, f.y, { size: 84, rotation: f.age * 7.5, smooth: true });
     }
     for (const b of s.blades) {
+      const len = b.kind === 'kunai' ? 32 : 42;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = bladeGlow;
+      ctx.lineWidth = b.kind === 'kunai' ? 3.5 : 5.5;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(b.x - Math.cos(b.angle) * len, b.y - Math.sin(b.angle) * len);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = b.kind === 'kunai' ? 1.5 : 2.2;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.moveTo(b.x - Math.cos(b.angle) * (len * 0.7), b.y - Math.sin(b.angle) * (len * 0.7));
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
       if (b.kind === 'kunai') {
-        G.NarutoArt?.drawProp(ctx, 'kunai', b.x, b.y, { size: 32, rotation: b.angle });
+        G.NarutoArt?.drawProp(ctx, 'kunai', b.x, b.y, { size: 42, rotation: b.angle, smooth: true });
       } else {
-        G.NarutoArt?.drawProp(ctx, 'fumaShuriken', b.x, b.y, { size: 30, rotation: b.age * 24 });
+        G.NarutoArt?.drawProp(ctx, 'fumaShuriken', b.x, b.y, { size: 48, rotation: b.age * 7, smooth: true });
       }
     }
 
     // 4. Physical Charging Rasengan & Planetary Rasengan Orbs (Authored Prop!)
     for (const r of s.rasengans) {
-      if (!r.launched) continue;
       const propKey = r.stage >= 2 ? 'goldRasengan' : 'rasengan';
-      G.NarutoArt?.drawProp(ctx, propKey, r.x, r.y, { size: r.p.orbSize, rotation: s.clock * 16 });
+      if (!r.launched) {
+        // Show growing Rasengan charging in Naruto's hand before launch!
+        const chargeP = clamp(r.age / Math.max(0.05, r.delay), 0, 1);
+        G.NarutoArt?.drawProp(ctx, propKey, r.x + Math.cos(r.aim) * 18, r.y + Math.sin(r.aim) * 12, {
+          size: Math.max(22, r.p.orbSize * (0.45 + chargeP * 0.5)),
+          rotation: s.clock * 14,
+          smooth: true,
+        });
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = r.stage >= 2 ? '#fde047' : '#7dd3fc';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(r.sx + (r.x - r.sx) * 0.55, r.sy + (r.y - r.sy) * 0.55);
+      ctx.lineTo(r.x, r.y);
+      ctx.stroke();
+      ctx.restore();
+      G.NarutoArt?.drawProp(ctx, propKey, r.x, r.y, { size: r.p.orbSize + 8, rotation: s.clock * 12, smooth: true });
       if (r.p.planetary) {
         // Lv.5 Planetary Rasengan: 3 mini-Rasengan moons orbiting the main orb!
         for (let k = 0; k < 3; k++) {
-          const a = s.clock * 11 + k * TAU / 3;
-          G.NarutoArt?.drawProp(ctx, propKey, r.x + Math.cos(a) * 38, r.y + Math.sin(a) * 28, { size: 28, rotation: -s.clock * 20 });
+          const a = s.clock * 9 + k * TAU / 3;
+          G.NarutoArt?.drawProp(ctx, propKey, r.x + Math.cos(a) * 42, r.y + Math.sin(a) * 32, { size: 32, rotation: -s.clock * 14, smooth: true });
         }
       }
     }
@@ -921,7 +1035,7 @@
       const grow = Math.min(1, p * 5.5);
       const fade = p > 0.55 ? (1 - (p - 0.55) / 0.45) : 1;
       G.NarutoArt?.drawProp(ctx, 'chakraPillar', pl.x, pl.y + 12, {
-        size: 260,
+        size: pl.isClone ? 185 : 260,
         scaleX: (0.7 + grow * 0.55) * (0.85 + (1 - fade) * 0.25),
         scaleY: 0.4 + grow * 1.45,
         alpha: fade * 0.96,
