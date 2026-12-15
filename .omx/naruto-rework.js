@@ -155,10 +155,10 @@
       const splitCount = Math.min(20, [5, 7, 9, 11, 13][L - 1] + Q); // 數量卡每選 1 次直接 +1（最高 20）
       return {
         kind: 'fuma', L, Q, splitCount,
-        cd: Math.max(2.6, (5.0 - (L - 1) * 0.25) * cdMul),
-        fumaDmg: [92, 116, 146, 182, 225][L - 1] * atk,
-        bladeDmg: [66, 84, 105, 130, 162][L - 1] * atk,
-        kunaiDmg: [36, 46, 58, 72, 90][L - 1] * atk,
+        cd: Math.max(3.0, (5.8 - (L - 1) * 0.25) * cdMul),
+        fumaDmg: [76, 96, 120, 150, 185][L - 1] * atk,
+        bladeDmg: [54, 68, 85, 106, 132][L - 1] * atk,
+        kunaiDmg: [30, 38, 48, 60, 74][L - 1] * atk,
         range: 460,
       };
     }
@@ -169,8 +169,8 @@
         kind: 'rasengan', L, Q, bursts,
         planetary: L >= 5,
         tierName: tierNames[L - 1],
-        cd: Math.max(3.6, (6.5 - (L - 1) * 0.30) * cdMul),
-        dmg: [195, 245, 305, 380, 470][L - 1] * atk,
+        cd: Math.max(4.2, (7.4 - (L - 1) * 0.30) * cdMul),
+        dmg: [165, 208, 260, 325, 400][L - 1] * atk,
         radius: [118, 134, 154, 174, 198][L - 1],
         orbSize: [42, 46, 56, 62, 72][L - 1],
         range: 340,
@@ -202,23 +202,23 @@
       return {
         kind: 'cloak', L, Q, stage,
         cd: 0,
-        dmgMul: [1.30, 1.42, 1.56, 1.72, 1.92][L - 1],
-        speedBonus: [0.12, 0.15, 0.19, 0.23, 0.27][L - 1],
-        dr: [0.06, 0.09, 0.12, 0.15, 0.18][L - 1],
-        roarDmg: [210, 265, 340, 430, 540][L - 1] * atk,
-        orbDmg: [0, 0, 0, 0, 245][L - 1] * atk,
+        dmgMul: [1.18, 1.28, 1.38, 1.50, 1.65][L - 1],
+        speedBonus: [0.10, 0.13, 0.16, 0.20, 0.24][L - 1],
+        dr: [0.04, 0.06, 0.08, 0.10, 0.12][L - 1],
+        roarDmg: [190, 240, 305, 385, 480][L - 1] * atk,
+        orbDmg: [0, 0, 0, 0, 210][L - 1] * atk,
         roarRadius: [220, 250, 285, 315, 355][L - 1],
         unlocksSave: L >= 3,
       };
     }
-    // Lv.7 Finisher: Tailed Beast Ball Rasenshuriken -> Skyward Chakra Pillar
+    // Lv.6 Finisher: Tailed Beast Ball Rasenshuriken -> Skyward Chakra Pillar
     return {
       kind: 'bijuu', L, Q,
-      cd: Math.max(17.0, (25.5 - (L - 1) * 0.75) * cdMul),
+      cd: Math.max(18.0, (26.5 - (L - 1) * 0.75) * cdMul),
       pullRadius: [380, 415, 450, 485, 525][L - 1],
       blastRadius: [390, 428, 466, 504, 545][L - 1],
-      coreDmg: [920, 1200, 1550, 1980, 2520][L - 1] * atk,
-      ringDmg: [460, 600, 780, 1000, 1280][L - 1] * atk,
+      coreDmg: [1050, 1380, 1780, 2280, 2900][L - 1] * atk,
+      ringDmg: [560, 740, 960, 1240, 1580][L - 1] * atk,
       range: 450,
     };
   }
@@ -302,15 +302,18 @@
   function deal(s, enemy, rawDmg, type, knock, srcX, srcY, moveId, color = '#38bdf8') {
     if (!stateLegal(s) || !targetable(enemy)) return 0;
     const owner = s.owner;
+    const isBoss = strong(enemy);
     const cloakMul = s.cloak.active ? s.cloak.dmgMul : 1;
     const v = s.vulns.get(enemy);
-    const vulnMul = (v && v.until > s.clock) ? (1 + v.bonus) : 1;
+    const vulnMul = (v && v.until > s.clock) ? (1 + v.bonus * (isBoss ? 0.45 : 1)) : 1;
+    // Prevent one-shotting Stage 1 Boss while keeping full horde-clearing dopamine!
+    const bossScale = isBoss ? (moveId === 'naruto-bijuu-rasengan' ? 0.38 : moveId === 'naruto-naruto' ? 0.55 : 0.72) : 1;
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
-    const dmg = rawDmg * cloakMul * vulnMul * typeK * weatherK * (crit ? 1.5 : 1);
+    const dmg = rawDmg * bossScale * cloakMul * vulnMul * typeK * weatherK * (crit ? 1.5 : 1);
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
-    const k = strong(enemy) ? Math.min(24, knock * 0.25) : knock;
+    const k = isBoss ? Math.min(24, knock * 0.25) : knock;
     enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
     owner.onDealt?.(dmg);
     owner.dmgDealt = (owner.dmgDealt || 0) + dmg;

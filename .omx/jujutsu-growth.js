@@ -71,7 +71,7 @@
     if(mode==='kimimaro-bullets')return {指骨:count(p,5,15)};
     if(mode==='kimimaro-boomerang')return {骨迴旋:count(p,m.count||1,16),穿透:(m.pierce||0)+picks(p)};
     if(mode==='temari-roaming')return {小龍捲:G.NarutoTemari.roamingProfile(p,m).count};
-    if(mode==='temari-reflect')return {反射副本:Math.floor(factor**picks(p))};
+    if(mode==='temari-reflect')return {反射副本:1+picks(p)};
     if(G.NarutoTemari?.supports(mode)&&mode!=='temari-mastery'){
       if(mode==='temari-great-scythe'){
         const h=G.NarutoTemari.heavyFor(p,m),chain=G.NarutoTemari.windChainProfile?.(p,m);
@@ -80,11 +80,11 @@
       }
       // snapshot() creates actor state; derive its public count formulas without
       // calling it for temporary quantity previews.
-      const Q=picks(p),L=G.NarutoTemari.mastery(p).L,scale=factor**Q,chain=G.NarutoTemari.windChainProfile?.(p);
+      const Q=picks(p),L=G.NarutoTemari.mastery(p).L,chain=G.NarutoTemari.windChainProfile?.(p);
       const seeds=chain?.enabled?{[G.I18n.t('殘風結')]:chain.seedLimit}:{};
-      if(mode==='temari-wind')return {風刃:Math.floor(3*scale),切擊:L?1+L+Q:1,...(L?seeds:{})};
-      if(mode==='temari-typhoon')return {颱風:Math.floor(scale),彈數:[3,4,5,6,8][i]+(L?L+Q:0),...seeds};
-      return {協戰:Math.floor(scale),切擊:[4,4,5,5,6][i]+(L?L+Q:0)};
+      if(mode==='temari-wind')return {風刃:3+Q,切擊:L?1+L+Q:1,...(L?seeds:{})};
+      if(mode==='temari-typhoon')return {颱風:1+Q,彈數:[3,4,5,6,8][i]+(L?L+Q:0),...seeds};
+      return {協戰:1+Q,切擊:[4,4,5,5,6][i]+(L?L+Q:0)};
     }
     if(G.NarutoPain?.supports(mode)){
       const n=G.NarutoPain.projectileCount(p,m);return n>0?{投射物:n}:null;

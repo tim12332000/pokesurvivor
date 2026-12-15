@@ -14,7 +14,7 @@
     mag: n => `拾取 +${percent(1.3**n-1)}%`,
     xp: n => `經驗 +${percent(1.12**n-1)}%`,
     ninjaToolBounce: n => `忍具連彈 +${n} 次`,
-    quantity: (n, pl) => pl.quantityPicks != null ? `數量 ×${Math.round((G.Quantity?.multiplier(pl)||1)*100)/100}` : `數量 +${pl.quantityBonus||0}`,
+    quantity: (n, pl) => `數量 +${G.Quantity?.bonus(pl) ?? n}`,
     damageSplash: (n, pl) => `傷害擴散 ${Math.round((G.DamageSplash?.rate(pl)||0)*100)}%`,
     lifesteal: (n, pl) => `吸血 ${percent(pl.lifestealRate||0)}%`,
     percentHealthDamage: (n, pl) => `生命剝奪 ${percent(pl.percentHealthDamage||0)}%`

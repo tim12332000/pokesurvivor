@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.15-368fe965",
-  "sourceCommit": "e09e54a1424da6e3ef2fc7c7af6c2194e5aa6eed",
+  "version": "v2026.12.15-123afb88",
+  "sourceCommit": "a6daac8ed69149489c8d556e3f3acff5ddbf27da",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "a6923e79de3e585aad05958acaa75d419738f9a6",
+  "previousStaticCommit": "435bb0e1c2952f5b98100527bf52045c13813ff7",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "3621a820b699b84ea568465d6573b8697dd41d9aede64d33eb35ccb50a8db351",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "a1ca5c8f34097407ae499a8a56af40ea735f24e52ba594cd87ad7c5a994710bc",
+    ".omx/digimon.html": "11230caa0d37e216e49954e77228f88caf8ac9958bceb3eab394142da98e5897",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -21,7 +21,7 @@
     ".omx/jjk-uro.js": "33ab5e0145a200aaeacb865c30b2a8dd0ec94294d0e46636972af7f1db1c8bac",
     ".omx/jjk-yuta.js": "25eb18af4fa7ced88906ad8f1e776a7ddf73b43a36314203ac55ae036ffe6ee2",
     ".omx/jujutsu-art.js": "f238454d2e4c9d62b31b4386854f2cac864357ce9f6a107cd3b1f13224d7648d",
-    ".omx/jujutsu-growth.js": "fbc2552ab524770c142e22f225d6d250e498322aeda26db8354c9c6faf834ba0",
+    ".omx/jujutsu-growth.js": "9799e4c927e879c6b1356645c46617c4dce0348a6a4391a9877ac3e3ef21bb3b",
     ".omx/jujutsu-vfx.js": "637fb6651e4a01518967c1a5d8cea487cd3d03cd11284a27c508d83613fa9af7",
     ".omx/jujutsu.js": "17d7bd0db2eb8ffd510cc1e5fd87e7a528317c0e12edf3cab53f2e0ee0978d82",
     ".omx/lf2-art.js": "2871eb8c831f04b75e66aaf068c1bdee0bfd38fe70cc5a0478b363f97115a993",
@@ -60,7 +60,7 @@
     ".omx/naruto-pain.js": "57120f0369f8bf9e191d048667683cbba7820a32c53364c8637d6774d9b61dd6",
     ".omx/naruto-rasengan-vfx.js": "a4d582d21d8655257c982fdf7420c2b49c7e8f120d92c37009dbc391e8d2b453",
     ".omx/naruto-rasenshuriken-vfx.js": "41eca06da1a69261cb648e43778c20352e3b5796a6c4ce9de66cede83221bf98",
-    ".omx/naruto-rework.js": "95159559aedca491dc588396bbd1c82747187f3325a049ba9b8f276f3c976c32",
+    ".omx/naruto-rework.js": "61f2f89f893ce4407505bd611cc9d0a7319ed4e43380a05be4ffd8bbe917b505",
     ".omx/naruto-sand-guard.js": "b44592d0e9d1fb4a3d008313be5fedf94eb54e98d231a22a82e85e24b465bd28",
     ".omx/naruto-sand-vfx.js": "72b46df3882ffe79169279f83d793f5c37241cf9af11bf6633b43eb568e16323",
     ".omx/naruto-sexy-jutsu.js": "0b93ea1f883c62bf08dbd363992f681266b3638318280bb154e5df7df3e39062",
@@ -85,9 +85,9 @@
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
     ".omx/percent-health-damage.js": "5af1940604495c4b038d236451e0382f90677d1317d511766e491c8ec3bcbdbc",
     ".omx/portrait.html": "5a468f6ccfb20089bf7be4de988350e058840c9dd9e8d21edd930f9b6668f063",
-    ".omx/quantity.js": "4382f7e8894841db8ee884324d15608474d53a57e71684d287540157ed2945d2",
+    ".omx/quantity.js": "1d57caba79ce8cefb367498da192af0e3b26e03903adbacc7bbe6249420ebde0",
     ".omx/redrawn-init.js": "d1c90f69e55ffda43a9d3d950670b6e942458141c5652c17d12ba049333e1cd2",
-    ".omx/run-attributes.js": "ff045e6c00ff9cb8368c25254e58aae2caa04c655ba116bdeb732fdd0bce4f28",
+    ".omx/run-attributes.js": "c48d6f1b06f5884ac63a1b51bd0d9f55aa1d1094e0bf746a16dcdaaafe6d6704",
     ".omx/run-insights.js": "7dda0282fc3f200d2724bcc6176b5b1bf3fea0bd23321074dfaa18ec745339b0",
     ".omx/starter-balance.js": "00829210269a217d9bb564d5f405f0709b1c5448ca6e4e900d581f15f57b2ad5",
     ".omx/temari-coop.js": "8ae2c36c104c6d534859f2e505f09bfc924d4b54ec8a2fbf15a6c525166c1a5b",
@@ -196,6 +196,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "ea5835f384c9c5bc5e9e565c77727ac0770cd96cdf2de443f3407d9d112805dc"
+    "version.json": "98934cbd85acf0701563ca1ce2b1e95070152aace246179ffcd941a1a6a51d69"
   }
 }
