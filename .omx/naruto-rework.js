@@ -104,7 +104,7 @@
         clones: [],
         sexy: null,         // Active Naruko transformation state
         vulns: new Map(),   // enemy -> { bonus, until }
-        rasengans: [],      // Active Rasengan bursts / pending multi-hits
+        rasengans: [],      // Flying Rasengan orbs rushing from Naruto to target cluster
         shurikens: [],      // Flying Rasenshurikens
         domes: [],          // Expanding Rasenshuriken vortex domes
         bijuuDrops: [],     // Lv.7 Gravity pull + Ultra-Big Ball / Bijuu Rasengan
@@ -374,17 +374,19 @@
     return true;
   }
 
-  // --- Skill 3: Rasengan Rush ---
+  // --- Skill 3: Rasengan Rush (Visible spinning Rasengan orb flying from Naruto to target!) ---
   function castRasengan(s, m) {
     const p = profile(s.owner, m);
     const target = densestCluster(s.owner, p.range, 120);
     if (!target) return false;
     const aim = Math.atan2(target.y - s.owner.y, target.x - s.owner.x);
-    setPose(s, 'rasengan', 'charge', 0.42, aim);
+    setPose(s, 'rasengan', 'charge', 0.36, aim);
     for (let i = 0; i < p.bursts; i++) {
       s.rasengans.push({
-        id: ++serial, m, p, delay: 0.16 + i * 0.24, age: 0, fired: false,
-        aim, targetX: target.x, targetY: target.y, idx: i,
+        id: ++serial, m, p, delay: 0.10 + i * 0.22, age: 0, launched: false,
+        x: s.owner.x, y: s.owner.y - 24, sx: s.owner.x, sy: s.owner.y - 24,
+        tx: target.x, ty: target.y, flyT: 0, flyDur: 0.24,
+        aim, idx: i, stage: s.cloak.stage,
       });
     }
     s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.18);
@@ -721,27 +723,44 @@
       }
     }
 
-    // Update Rasengan Rush bursts
+    // Update Rasengan Rush (visible orb flight -> crisp spiral impact ring)
     for (let i = s.rasengans.length - 1; i >= 0; i--) {
       const r = s.rasengans[i];
       r.age += dt;
-      if (r.age >= r.delay) {
-        const near = densestCluster(owner, r.p.range, 110);
-        const bx = near ? near.x : owner.x + Math.cos(r.aim) * 95;
-        const by = near ? near.y : owner.y + Math.sin(r.aim) * 95;
-        const aim = Math.atan2(by - owner.y, bx - owner.x);
-        setPose(s, 'rasengan', 'release', 0.32, aim);
+      if (!r.launched) {
+        r.x = owner.x;
+        r.y = owner.y - 24;
+        if (r.age >= r.delay) {
+          r.launched = true;
+          r.sx = owner.x;
+          r.sy = owner.y - 24;
+          const near = densestCluster(owner, r.p.range, 110);
+          r.tx = near ? near.x : owner.x + Math.cos(r.aim) * 115;
+          r.ty = near ? near.y : owner.y + Math.sin(r.aim) * 115;
+          r.aim = Math.atan2(r.ty - owner.y, r.tx - owner.x);
+          r.stage = s.cloak.stage;
+          setPose(s, 'rasengan', 'release', 0.28, r.aim);
+        }
+        continue;
+      }
+      r.flyT += dt;
+      const u = clamp(r.flyT / r.flyDur, 0, 1);
+      r.x = r.sx + (r.tx - r.sx) * u;
+      r.y = r.sy + (r.ty - r.sy) * u;
+      if (u >= 1) {
+        const bx = r.tx, by = r.ty;
+        const dmgCol = r.stage >= 2 ? '#fbbf24' : r.stage === 1 ? '#ff8a2a' : '#38bdf8';
         for (const e of enemiesIn(bx, by, r.p.radius)) {
           if (clearPath(bx, by, e.x, e.y, 1, e)) {
-            deal(s, e, r.p.dmg, 'fighting', 165, bx, by, r.m.id, s.cloak.active ? '#ff8a2a' : '#38bdf8');
+            deal(s, e, r.p.dmg, 'fighting', 150, bx, by, r.m.id, dmgCol);
           }
         }
         s.blasts.push({
-          x: bx, y: by, r: r.p.radius, orbR: r.p.orbSize, age: 0, life: 0.46,
-          kind: s.cloak.active ? 'rasengan-kyuubi' : 'rasengan',
+          x: bx, y: by, r: r.p.radius, orbR: r.p.orbSize, age: 0, life: 0.36,
+          kind: r.stage >= 2 ? 'rasengan-gold' : r.stage === 1 ? 'rasengan-kyuubi' : 'rasengan',
           label: r.idx === 0 ? r.p.tierName + '！' : '',
         });
-        playSfxThrottled(s, 'boom', 0.18);
+        playSfxThrottled(s, 'boom', 0.2);
         s.rasengans.splice(i, 1);
       }
     }
@@ -985,6 +1004,32 @@
       ctx.restore();
     }
 
+    // Draw Flying Rasengan Orbs (clear spinning chakra sphere + spiral arcs)
+    for (const r of s.rasengans) {
+      if (!r.launched) continue;
+      const orbR = r.p.orbSize * 0.9;
+      const isGold = r.stage >= 2, isRed = r.stage === 1;
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      ctx.fillStyle = isGold ? 'rgba(251,191,36,0.38)' : isRed ? 'rgba(255,90,40,0.38)' : 'rgba(56,189,248,0.38)';
+      ctx.beginPath();
+      ctx.arc(0, 0, orbR * 1.25, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = isGold ? '#fef08a' : isRed ? '#ffedd5' : '#e0f7ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, orbR * 0.72, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = isGold ? '#f59e0b' : isRed ? '#ff4500' : '#0284c7';
+      ctx.lineWidth = 2.4;
+      for (let k = 0; k < 3; k++) {
+        const a = s.clock * 18 + k * TAU / 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, orbR * 0.95, a, a + 1.4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Draw Flying Rasenshurikens
     for (const sh of s.shurikens) {
       ctx.save();
@@ -1114,32 +1159,50 @@
       ctx.restore();
     }
 
-    // Draw Blasts
+    // Draw Blasts (crisp hollow shockwave rings + spiral lines — NO screen-blinding solid blobs!)
     for (const bl of s.blasts) {
       const p = clamp(bl.age / bl.life, 0, 1);
-      const curR = bl.r * (0.28 + 0.72 * (1 - Math.pow(1 - p, 3)));
+      const ease = 1 - Math.pow(1 - p, 3);
+      const curR = bl.r * (0.25 + 0.75 * ease);
       ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.85;
       const isGold = bl.kind.includes('gold') || bl.kind === 'six-orb';
       const isWarm = bl.kind.includes('kyuubi') && !isGold;
       const isPink = bl.kind.includes('heart');
-      const mainCol = isPink ? '#ff5ca8' : isGold ? '#f59e0b' : isWarm ? '#ff5722' : '#38bdf8';
-      const innerCol = isPink ? '#ffe4f2' : isGold ? '#fef9c3' : isWarm ? '#fef08a' : '#e0f7ff';
-      const grad = ctx.createRadialGradient(bl.x, bl.y, curR * 0.08, bl.x, bl.y, curR);
-      grad.addColorStop(0, innerCol);
-      grad.addColorStop(0.55, mainCol);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(bl.x, bl.y, curR, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = bl.kind.startsWith('bijuu') ? 7 * (1 - p) : 3.5 * (1 - p);
+      const isBijuu = bl.kind.startsWith('bijuu');
+      const mainCol = isPink ? '#ff5ca8' : isGold ? '#fbbf24' : isWarm ? '#ff5722' : '#38bdf8';
+      const subCol = isPink ? '#fbcfe8' : isGold ? '#fef08a' : isWarm ? '#fed7aa' : '#bae6fd';
+
+      // Subtle translucent center wash ONLY for major finishers (bijuu / rasengan / heart-burst), never blinding
+      if (isBijuu || bl.kind.startsWith('rasengan') || bl.kind === 'heart-burst') {
+        ctx.globalAlpha = (1 - p) * (isBijuu ? 0.24 : 0.16);
+        ctx.fillStyle = mainCol;
+        ctx.beginPath();
+        ctx.arc(bl.x, bl.y, curR, 0, TAU);
+        ctx.fill();
+      }
+
+      // Crisp expanding outer shockwave ring
+      ctx.globalAlpha = (1 - p) * (isBijuu ? 0.92 : 0.75);
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = isBijuu ? 6 * (1 - p * 0.5) : 3.2 * (1 - p * 0.4);
       ctx.beginPath();
       ctx.arc(bl.x, bl.y, curR, 0, TAU);
       ctx.stroke();
+
+      // Inner spinning chakra / wind accent arcs so every skill reads clearly
+      ctx.globalAlpha = (1 - p) * 0.82;
+      ctx.strokeStyle = subCol;
+      ctx.lineWidth = isBijuu ? 3.5 : 2;
+      const arcs = isBijuu ? 6 : 3;
+      for (let k = 0; k < arcs; k++) {
+        const a = bl.age * 9 + k * TAU / arcs;
+        ctx.beginPath();
+        ctx.arc(bl.x, bl.y, curR * 0.62, a, a + 0.95);
+        ctx.stroke();
+      }
+
       if (bl.label && bl.age < 0.05 && G.FX?.dmgText) {
-        G.FX.dmgText(bl.x, bl.y - 60, bl.label, isPink ? '#ff77b8' : isWarm ? '#ff8a2a' : '#7dd3fc');
+        G.FX.dmgText(bl.x, bl.y - 60, bl.label, isPink ? '#ff77b8' : isGold ? '#fde047' : isWarm ? '#ff8a2a' : '#7dd3fc');
       }
       ctx.restore();
     }
@@ -1195,11 +1258,12 @@
     for (const s of states.values()) {
       if (!stateLegal(s)) continue;
       drawActorsAndVfx(ctx, s);
+      // Keep screenFlash ultra-subtle (max 0.11 alpha) so the screen never strobes/blinds
       if (s.screenFlash) {
         const p = clamp(s.screenFlash.age / s.screenFlash.life, 0, 1);
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = (1 - p) * 0.30;
+        ctx.globalAlpha = (1 - p) * 0.11;
         ctx.fillStyle = s.screenFlash.color;
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         ctx.restore();
