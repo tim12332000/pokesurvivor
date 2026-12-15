@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.15-9bc20971",
-  "sourceCommit": "965700cc3730f27415f46a4171a89b6f767f7d07",
+  "version": "v2026.12.15-90524045",
+  "sourceCommit": "3e945b09305cf7bf02d8bb9e045af0377c87385f",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "adf49b69d9a7592541966aa0ac8cc2191ab6a2c6",
+  "previousStaticCommit": "05e63f5ebae73e5839457778ec2fadf739ab953c",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "3621a820b699b84ea568465d6573b8697dd41d9aede64d33eb35ccb50a8db351",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "2508462e08dad904281c1511d903a7283f48c1b503aba64d9cd6d1ecb95fb702",
+    ".omx/digimon.html": "3cbe244ae6fa8d6aee86e88b7a6723a718e42354272b467160525dfca77c46ec",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -60,7 +60,7 @@
     ".omx/naruto-pain.js": "57120f0369f8bf9e191d048667683cbba7820a32c53364c8637d6774d9b61dd6",
     ".omx/naruto-rasengan-vfx.js": "a4d582d21d8655257c982fdf7420c2b49c7e8f120d92c37009dbc391e8d2b453",
     ".omx/naruto-rasenshuriken-vfx.js": "41eca06da1a69261cb648e43778c20352e3b5796a6c4ce9de66cede83221bf98",
-    ".omx/naruto-rework.js": "2018e79be98dbf87f5c9d2a3ee21383f59d636586984fb01c910ca337747257e",
+    ".omx/naruto-rework.js": "f5ebf28c5dcf56a8887621a12ee89a2434494551519c588b639a8f400cdbd4e3",
     ".omx/naruto-sand-guard.js": "b44592d0e9d1fb4a3d008313be5fedf94eb54e98d231a22a82e85e24b465bd28",
     ".omx/naruto-sand-vfx.js": "72b46df3882ffe79169279f83d793f5c37241cf9af11bf6633b43eb568e16323",
     ".omx/naruto-sexy-jutsu.js": "0b93ea1f883c62bf08dbd363992f681266b3638318280bb154e5df7df3e39062",
@@ -196,6 +196,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "833e135e004700dc1f2d3c042237351e38d54e3527cea49c6b30b7fcb4ec4770"
+    "version.json": "88da97eee220b61172130a555f7940387332f26d7b334aca6c99a2dfa1cef12a"
   }
 }

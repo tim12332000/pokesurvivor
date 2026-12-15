@@ -649,22 +649,33 @@
       }
       const near = enemiesIn(c.x, c.y, 260).sort((a, b) => dist(c.x, c.y, a.x, a.y) - dist(c.x, c.y, b.x, b.y))[0];
       const maxLeash = 290;
-      let tx = owner.x + Math.cos(i * 2.4 + s.clock * 0.4) * 68;
-      let ty = owner.y + Math.sin(i * 2.4 + s.clock * 0.4) * 56;
-      if (near && dist(owner.x, owner.y, near.x, near.y) <= maxLeash) {
+      const slotAngle = c.id * 2.399963;
+      let tx = owner.x + Math.cos(slotAngle) * 66;
+      let ty = owner.y + Math.sin(slotAngle) * 52;
+      const chasing = !!(near && dist(owner.x, owner.y, near.x, near.y) <= maxLeash);
+      if (chasing) {
         tx = near.x; ty = near.y;
       }
       const d = dist(c.x, c.y, tx, ty);
       const spd = (s.cloak.active ? 225 : 185);
-      if (d > 24) {
+      // Use hysteresis (start moving >34px, stop <=10px when idle; >26px / <=18px when chasing) to prevent idle/walk jitter
+      const startThr = chasing ? 26 : 34;
+      const stopThr = chasing ? 18 : 10;
+      const shouldMove = c.moving ? (d > stopThr) : (d > startThr);
+      if (shouldMove) {
         const nx = (tx - c.x) / d, ny = (ty - c.y) / d;
-        const step = Math.min(d - 20, spd * dt);
+        const step = Math.min(Math.max(0, d - stopThr), spd * dt);
         const cx2 = c.x + nx * step, cy2 = c.y + ny * step;
-        if (!G.World?.isFree || G.World.isFree(cx2, cy2, 9, true)) { c.x = cx2; c.y = cy2; }
-        c.dir = G.Sprites?.dirFromAngle ? G.Sprites.dirFromAngle(Math.atan2(ny, nx)) : c.dir;
-        c.moving = true;
+        if (!G.World?.isFree || G.World.isFree(cx2, cy2, 9, true)) {
+          c.x = cx2; c.y = cy2;
+          c.dir = G.Sprites?.dirFromAngle ? G.Sprites.dirFromAngle(Math.atan2(ny, nx)) : c.dir;
+          c.moving = true;
+        } else {
+          c.moving = false;
+        }
       } else {
         c.moving = false;
+        if (!chasing && !c.pose && owner.anim) c.dir = owner.anim.dir;
       }
       // Clone punch (52px small AOE + knockback + gem magnet nearby!)
       magnetGems(s, c.x, c.y, 76);
