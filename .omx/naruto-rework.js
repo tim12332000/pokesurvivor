@@ -27,11 +27,11 @@
   const states = new Map();
   let serial = 0;
 
-  // Dedicated cute chibi Naruko pixel sprite for Sexy Jutsu (owner-only)
+  // Dedicated anime-proportion cute Naruko pixel sprite for Sexy Jutsu (owner-only)
   const narukoImg = new Image();
   let narukoReady = false;
   narukoImg.onload = () => { narukoReady = narukoImg.naturalWidth > 0 && narukoImg.naturalHeight > 0; };
-  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215cute';
+  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215anime3';
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -111,7 +111,8 @@
         storms: [],         // Residual chakra vortex zones
         blasts: [],         // Visual shockwaves & callouts
         particles: [],      // Smoke poofs, hearts, crimson blood jets, chakra motes
-        cloak: { active: false, age: 0, ttl: 0, pulseT: 0, dmgMul: 1, dr: 0, saveUsed: false },
+        cloak: { active: false, stage: 0, lastLvl: 0, age: 0, pulseT: 0, orbT: 0, dmgMul: 1, dr: 0, saveUsed: false },
+        truthOrbs: [],      // Stage 3 Six Paths Truth-Seeking Ball homing shots
         cloakSpeedApplied: 0,
         invulnUntil: 0,
         screenFlash: null,
@@ -201,16 +202,20 @@
       };
     }
     if (mode === 'naruto-kyuubi-cloak') {
+      // Permanent 3-stage evolution: Lv.1-2 Stage 1 (Red One-Tail) -> Lv.3-4 Stage 2 (Gold Kurama KCM2) -> Lv.5 Stage 3 (Six Paths Sage Mode + 9 Truth-Seeking Balls)
+      const stage = L >= 5 ? 3 : L >= 3 ? 2 : 1;
+      const stageNames = ['九尾查克拉外衣・紅蓮', '九喇嘛模式・金色查克拉', '六道仙人模式'];
       return {
-        kind: 'cloak', L, Q,
-        cd: Math.max(14.0, (23.0 - (L - 1) * 0.85) * cdMul),
-        duration: [10.0, 11.0, 12.0, 13.0, 14.0][L - 1],
-        dmgMul: [1.48, 1.60, 1.72, 1.88, 2.05][L - 1],
-        speedBonus: [0.24, 0.26, 0.28, 0.31, 0.34][L - 1],
-        dr: [0.16, 0.18, 0.20, 0.23, 0.26][L - 1],
-        roarDmg: [210, 265, 330, 410, 505][L - 1] * atk,
-        pulseDmg: [56, 70, 88, 110, 136][L - 1] * atk,
-        roarRadius: [220, 245, 270, 295, 325][L - 1],
+        kind: 'cloak', L, Q, stage,
+        stageName: stageNames[stage - 1],
+        cd: 0,
+        dmgMul: [1.35, 1.48, 1.65, 1.82, 2.05][L - 1],
+        speedBonus: [0.16, 0.20, 0.25, 0.30, 0.35][L - 1],
+        dr: [0.14, 0.18, 0.22, 0.26, 0.30][L - 1],
+        roarDmg: [190, 240, 310, 390, 500][L - 1] * atk,
+        pulseDmg: [45, 58, 76, 98, 125][L - 1] * atk,
+        orbDmg: [0, 0, 0, 0, 145][L - 1] * atk,
+        roarRadius: [220, 245, 275, 305, 345][L - 1],
         unlocksSave: L >= 3,
       };
     }
@@ -440,34 +445,42 @@
     return ok;
   }
 
-  // --- Skill 6: Nine-Tails Chakra Cloak ---
-  function activateCloak(s, m, isSave = false) {
+  // --- Skill 6: Permanent 3-Stage Nine-Tails -> Golden Kurama -> Six Paths Sage Mode ---
+  function syncPermanentCloak(s, m, isSave = false) {
     const p = profile(s.owner, m);
+    const prevStage = s.cloak.stage;
+    const prevLvl = s.cloak.lastLvl;
     s.cloak.active = true;
-    s.cloak.age = 0;
-    s.cloak.ttl = p.duration;
-    s.cloak.pulseT = 0.8;
+    s.cloak.stage = p.stage;
+    s.cloak.lastLvl = p.L;
     s.cloak.dmgMul = p.dmgMul;
     s.cloak.dr = p.dr;
-    removeCloakSpeed(s);
-    if (Number.isFinite(s.owner.spdMul)) {
-      s.owner.spdMul += p.speedBonus;
-      s.cloakSpeedApplied = p.speedBonus;
-    }
-    setPose(s, 'cloak', 'shout', 0.5, s.owner.anim?.dir ?? 0);
-    const r = isSave ? p.roarRadius * 1.45 : p.roarRadius;
-    const roarD = isSave ? p.roarDmg * 2.2 : p.roarDmg;
-    for (const e of enemiesIn(s.owner.x, s.owner.y, r)) {
-      if (clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e)) {
-        deal(s, e, roarD, 'fighting', isSave ? 260 : 145, s.owner.x, s.owner.y, m.id, '#ff5232');
+    if (s.cloakSpeedApplied !== p.speedBonus) {
+      removeCloakSpeed(s);
+      if (Number.isFinite(s.owner.spdMul)) {
+        s.owner.spdMul += p.speedBonus;
+        s.cloakSpeedApplied = p.speedBonus;
       }
     }
-    s.blasts.push({ x: s.owner.x, y: s.owner.y, r, age: 0, life: 0.55, kind: 'kyuubi', label: isSave ? '九尾暴走！！' : '九尾查克拉外衣！' });
-    if (isSave) {
-      s.screenFlash = { age: 0, life: 0.65, color: '#ff381f' };
-      s.invulnUntil = Math.max(s.invulnUntil, s.clock + 2.4);
+    // Trigger dramatic evolution shockwave when first learned, when advancing to a higher stage, or on lethal save!
+    if (isSave || prevStage < p.stage || prevLvl === 0) {
+      setPose(s, 'cloak', 'shout', 0.5, s.owner.anim?.dir ?? 0);
+      const r = isSave ? p.roarRadius * 1.45 : p.roarRadius;
+      const roarD = isSave ? p.roarDmg * 2.2 : p.roarDmg;
+      const col = p.stage >= 3 ? '#fde047' : p.stage === 2 ? '#fbbf24' : '#ff5232';
+      for (const e of enemiesIn(s.owner.x, s.owner.y, r)) {
+        if (clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e)) {
+          deal(s, e, roarD, 'fighting', isSave ? 260 : 155, s.owner.x, s.owner.y, m.id, col);
+        }
+      }
+      const label = isSave ? '九喇嘛暴走！！' : (p.stage === 3 ? '進化・六道仙人模式！！' : p.stage === 2 ? '進化・金色九喇嘛模式！' : '常駐・九尾查克拉外衣！');
+      s.blasts.push({ x: s.owner.x, y: s.owner.y, r, age: 0, life: 0.62, kind: p.stage >= 2 ? 'gold-kyuubi' : 'kyuubi', label });
+      if (isSave || p.stage >= 2) {
+        s.screenFlash = { age: 0, life: 0.55, color: p.stage >= 3 ? '#fef08a' : p.stage === 2 ? '#f59e0b' : '#ff381f' };
+      }
+      if (isSave) s.invulnUntil = Math.max(s.invulnUntil, s.clock + 2.4);
+      playSfxThrottled(s, 'boom', 0.25);
     }
-    playSfxThrottled(s, 'boom', 0.3);
     return true;
   }
 
@@ -557,15 +570,9 @@
     }
 
     const mCloak = moveByMode(owner, 'naruto-kyuubi-cloak');
-    if (mCloak && !s.cloak.active && s.cooldowns.cloak <= 0) {
-      const p = profile(owner, mCloak);
-      if (enemiesIn(owner.x, owner.y, 340).length > 0) {
-        activateCloak(s, mCloak, false);
-        s.cooldowns.cloak = p.cd;
-        mCloak.t = p.cd;
-      } else {
-        s.cooldowns.cloak = 0.6;
-      }
+    if (mCloak) {
+      syncPermanentCloak(s, mCloak, false);
+      mCloak.t = 0;
     }
 
     const mBijuu = moveByMode(owner, 'naruto-bijuu-rasengan');
@@ -575,21 +582,57 @@
       else s.cooldowns.bijuu = 0.45;
     }
 
-    // Update Kyuubi Cloak
-    if (s.cloak.active) {
+    // Update Permanent 3-Stage Cloak & Stage 3 Six Paths Truth-Seeking Balls
+    if (s.cloak.active && mCloak) {
+      const p = profile(owner, mCloak);
       s.cloak.age += dt;
       s.cloak.pulseT -= dt;
-      if (s.cloak.pulseT <= 0 && mCloak) {
-        s.cloak.pulseT = 1.65;
-        const p = profile(owner, mCloak);
-        for (const e of enemiesIn(owner.x, owner.y, 125)) {
-          deal(s, e, p.pulseDmg, 'fighting', 35, owner.x, owner.y, mCloak.id, '#ff7832');
+      if (s.cloak.pulseT <= 0) {
+        s.cloak.pulseT = p.stage >= 3 ? 1.85 : p.stage === 2 ? 2.05 : 2.25;
+        const pulseR = p.stage >= 3 ? 155 : p.stage === 2 ? 140 : 125;
+        const col = p.stage >= 3 ? '#fef08a' : p.stage === 2 ? '#fbbf24' : '#ff7832';
+        for (const e of enemiesIn(owner.x, owner.y, pulseR)) {
+          deal(s, e, p.pulseDmg, 'fighting', 35, owner.x, owner.y, mCloak.id, col);
         }
-        s.blasts.push({ x: owner.x, y: owner.y, r: 125, age: 0, life: 0.32, kind: 'kyuubi-pulse' });
+        s.blasts.push({ x: owner.x, y: owner.y, r: pulseR, age: 0, life: 0.32, kind: p.stage >= 2 ? 'gold-kyuubi-pulse' : 'kyuubi-pulse' });
       }
-      if (s.cloak.age >= s.cloak.ttl) {
-        s.cloak.active = false;
-        removeCloakSpeed(s);
+      // Stage 3 Six Paths Sage Mode: Truth-Seeking Balls auto-launch black-gold orbs at nearby enemies!
+      if (p.stage >= 3) {
+        s.cloak.orbT -= dt;
+        if (s.cloak.orbT <= 0) {
+          const targets = enemiesIn(owner.x, owner.y, 380).filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e)).slice(0, 3);
+          if (targets.length) {
+            s.cloak.orbT = 1.45;
+            for (const tgt of targets) {
+              const a = Math.atan2(tgt.y - owner.y, tgt.x - owner.x);
+              s.truthOrbs.push({
+                x: owner.x, y: owner.y - 28, vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
+                target: tgt, dmg: p.orbDmg, m: mCloak, age: 0, maxAge: 0.95,
+              });
+            }
+          } else {
+            s.cloak.orbT = 0.35;
+          }
+        }
+      }
+    }
+    for (let i = s.truthOrbs.length - 1; i >= 0; i--) {
+      const ob = s.truthOrbs[i];
+      ob.age += dt;
+      if (targetable(ob.target)) {
+        const a = Math.atan2(ob.target.y - ob.y, ob.target.x - ob.x);
+        ob.vx = ob.vx * 0.82 + Math.cos(a) * 460 * 0.18;
+        ob.vy = ob.vy * 0.82 + Math.sin(a) * 460 * 0.18;
+      }
+      ob.x += ob.vx * dt;
+      ob.y += ob.vy * dt;
+      const hit = enemiesIn(ob.x, ob.y, 26)[0];
+      if (hit || ob.age >= ob.maxAge) {
+        for (const e of enemiesIn(ob.x, ob.y, 68)) {
+          deal(s, e, ob.dmg, 'fighting', 55, ob.x, ob.y, ob.m.id, '#fde047');
+        }
+        s.blasts.push({ x: ob.x, y: ob.y, r: 68, age: 0, life: 0.28, kind: 'six-orb' });
+        s.truthOrbs.splice(i, 1);
       }
     }
 
@@ -872,15 +915,31 @@
       ctx.restore();
     }
 
-    // Kyuubi ground ring
+    // Cloak ground ring (Stage 1 Red -> Stage 2 Gold -> Stage 3 Six Paths Magatama Ring)
     if (s.cloak.active) {
       ctx.save();
-      ctx.globalAlpha = 0.5;
-      ctx.strokeStyle = '#ff4d2e';
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = s.cloak.stage >= 3 ? 0.72 : 0.55;
+      ctx.strokeStyle = s.cloak.stage >= 3 ? '#fef08a' : s.cloak.stage === 2 ? '#fbbf24' : '#ff4d2e';
+      ctx.lineWidth = s.cloak.stage >= 3 ? 3.5 : 3;
+      const rx = (s.cloak.stage >= 3 ? 34 : 28) + Math.sin(s.clock * 9) * 3;
       ctx.beginPath();
-      ctx.ellipse(s.owner.x, s.owner.y, 28 + Math.sin(s.clock * 10) * 3, 18, 0, 0, TAU);
+      ctx.ellipse(s.owner.x, s.owner.y, rx, rx * 0.62, 0, 0, TAU);
       ctx.stroke();
+      if (s.cloak.stage >= 3) {
+        // 6 glowing Six Paths magatama dots circling the ground ring
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        for (let k = 0; k < 6; k++) {
+          const a = s.clock * 2.2 + k * TAU / 6;
+          const mx = s.owner.x + Math.cos(a) * rx;
+          const my = s.owner.y + Math.sin(a) * rx * 0.62;
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.2, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
   }
@@ -900,7 +959,7 @@
         const cPose = c.pose ? { ...c.pose, moving: c.moving } : null;
         G.NarutoArt.draw(ctx, { x: c.x, y: c.y, anim: { dir: c.dir } }, {
           x: c.x, y: c.y, height: 60, state: stName, time: s.clock + c.id * 0.21,
-          dir: c.dir, pose: cPose, alpha: 0.90, kyuubi: s.cloak.active, cloakAge: s.cloak.age, isClone: true,
+          dir: c.dir, pose: cPose, alpha: 0.90, kyuubi: s.cloak.active, cloakStage: s.cloak.stage, cloakAge: s.cloak.age, isClone: true,
         });
       }
     }
@@ -1027,16 +1086,34 @@
       ctx.restore();
     }
 
+    // Draw Stage 3 Six Paths Truth-Seeking Ball projectiles
+    for (const ob of s.truthOrbs) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(254,240,138,0.65)';
+      ctx.beginPath();
+      ctx.arc(ob.x, ob.y, 11, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#09090f';
+      ctx.beginPath();
+      ctx.arc(ob.x, ob.y, 7.5, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Draw Blasts
     for (const bl of s.blasts) {
       const p = clamp(bl.age / bl.life, 0, 1);
       const curR = bl.r * (0.28 + 0.72 * (1 - Math.pow(1 - p, 3)));
       ctx.save();
       ctx.globalAlpha = (1 - p) * 0.85;
-      const isWarm = bl.kind.includes('kyuubi');
+      const isGold = bl.kind.includes('gold') || bl.kind === 'six-orb';
+      const isWarm = bl.kind.includes('kyuubi') && !isGold;
       const isPink = bl.kind.includes('heart');
-      const mainCol = isPink ? '#ff5ca8' : isWarm ? '#ff5722' : '#38bdf8';
-      const innerCol = isPink ? '#ffe4f2' : isWarm ? '#fef08a' : '#e0f7ff';
+      const mainCol = isPink ? '#ff5ca8' : isGold ? '#f59e0b' : isWarm ? '#ff5722' : '#38bdf8';
+      const innerCol = isPink ? '#ffe4f2' : isGold ? '#fef9c3' : isWarm ? '#fef08a' : '#e0f7ff';
       const grad = ctx.createRadialGradient(bl.x, bl.y, curR * 0.08, bl.x, bl.y, curR);
       grad.addColorStop(0, innerCol);
       grad.addColorStop(0.55, mainCol);
@@ -1145,7 +1222,7 @@
         if (mCloak && !s.cloak.saveUsed && rank(mCloak) >= 3 && this.hp - dmg <= 0) {
           s.cloak.saveUsed = true;
           this.hp = Math.max(1, Math.round(this.maxHp * 0.38));
-          activateCloak(s, mCloak, true);
+          syncPermanentCloak(s, mCloak, true);
           return;
         }
       }

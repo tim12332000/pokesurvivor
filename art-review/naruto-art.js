@@ -3,7 +3,7 @@
  */
 (() => {
   'use strict';
-  const base = new URL('./', document.currentScript.src), images = {}, whites = {}, kyuuTints = {};
+  const base = new URL('./', document.currentScript.src), images = {}, whites = {}, kyuuTints = {}, goldTints = {}, sixTints = {};
   let metadata, pending;
 
   const direction = dir => typeof dir === 'string'
@@ -33,15 +33,20 @@
         fctx.fillRect(0, 0, flash.width, flash.height);
         whites[key] = flash;
 
-        const kt = document.createElement('canvas');
-        kt.width = image.width;
-        kt.height = image.height;
-        const kctx = kt.getContext('2d');
-        kctx.drawImage(image, 0, 0);
-        kctx.globalCompositeOperation = 'source-in';
-        kctx.fillStyle = '#ff381f';
-        kctx.fillRect(0, 0, kt.width, kt.height);
-        kyuuTints[key] = kt;
+        const makeTint = col => {
+          const cv = document.createElement('canvas');
+          cv.width = image.width;
+          cv.height = image.height;
+          const tctx = cv.getContext('2d');
+          tctx.drawImage(image, 0, 0);
+          tctx.globalCompositeOperation = 'source-in';
+          tctx.fillStyle = col;
+          tctx.fillRect(0, 0, cv.width, cv.height);
+          return cv;
+        };
+        kyuuTints[key] = makeTint('#ff381f');
+        goldTints[key] = makeTint('#ffcf2e');
+        sixTints[key] = makeTint('#fff07c');
       }));
       api.loaded = true;
       return api;
@@ -150,26 +155,28 @@
     const scaleX = m?.scaleX ?? 1;
     const scaleY = m?.scaleY ?? 1;
     const tilt = m?.tilt ?? 0;
+    const stage = options.cloakStage ?? (options.kyuubi ? 1 : 0);
+    const hoverY = stage >= 3 ? (-4 + Math.sin((options.cloakAge || 0) * 5.2) * 2.5) : 0;
     ctx.save();
-    ctx.translate(options.x ?? 0, (options.y ?? 0) + bobY);
+    ctx.translate(options.x ?? 0, (options.y ?? 0) + bobY + hoverY);
     ctx.scale((frame.direction === 'left' ? -k : k) * scaleX, k * scaleY);
     if (tilt) ctx.rotate(tilt);
     ctx.globalAlpha *= options.alpha ?? 1;
     ctx.imageSmoothingEnabled = false;
-    if (options.kyuubi && kyuuTints.body) {
-      // Crisp crimson aura silhouette behind Naruto in Kyuubi mode
-      const pulse = 1 + 0.05 * Math.sin((options.cloakAge || 0) * 14);
+    const auraTint = stage >= 3 ? sixTints.body : stage === 2 ? goldTints.body : stage === 1 ? kyuuTints.body : null;
+    if (stage > 0 && auraTint) {
+      const pulse = 1 + (stage >= 2 ? 0.065 : 0.05) * Math.sin((options.cloakAge || 0) * 14);
       ctx.save();
-      ctx.scale(1.09 * pulse, 1.07 * pulse);
-      ctx.globalAlpha *= 0.58;
-      ctx.drawImage(kyuuTints.body, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1] + 2, sw, sh);
+      ctx.scale((stage >= 2 ? 1.12 : 1.09) * pulse, (stage >= 2 ? 1.09 : 1.07) * pulse);
+      ctx.globalAlpha *= stage >= 3 ? 0.78 : stage === 2 ? 0.68 : 0.58;
+      ctx.drawImage(auraTint, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1] + 2, sw, sh);
       ctx.restore();
     }
     ctx.drawImage(images.body, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
-    if (options.kyuubi && kyuuTints.body) {
+    if (stage > 0 && auraTint) {
       ctx.save();
-      ctx.globalAlpha *= 0.24;
-      ctx.drawImage(kyuuTints.body, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
+      ctx.globalAlpha *= stage >= 3 ? 0.42 : stage === 2 ? 0.36 : 0.24;
+      ctx.drawImage(auraTint, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
       ctx.restore();
     }
     if (options.flash) {
@@ -238,17 +245,115 @@
     );
     if (!frame) return false;
 
-    const kyuubi = options.kyuubi ?? !!st?.cloak?.active;
+    const cloakStage = options.cloakStage ?? st?.cloak?.stage ?? (options.kyuubi ? 1 : 0);
+    const kyuubi = cloakStage > 0;
     const cloakAge = options.cloakAge ?? st?.cloak?.age ?? smoothWalkTime;
     const scale = (options.height ?? 64) / 64;
-    if (kyuubi && G.NarutoCloakVFX?.drawTail) {
-      G.NarutoCloakVFX.drawTail(ctx, options.x ?? 0, options.y ?? 0, cloakAge, dirVal, scale, options.alpha ?? 1);
+    const cx = options.x ?? 0, cy = options.y ?? 0;
+
+    // Stage 1: Red One-Tail flame tail; Stage 2: Golden Kurama chakra twin streams; Stage 3: Six Paths 9 Truth-Seeking Balls halo!
+    if (cloakStage === 1 && G.NarutoCloakVFX?.drawTail) {
+      G.NarutoCloakVFX.drawTail(ctx, cx, cy, cloakAge, dirVal, scale, options.alpha ?? 1);
+    } else if (cloakStage === 2) {
+      drawGoldKuramaAura(ctx, cx, cy, cloakAge, scale, options.alpha ?? 1, !!options.isClone);
+    } else if (cloakStage >= 3) {
+      drawSixPathsHalo(ctx, cx, cy, cloakAge, scale, options.alpha ?? 1, true, !!options.isClone);
     }
-    const ok = paint(ctx, frame, { ...options, kyuubi, cloakAge });
-    if (kyuubi && G.NarutoCloakVFX?.drawOverlay) {
-      G.NarutoCloakVFX.drawOverlay(ctx, options.x ?? 0, options.y ?? 0, cloakAge, dirVal, scale, options.alpha ?? 1, !!options.isClone);
+
+    const ok = paint(ctx, frame, { ...options, kyuubi, cloakStage, cloakAge });
+
+    if (cloakStage === 1 && G.NarutoCloakVFX?.drawOverlay) {
+      G.NarutoCloakVFX.drawOverlay(ctx, cx, cy, cloakAge, dirVal, scale, options.alpha ?? 1, !!options.isClone);
+    } else if (cloakStage === 2) {
+      drawGoldKuramaMotes(ctx, cx, cy, cloakAge, scale, options.alpha ?? 1, !!options.isClone);
+    } else if (cloakStage >= 3) {
+      drawSixPathsHalo(ctx, cx, cy, cloakAge, scale, options.alpha ?? 1, false, !!options.isClone);
     }
     return ok;
+  }
+
+  function drawGoldKuramaAura(ctx, x, y, age, scale, alpha, isClone) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha *= alpha * 0.72;
+    const grad = ctx.createRadialGradient(0, -28, 4, 0, -28, 34);
+    grad.addColorStop(0, 'rgba(255,244,160,0.85)');
+    grad.addColorStop(0.55, 'rgba(255,196,36,0.45)');
+    grad.addColorStop(1, 'rgba(255,150,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, -28, 34, 0, Math.PI * 2);
+    ctx.fill();
+    // Flowing golden cloak flames behind
+    const flames = isClone ? 3 : 6;
+    for (let i = 0; i < flames; i++) {
+      const side = (i % 2 === 0 ? -1 : 1) * (10 + (i >> 1) * 6);
+      const sway = Math.sin(age * 8 + i * 1.4) * 5;
+      ctx.fillStyle = i % 2 ? '#ffe566' : '#ffaa1d';
+      ctx.beginPath();
+      ctx.ellipse(side + sway, -24 - (i % 3) * 8, 5, 14, side * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGoldKuramaMotes(ctx, x, y, age, scale, alpha, isClone) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const n = isClone ? 4 : 9;
+    for (let i = 0; i < n; i++) {
+      const life = (age * 1.3 + i * 0.17) % 1;
+      const sx = Math.cos(i * 2.3 + age * 2) * (12 + (i % 3) * 4);
+      const sy = -6 - life * 54;
+      ctx.globalAlpha = alpha * (1 - life) * 0.9;
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe866' : '#ffae19';
+      ctx.fillRect(Math.round(sx), Math.round(sy), i % 2 ? 3 : 2, i % 2 ? 3 : 2);
+    }
+    ctx.restore();
+  }
+
+  function drawSixPathsHalo(ctx, x, y, age, scale, alpha, behind, isClone) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const hover = -4 + Math.sin(age * 5.2) * 2.5;
+    if (behind) {
+      // Divine radiant Six Paths golden aura + back magatama glow
+      ctx.globalAlpha = alpha * 0.78;
+      const grad = ctx.createRadialGradient(0, -30 + hover, 6, 0, -30 + hover, 40);
+      grad.addColorStop(0, 'rgba(255,252,210,0.92)');
+      grad.addColorStop(0.5, 'rgba(255,214,68,0.48)');
+      grad.addColorStop(1, 'rgba(255,180,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, -30 + hover, 40, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 9 iconic black Truth-Seeking Balls (Gudōdama) orbiting behind/around Six Paths Naruto!
+    const count = isClone ? 3 : 9;
+    const rx = 30, ry = 17, cy = -34 + hover;
+    for (let i = 0; i < count; i++) {
+      const a = age * 2.3 + (i * Math.PI * 2) / count;
+      const isBack = Math.sin(a) < 0;
+      if (isBack !== behind) continue;
+      const bx = Math.cos(a) * rx;
+      const by = cy + Math.sin(a) * ry;
+      ctx.globalAlpha = alpha * 0.96;
+      // Subtle gold-white divine rim around pure black Truth-Seeking Orb
+      ctx.fillStyle = '#fff3a0';
+      ctx.beginPath();
+      ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#09090f';
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(bx - 1.5), Math.round(by - 2), 1.5, 1.5);
+    }
+    ctx.restore();
   }
 
   const api = {
