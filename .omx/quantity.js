@@ -27,6 +27,6 @@
       owner.quantityPicks=bonus(owner)+1;
       owner.quantityBonus=owner.quantityPicks;
       const clones=owner.moves.find(m=>m.id==='naruto-shadow-clones');
-      if(clones)G.NarutoClones.cast(owner,clones);
+      if(clones&&!G.NarutoRework)G.NarutoClones.cast(owner,clones);
     }});
 })();

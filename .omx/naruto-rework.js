@@ -1198,15 +1198,17 @@
   };
 
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
-      const items = [];
-      const cl = moveByMode(player, 'naruto-clone-squad');
-      if (cl) items.push(`影分身上限 ${Math.min(10, 2 + rank(cl) + Math.floor((bonus + 1) / 2))}隻`);
-      const rs = moveByMode(player, 'naruto-rasengan-rush');
-      if (rs) items.push(`螺旋丸連發 ${Math.min(5, [1, 2, 2, 3, 3][rank(rs) - 1] + Math.floor(bonus / 2))}發`);
-      const sh = moveByMode(player, 'naruto-rasenshuriken-v2');
-      if (sh) items.push(`螺旋手裏劍 ${Math.min(3, 1 + Math.floor((bonus + (rank(sh) >= 5 ? 1 : 0)) / 2))}枚`);
-      return items.join(' · ') || '影分身、螺旋丸與螺旋手裏劍規模提升';
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-clone-squad', (player, move) => {
+      const sp = profile(player, move);
+      return { 影分身上限: sp.maxClones };
+    });
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-rasengan-rush', (player, move) => {
+      const sp = profile(player, move);
+      return { 螺旋丸連發: sp.bursts };
+    });
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-rasenshuriken-v2', (player, move) => {
+      const sp = profile(player, move);
+      return { 螺旋手裏劍數: sp.count };
     });
   }
 

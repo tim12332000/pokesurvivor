@@ -226,9 +226,11 @@
     const livePose = options.pose ?? G.NarutoRework?.activeFor?.(actor);
     const st = G.NarutoRework?.stateFor?.(actor);
     const combatClock = st?.clock;
-    const smoothWalkTime = Number.isFinite(combatClock)
-      ? combatClock
-      : (actor.anim ? ((actor.anim.frame || 0) * 6 + (actor.anim.t || 0)) / 60 : (options.time ?? 0));
+    const smoothWalkTime = Number.isFinite(options.time)
+      ? options.time
+      : Number.isFinite(combatClock)
+        ? combatClock
+        : (actor.anim ? ((actor.anim.frame || 0) * 6 + (actor.anim.t || 0)) / 60 : 0);
     const state = options.state || 'idle';
     const isMoving = state === 'walk' || state === 'move' || !!livePose?.moving;
     const pose = livePose
