@@ -1794,20 +1794,11 @@
   }
 
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer(DEX, (player, bonus) => {
-      const items = [];
-      const c1 = moveByMode(player, 'deidara-c1');
-      if (c1) items.push(`漫步蜘蛛上限 ${Math.min(9, 3 + (rank(c1) - 1) + Math.floor((bonus + 1) / 2))}`);
-      const bird = moveByMode(player, 'deidara-bird');
-      if (bird) items.push(`外圍白鳥 ${Math.min(6, rank(bird) + Math.floor(bonus / 2))}隻`);
-      const c2 = moveByMode(player, 'deidara-c2');
-      if (c2) items.push(`C2路徑地雷 ${Math.min(10, 4 + Math.floor((rank(c2) + 1) / 2) + Math.floor(bonus / 2))}`);
-      const c3 = moveByMode(player, 'deidara-c3');
-      if (c3) items.push(`C3子母彈 ${Math.min(6, (rank(c3) >= 2 ? 2 : 0) + (rank(c3) >= 4 ? 2 : 0) + Math.floor(bonus / 2))}`);
-      const rb = moveByMode(player, 'deidara-rabbit');
-      if (rb) items.push(`蹦跳小兔 ${Math.min(4, 1 + Math.floor((rank(rb) - 1) / 2) + Math.floor(bonus / 3))}隻`);
-      return items.join(' · ') || '起爆黏土數量與連鎖規模提升';
-    });
+    G.JujutsuGrowth.registerQuantityConsumer('deidara-c1', (player, move) => ({ 漫步蜘蛛上限: profile(player, move).maxSpiders }));
+    G.JujutsuGrowth.registerQuantityConsumer('deidara-rabbit', (player, move) => ({ 蹦跳小兔數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('deidara-bird', (player, move) => ({ 外圍白鳥數: profile(player, move).birdCount }));
+    G.JujutsuGrowth.registerQuantityConsumer('deidara-c2', (player, move) => ({ 路徑地雷數: profile(player, move).mines }));
+    G.JujutsuGrowth.registerQuantityConsumer('deidara-c3', (player, move) => ({ 子母彈數: profile(player, move).subCount }));
   }
 
   G.NarutoDeidara = {

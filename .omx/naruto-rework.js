@@ -366,17 +366,26 @@
       vx: Math.cos(aim) * 220, vy: Math.sin(aim) * 220,
       aim, age: 0, splitAt: 0.55, hitSet: new Set(),
     });
-    // Living shadow clones toss follow-up steel kunai!
-    for (let i = 0; i < Math.min(3, s.clones.length); i++) {
+    // Living shadow clones ALSO cast Shuriken Shadow Clone (clone Fuma -> split fan) + kunai!
+    for (let i = 0; i < s.clones.length; i++) {
       const c = s.clones[i];
-      const a = Math.atan2(target.y - c.y, target.x - c.x);
-      c.pose = { kind: 'throw', age: 0, duration: 0.28, aim: a };
-      const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
-      s.blades.push({
-        kind: 'kunai', m, dmg: p.kunaiDmg, x: c.x, y: c.y - 20,
-        vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
-        angle: a, age: 0, maxAge: 1.15, pierce: 2, bouncesLeft: bounces, hitSet: new Set(),
-      });
+      const ct = densestCluster(c, p.range, 130) || target;
+      const a = Math.atan2(ct.y - c.y, ct.x - c.x);
+      c.pose = { kind: 'throw', age: 0, duration: 0.30, aim: a };
+      if (i < 3) {
+        s.fumaShots.push({
+          id: ++serial, m, p: { ...p, fumaDmg: p.fumaDmg * 0.20, bladeDmg: p.bladeDmg * 0.20, splitCount: Math.max(3, Math.ceil(p.splitCount * 0.55)) },
+          x: c.x, y: c.y - 22, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
+          aim: a, age: 0, splitAt: 0.48, isClone: true, hitSet: new Set(),
+        });
+      } else if (i < 6) {
+        const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
+        s.blades.push({
+          kind: 'kunai', m, dmg: p.kunaiDmg, x: c.x, y: c.y - 20,
+          vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+          angle: a, age: 0, maxAge: 1.15, pierce: 2, bouncesLeft: bounces, hitSet: new Set(),
+        });
+      }
     }
     playSfxThrottled(s, 'shoot', 0.22);
     return true;
@@ -394,7 +403,21 @@
         id: ++serial, m, p, delay: 0.16 + i * 0.28, age: 0, launched: false,
         x: s.owner.x, y: s.owner.y - 24, sx: s.owner.x, sy: s.owner.y - 24,
         tx: target.x, ty: target.y, flyT: 0, flyDur: 0.55,
-        aim, idx: i, stage: s.cloak.stage, hitSet: new Set(),
+        aim, idx: i, stage: s.cloak.stage, isClone: false, src: null, hitSet: new Set(),
+      });
+    }
+    // Shadow clones ALSO charge & launch Rasengans simultaneously!
+    for (let i = 0; i < Math.min(4, s.clones.length); i++) {
+      const c = s.clones[i];
+      const ct = densestCluster(c, p.range, 110) || target;
+      const ca = Math.atan2(ct.y - c.y, ct.x - c.x);
+      c.pose = { kind: 'rasengan', age: 0, duration: 0.36, aim: ca };
+      s.rasengans.push({
+        id: ++serial, m, p: { ...p, dmg: p.dmg * 0.20, radius: p.radius * 0.78, orbSize: Math.max(32, p.orbSize * 0.8) },
+        delay: 0.18 + i * 0.10, age: 0, launched: false,
+        x: c.x, y: c.y - 22, sx: c.x, sy: c.y - 22,
+        tx: ct.x, ty: ct.y, flyT: 0, flyDur: 0.52,
+        aim: ca, idx: i + 1, stage: s.cloak.stage, isClone: true, src: c, hitSet: new Set(),
       });
     }
     return true;
@@ -482,8 +505,23 @@
     s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.85);
     s.bijuuShots.push({
       id: ++serial, m, p, sx: s.owner.x, sy: s.owner.y - 36, x: s.owner.x, y: s.owner.y - 36,
-      tx, ty, age: 0, flyDur: 0.72, stage: s.cloak.stage,
+      tx, ty, age: 0, flyDur: 0.72, stage: s.cloak.stage, isClone: false,
     });
+    // Shadow clones ALSO throw secondary Bijuu Rasenshurikens!
+    for (let i = 0; i < Math.min(2, s.clones.length); i++) {
+      const c = s.clones[i];
+      const ct = densestCluster(c, p.range, 160) || target;
+      const spreadA = (i === 0 ? -0.55 : 0.55);
+      const ctx2 = ct === target ? tx + Math.cos(aim + spreadA) * 110 : ct.x;
+      const cty2 = ct === target ? ty + Math.sin(aim + spreadA) * 90 : ct.y;
+      c.pose = { kind: 'bijuu', age: 0, duration: 0.55, aim: Math.atan2(cty2 - c.y, ctx2 - c.x) };
+      s.bijuuShots.push({
+        id: ++serial, m,
+        p: { ...p, pullRadius: p.pullRadius * 0.65, blastRadius: p.blastRadius * 0.70, coreDmg: p.coreDmg * 0.20, ringDmg: p.ringDmg * 0.20 },
+        sx: c.x, sy: c.y - 30, x: c.x, y: c.y - 30,
+        tx: ctx2, ty: cty2, age: 0, flyDur: 0.68 + i * 0.08, stage: s.cloak.stage, isClone: true,
+      });
+    }
     if (G.FX?.dmgText) {
       G.FX.dmgText(tx, ty - 95, s.cloak.stage >= 2 ? '尾獸玉・螺旋手裏劍！！' : '仙法・風遁螺旋手裏劍！！', s.cloak.stage >= 2 ? '#fbbf24' : '#38bdf8');
     }
@@ -563,6 +601,16 @@
             s.truthOrbs.push({
               x: owner.x, y: owner.y - 30, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480,
               target: tgt, dmg: p.orbDmg, m: mCloak, age: 0, maxAge: 0.9, hitSet: new Set(),
+            });
+          }
+          // Shadow clones in Six Paths mode ALSO launch Truth-Seeking Balls!
+          for (let ci = 0; ci < Math.min(3, s.clones.length); ci++) {
+            const c = s.clones[ci];
+            const ct = targets[ci % targets.length];
+            const ca = Math.atan2(ct.y - c.y, ct.x - c.x);
+            s.truthOrbs.push({
+              x: c.x, y: c.y - 26, vx: Math.cos(ca) * 460, vy: Math.sin(ca) * 460,
+              target: ct, dmg: p.orbDmg * 0.20, m: mCloak, age: 0, maxAge: 0.85, hitSet: new Set(),
             });
           }
         } else {
@@ -658,7 +706,7 @@
         // POOF! Split into a gleaming fan of piercing shurikens!
         spawnPoof(s, f.x, f.y, true);
         spawnSpark(s, f.x, f.y, s.cloak.stage >= 2 ? '#fde047' : '#e0f2fe', 8);
-        if (G.FX?.dmgText) G.FX.dmgText(f.x, f.y - 28, '影分身手裏劍！', s.cloak.stage >= 2 ? '#fde047' : '#bae6fd');
+        if (!f.isClone && G.FX?.dmgText) G.FX.dmgText(f.x, f.y - 28, '影分身手裏劍！', s.cloak.stage >= 2 ? '#fde047' : '#bae6fd');
         const n = f.p.splitCount;
         const arc = Math.min(1.55, 0.50 + n * 0.08);
         const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
@@ -709,15 +757,16 @@
       const r = s.rasengans[i];
       r.age += dt;
       if (!r.launched) {
-        r.x = owner.x; r.y = owner.y - 24;
+        const anchor = (r.src && s.clones.includes(r.src)) ? r.src : owner;
+        r.x = anchor.x; r.y = anchor.y - 24;
         if (r.age >= r.delay) {
           r.launched = true;
-          r.sx = owner.x; r.sy = owner.y - 24;
-          const near = densestCluster(owner, r.p.range, 110);
-          r.tx = near ? near.x : owner.x + Math.cos(r.aim) * 125;
-          r.ty = near ? near.y : owner.y + Math.sin(r.aim) * 125;
+          r.sx = anchor.x; r.sy = anchor.y - 24;
+          const near = densestCluster(anchor, r.p.range, 110);
+          r.tx = near ? near.x : anchor.x + Math.cos(r.aim) * 125;
+          r.ty = near ? near.y : anchor.y + Math.sin(r.aim) * 125;
           r.stage = s.cloak.stage;
-          setPose(s, 'rasengan', 0.28, Math.atan2(r.ty - owner.y, r.tx - owner.x));
+          if (!r.isClone) setPose(s, 'rasengan', 0.28, Math.atan2(r.ty - owner.y, r.tx - owner.x));
         }
         continue;
       }
@@ -802,8 +851,8 @@
           deal(s, e, d <= b.p.blastRadius * 0.68 ? b.p.coreDmg : b.p.ringDmg, 'fighting', 280, b.tx, b.ty, b.m.id, col);
         }
         magnetGems(s, b.tx, b.ty, b.p.blastRadius * 1.2);
-        s.pillars.push({ x: b.tx, y: b.ty, r: b.p.blastRadius, age: 0, life: 1.05, stage: b.stage });
-        s.darkSky = { age: 0, life: 0.72 };
+        s.pillars.push({ x: b.tx, y: b.ty, r: b.p.blastRadius, age: 0, life: 1.05, stage: b.stage, isClone: !!b.isClone });
+        if (!b.isClone) s.darkSky = { age: 0, life: 0.72 };
         spawnPoof(s, b.tx, b.ty, true);
         spawnSpark(s, b.tx, b.ty, col, 16);
         playSfxThrottled(s, 'boom', 0.1);
@@ -986,7 +1035,7 @@
       const grow = Math.min(1, p * 5.5);
       const fade = p > 0.55 ? (1 - (p - 0.55) / 0.45) : 1;
       G.NarutoArt?.drawProp(ctx, 'chakraPillar', pl.x, pl.y + 12, {
-        size: 260,
+        size: pl.isClone ? 185 : 260,
         scaleX: (0.7 + grow * 0.55) * (0.85 + (1 - fade) * 0.25),
         scaleY: 0.4 + grow * 1.45,
         alpha: fade * 0.96,
