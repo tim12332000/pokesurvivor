@@ -121,10 +121,15 @@
   const clones=G.NarutoClones.config;
   const profiles = [
     [30001, 'naruto', '多重影分身之術', 'Multi Shadow Clone Jutsu', '01_1423', {
-      mode: 'shadow-clones', icon:'shadowClones', passive: true, type: 'fighting', cd: clones.cooldown, dmg: clones.punchDamage, range: 240,
-      cloneDuration: clones.duration, punchCd: clones.punchCooldown, vis: { pal: 'naruto-blue' },
-      desc:`學會後自動召喚，不占主動槽；冷卻 ${clones.cooldown} 秒。結印 ${clones.sealDuration} 秒後召喚基礎 ${clones.counts.join('／')} 隻分身，持續 ${clones.duration} 秒；數量卡每張使分身數 ×1.25，累乘後取整。分身拳擊與模仿螺旋丸、螺旋手裏劍及忍具的傷害均為原本的 ${clones.damageMultiplier*100}%；每隻受擊 ${clones.hitsToDismiss} 次後消散。`,
-      ups: clones.counts.slice(1).map(count=>({t:`分身基礎數量 → ${count} 隻；每隻傷害 ${clones.damageMultiplier*100}%`,m:{}}))
+      mode: 'naruto-clone-squad', icon:'shadowClones', passive: true, autoCast: true, type: 'fighting', cd: 3.4, dmg: 18, range: 250,
+      vis: { pal: 'naruto-blue' },
+      desc:'【Lv.1 起手常駐分身軍團】學會即自動召喚影分身（不占主動槽），基礎上限 2／3／4／5／6 隻（每升 1 級肉眼可見 +1 隻，搭配數量卡最多 10 隻）。影分身自動包抄敵群打出連拳，並同步參與後宮之術、模仿風遁螺旋手裏劍、共享九尾查克拉外衣！',
+      ups:[
+        {t:'影分身上限 +1（3 隻）；連拳傷害與攻速提升', m:{dmg:22/18}},
+        {t:'影分身上限 +1（4 隻）；連拳傷害與攻速提升', m:{dmg:26/22}},
+        {t:'影分身上限 +1（5 隻）；單次補召 2 隻、耐久提升', m:{dmg:31/26}},
+        {t:'影分身上限 +1（6 隻）；連拳傷害大幅提升', m:{dmg:37/31}}
+      ]
     }],
     [30002, 'sasuke', '千鳥', 'Chidori', '01_1296', {
       mode: 'chidori-chain', icon:'chidori', type: 'electric', cd: 1.05, dmg: 44, charge: .3,
@@ -237,65 +242,82 @@
   ];
   const extra = [
     ['naruto-sexy-jutsu', [30001], {
-      icon:'sexyJutsu', name:'色誘之術', mode:'sexy-jutsu', passive:true, autoCast:true, learnLevel:2, type:'fairy',
-      cd:9, minCooldown:3, dmg:52, range:220, radius:220, knock:202,
+      icon:'sexyJutsu', name:'色誘・後宮之術', mode:'naruto-sexy-harem', passive:true, autoCast:true, learnLevel:2, type:'fairy',
+      cd:9.6, dmg:95, range:310, radius:175, knock:210,
       vis:{ pal:'naruto-pink' },
       ups:[
-        {t:'傷害 +25%、半徑 245、變身持續 3.6 秒、後宮聯動上限 4 隻', m:{dmg:1.25, radius:245/220, range:245}},
-        {t:'冷卻 -12%、半徑 270、變身持續 4.0 秒、易傷 +25%、後宮聯動上限 5 隻', m:{cd:.88, radius:270/245, range:270}},
-        {t:'傷害 +25%、半徑 295、變身持續 4.4 秒、後宮聯動上限 6 隻', m:{dmg:1.25, radius:295/270, range:295}},
-        {t:'傷害 +30%、半徑 320、變身持續 4.8 秒、易傷 +35%、後宮聯動上限 8 隻', m:{dmg:1.3, radius:320/295, range:320}}
+        {t:'魅惑半徑 198、易傷 +30%、後宮分身上限 +1', m:{dmg:118/95}},
+        {t:'魅惑半徑 222、易傷 +35%、冷卻縮短', m:{dmg:145/118, cd:.92}},
+        {t:'魅惑半徑 246、易傷 +40%、後宮分身上限 +1', m:{dmg:178/145}},
+        {t:'魅惑半徑 272、易傷 +48%、鼻血爆發大幅強化', m:{dmg:215/178}}
       ],
-      desc:'學會後常駐自動施放，不需選招、不占主動槽，基礎冷卻 9 秒（最低 3 秒）。原地炸開粉白雲霧變身為金髮雙馬尾姿態維持 3.2～4.8 秒，本體保持自由移動；期間每 0.75 秒擴散飛吻愛心波，範圍 220／245／270／295／320 內且未被牆擋住的敵人持續受心動傷害、一般敵人魅惑減速 92%、Boss 減速 35% 並附加 20%～35% 易傷；變身結束瞬間觸發「鼻血大噴發」造成基傷 70% 並將敵人大幅擊飛。場上有存活影分身時自動升級為「後宮之術」，同步變身擴散愛心波，每隻參與分身使鼻血爆發傷害 +15%（最高 +120%）。數量卡提高後宮聯動分身數（×1.25，上限 16 隻）並追加最多 3 波額外愛心震盪。機制與數值為本作改編。',
+      desc:'【Lv.2 前期控場＋易傷鋪墊】常駐自動施放，不占主動槽。炸開粉白雲霧變身鳴子，場上有影分身時自動升級為「後宮之術」同步包圍敵群！範圍內敵人大幅減速並附加 25%～48% 易傷（放大後續所有大招傷害），變身結束觸發「鼻血大噴發」重擊擊飛。',
       source_url:'https://naruto-official.com/en/anime/naruto1/list/01_225'
     }],
     ['naruto-naruto', [30001], {
-      icon:'rasengan', name: '螺旋丸', mode: 'dash', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 10, dmg: 220, charge: .55,
-      range: 440, cloneDashRange:190, radius: 440, width: 150, knock: 240,
+      icon:'rasengan', name: '螺旋丸・連彈突進', mode: 'naruto-rasengan-rush', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 5.8, dmg: 92,
+      range: 320, radius: 112, knock: 165,
       vis: { proj: 'wind', melee: 'impact', pal: 'naruto-blue' },
       ups:[
-        {t:'傷害 +25%、原地超大玉爆裂半徑 490', m:{dmg:1.25, radius:490/440}},
-        {t:'傷害 +25%、冷卻 -10%、爆裂半徑 540', m:{dmg:1.25, cd:.9, radius:540/490}},
-        {t:'傷害 +25%、觸發距離 520、爆裂半徑 600', m:{dmg:1.25, range:520, radius:600/540}},
-        {t:'傷害 +30%、全螢幕超超大玉螺旋爆裂半徑 680', m:{dmg:1.3, radius:680/600}}
+        {t:'進化「雙連螺旋丸」（2 連發）、氣爆半徑 124', m:{dmg:108/92}},
+        {t:'進化「大玉螺旋丸」、氣爆半徑 142、傷害大幅提升', m:{dmg:134/108, cd:.94}},
+        {t:'進化「大玉螺旋連彈」（3 連發）、氣爆半徑 158', m:{dmg:156/134}},
+        {t:'進化「超大玉螺旋丸」（3 連發）、氣爆半徑 180', m:{dmg:190/156}}
       ],
-      desc:'本尊專屬重型大招，學會後常駐自動施放，不占主動槽，基礎冷卻 10 秒。敵人進入 440（高階 520）範圍時，鳴人在原地掌心凝聚超超大玉螺旋丸直接往地面轟下，以自身為中心引爆半徑 440～680 的全螢幕級螺旋風暴，造成巨額傷害並將周圍一般敵人猛烈轟飛；出掌中免傷，收招獲得 0.55 秒保護，全程不鎖走位。影分身不模仿螺旋丸；冷卻縮減有效。',
+      desc:'【Lv.3 漸進式成長主力】常駐自動施放，不占主動槽。凝聚螺旋丸鎖定敵群猛擊引爆！每升 1 級肉眼可見進化：Lv.1 螺旋丸 → Lv.2 雙連丸 → Lv.3 大玉 → Lv.4 大玉 3 連彈 → Lv.5 超大玉螺旋丸；數量卡每 2 張額外 +1 連發（最多 5 連彈）。九尾化期間進化為橘金九尾螺旋丸。',
       source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-rasenshuriken', [30001], {
-      icon:'rasenshuriken', name: '風遁・螺旋手裏劍', mode: 'shot', passive:true, autoCast:true, learnLevel:6, type: 'flying', cd: 6, dmg: 58,
-      speed: 350, life: 1.3, size: 12, range: 455, blastRadius: 100, knock: 65,
-      spreadRadiusMul:1.25, spreadDamageRatio:.15,
+      icon:'rasenshuriken', name: '風遁・螺旋手裏劍', mode: 'naruto-rasenshuriken-v2', passive:true, autoCast:true, learnLevel:4, type: 'flying', cd: 7.8, dmg: 115,
+      range: 440, radius: 128, knock: 110,
       vis: { proj: 'naruto-wind-shuriken', trail: 'wind', pal: 'naruto-blue' },
-      ups:[{t:'手裏劍尺寸 15、爆風半徑 110、傷害 +20%',m:{size:15/12,blastRadius:110,dmg:1.2}},
-        {t:'手裏劍尺寸 18、爆風半徑 120、冷卻 -10%',m:{size:18/15,blastRadius:120,cd:.9}},
-        {t:'手裏劍尺寸 21、爆風半徑 130、射程與持續時間 +12%',m:{size:21/18,blastRadius:130,range:509.6,life:1.12}},
-        {t:'手裏劍尺寸 24、爆風半徑 140、傷害 +25%',m:{size:24/21,blastRadius:140,dmg:1.25}}],
-      desc:'學會後常駐自動施放，不需選招、不占主動槽，基礎冷卻 6 秒。五階手裏劍尺寸依序 12／15／18／21／24，每階都變大；核心爆風半徑 100／110／120／130／140，造成基傷 80%，外側再擴散至 1.25 倍半徑並造成少量基傷 15%，同一目標只受一種爆風傷害，牆會擋住爆風。九尾化期間發射的手裏劍、尾流與爆風為橘色。影分身各自按冷卻模仿施放；冷卻縮減有效。',
+      ups:[
+        {t:'手裏劍變大、風遁穹頂半徑 145、傷害 +24%', m:{dmg:142/115}},
+        {t:'手裏劍變大、風遁穹頂半徑 164、冷卻縮短', m:{dmg:175/142, cd:.93}},
+        {t:'手裏劍變大、風遁穹頂半徑 184、傷害 +21%', m:{dmg:212/175}},
+        {t:'手裏劍最大尺寸、風遁穹頂半徑 205、追加投擲數', m:{dmg:258/212}}
+      ],
+      desc:'【Lv.4 中期遠程聚怪風暴】常駐自動施放，不占主動槽。向最密集敵群投出高速旋轉的風遁螺旋手裏劍，命中展開擴張風遁穹頂，先微牽引敵群再 3 段切割爆發！數量卡每 2 張多投 1 枚（最多 3 枚），影分身會同步模仿投出小型手裏劍；九尾態進化為橘金風暴。',
       source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-toad-summon', [30001], {
-      icon:'toadSummon', name:'通靈之術・蛤蟆文太', mode:'toad-summon', passive:true, autoCast:true, type:'fire', learnLevel:12,
-      cd:25, dmg:180, range:380, radius:125, windup:.52, duration:2.55, knock:110,
+      icon:'toadSummon', name:'通靈之術・蛤蟆文太', mode:'naruto-toad-gamabunta', passive:true, autoCast:true, type:'fire', learnLevel:5,
+      cd:19, dmg:240, range:380, radius:130, windup:.52, duration:2.55, knock:120,
       vis:{pal:'naruto-fireball'},
-      ups:[{t:'油炎彈傷害 +25%、射程 400',m:{dmg:1.25,range:400}},
-        {t:'文太體型與火海寬度 +12%、冷卻 -12%、射程 440',m:{cd:.88,range:440}},
-        {t:'油炎彈傷害 +25%、射程 480',m:{dmg:1.25,range:480}},
-        {t:'油炎彈傷害 +30%、文太體型與火海再擴大、射程 520',m:{dmg:1.3,range:520}}],
-      desc:'學會後常駐自動施放，不占主動槽。超巨型蛤蟆文太（參考動漫 17 公尺體型大幅放大）從天重壓轟落造成震擊，隨即鼓囊朝敵群噴出覆蓋前方的超巨型「火遁・蝦蟇油炎彈」，持續 1.28 秒多段高溫轟燃並附加燃燒效果，噴完即以巨煙退場。射程 360／400／440／480／520，基礎冷卻 25 秒；牆會擋住火浪，每次僅召喚一隻、不吃數量卡。',
+      ups:[
+        {t:'油炎彈傷害 +23%、射程 420、火海擴大', m:{dmg:295/240}},
+        {t:'文太體型與火海 +12%、冷卻縮短、射程 460', m:{dmg:360/295, cd:.92}},
+        {t:'油炎彈傷害 +21%、射程 500', m:{dmg:435/360}},
+        {t:'超巨型文太油炎海、射程 540、傷害大幅強化', m:{dmg:525/435}}
+      ],
+      desc:'【Lv.5 中後期大片火海壓場】常駐自動施放，不占主動槽。超巨型蛤蟆文太從天重壓震擊，隨即朝敵群橫掃超巨型「火遁・蝦蟇油炎彈」，造成多段高溫轟燃與燃燒效果！吃得到九尾外衣與色誘易傷加乘。',
       source_url:'https://naruto-official.com/en/news/01_1287'
     }],
     ['naruto-nine-tails-cloak', [30001], {
-      icon:'nineTailsCloak', name:'九尾查克拉外衣', mode:'nine-tails-cloak', type:'fighting', cd:42, dmg:0, learnLevel:9,
-      fieldDuration:24, atkMul:1.5, speedMul:1.25, damageTakenMul:.75,
-      radius:96, pulseDamage:18, pulseInterval:.65, knock:18,
+      icon:'nineTailsCloak', name:'九尾查克拉外衣', mode:'naruto-kyuubi-cloak', passive:true, autoCast:true, type:'fighting', cd:24, dmg:135, learnLevel:6,
+      radius:200,
       vis:{pal:'naruto-red'},
-      desc:'需選中才會施放，基礎冷卻 42 秒。查克拉漸顯後進入一尾低姿態，持續 24 秒：攻擊 +50%、移速 +25%、一般傷害 -25%，每 0.65 秒以基傷 18 震擊半徑 96 的敵人。既有與新生影分身同步變身，攻擊承接本體加成，不另複製震擊；到期一起還原。升階擴大震擊並提高傷害與頻率。切招仍有效，不能疊加。',
-      ups:[{t:'外衣持續 27 秒、震擊基傷 22',m:{fieldDuration:27,pulseDamage:22}},
-        {t:'攻擊加成 +65%、震擊半徑 108',m:{atkMul:1.65,radius:1.125}},
-        {t:'移速加成 +35%、震擊基傷 26',m:{speedMul:1.35,pulseDamage:26}},
-        {t:'冷卻 -15%、持續 30 秒、震擊基傷 32／半徑 120／間隔 0.55 秒',m:{cd:.85,fieldDuration:30,pulseDamage:32,radius:10/9,pulseInterval:.55}}],
+      ups:[
+        {t:'全技能增傷 +55%、持續 11 秒、咆哮範圍擴大', m:{dmg:168/135}},
+        {t:'全技能增傷 +68%、持續 12 秒、解鎖每局限 1 次「九尾暴走免死」', m:{dmg:210/168}},
+        {t:'全技能增傷 +82%、持續 13 秒、減傷 33%', m:{dmg:260/210}},
+        {t:'全技能增傷 +98%、持續 14 秒、移速 +36%', m:{dmg:320/260}}
+      ],
+      desc:'【Lv.6 核心全技能倍增器＋高潮窗口】常駐自動循環（不再需要手動切招！）。每 20～24 秒自動爆發進入九尾一尾外衣 10～14 秒：移速 +26%～+36%、減傷 25%～36%、全技能傷害 +45%～+98%，且所有影分身同步九尾化、螺旋丸與螺旋手裏劍全面紅橘進化！升至 Lv.3 解鎖每局限 1 次瀕死「九尾暴走」免死回血反殺。',
       source_url:'https://naruto-official.com/en/news/01_1296'
+    }],
+    ['naruto-bijuu-rasengan', [30001], {
+      icon:'naruto-bijuu-rasengan', name:'仙法・尾獸超大玉螺旋丸', mode:'naruto-bijuu-rasengan', passive:true, autoCast:true, type:'fighting', cd:26.5, dmg:620, learnLevel:7,
+      range:420, radius:340, knock:280,
+      vis:{pal:'naruto-blue'},
+      ups:[
+        {t:'引力聚怪與核爆半徑擴大至 375、核心傷害 +26%', m:{dmg:780/620}},
+        {t:'核爆半徑 412、核心傷害 +23%、餘波增強', m:{dmg:960/780}},
+        {t:'核爆半徑 448、核心傷害 +23%、冷卻縮短', m:{dmg:1180/960, cd:.94}},
+        {t:'全螢幕尾獸核爆半徑 488、毀天滅地傷害', m:{dmg:1450/1180}}
+      ],
+      desc:'【Lv.7 壓軸終結核爆】常駐自動施放，不占主動槽。在敵潮最密集處展開強大查克拉引力漩渦聚怪 0.82 秒，接著從天轟落巨型尾獸超大玉螺旋丸（九尾化時進化為紅黑金尾獸玉螺旋手裏劍），瞬間引爆半徑 340～488 的全螢幕核爆清屏＋吸取周圍寶石＋留下 3.4 秒螺旋餘波風暴！',
+      source_url:'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-fireball', [30002, 30008], {
       icon:'greatFireball', name: '火遁・豪火球之術', mode: 'shot', type: 'fire', cd: 2.3, dmg: 49, learnLevel:3,
@@ -689,6 +711,15 @@
   Object.assign(kinds,{'pain-basic':'projectile','pain-gravity':'aura','pain-missiles':'projectile','pain-summon':'dash','pain-soul':'melee','pain-absorb':'buff','pain-repair':'buff','pain-planet':'meteor'});
   kinds['gaara-sand-guard'] = 'buff';
   kinds['toad-summon'] = 'meteor';
+  Object.assign(kinds,{
+    'naruto-clone-squad':'aura','naruto-sexy-harem':'aura','naruto-rasengan-rush':'dash',
+    'naruto-rasenshuriken-v2':'projectile','naruto-toad-gamabunta':'meteor',
+    'naruto-kyuubi-cloak':'buff','naruto-bijuu-rasengan':'meteor'
+  });
+  G.Icons.UI['naruto-bijuu-rasengan']={pal:{k:'#0c1933',s:'#0284c7',w:'#e0f7ff',r:'#ff5722',y:'#fde047'},outline:true,rows:[
+    '....ssss....','..sswwwwss..','.swwrrrrwws.','swrryyyyrrws','swrywwwwyrws','swrywwwwyrws',
+    'swrryyyyrrws','.swwrrrrwws.','..sswwwwss..','....ssss....','..s......s..','............'
+  ]};
   Object.assign(kinds,{'tenten-kunai':'projectile','tenten-fuma':'projectile','tenten-mastery':'buff','tenten-bounce':'buff','tenten-guard':'buff','tenten-tags':'meteor','tenten-twin':'projectile'});
   // Shikamaru's shadow geometry and quantity are consumed by NarutoShikamaru.profile.
   const shikamaruSource='https://naruto-official.com/en/news/01_1910';

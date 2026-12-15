@@ -1,7 +1,7 @@
 // Each ninja learns signature choices at their explicit or default milestones.
 (() => {
   const sandShieldId='naruto-sand-shield', sandGuardId='naruto-sand-guard', basicId='naruto-gaara';
-  const narutoAutomatic=new Set(['naruto-sexy-jutsu','naruto-naruto','naruto-rasenshuriken','naruto-toad-summon']);
+  const narutoAutomatic=new Set(['naruto-shadow-clones','naruto-sexy-jutsu','naruto-naruto','naruto-rasenshuriken','naruto-toad-summon','naruto-nine-tails-cloak','naruto-bijuu-rasengan']);
   function migrateNarutoAutomatic(player){
     if(player.mon?.dex!==30001)return;
     for(const move of player.moves)if(narutoAutomatic.has(move.id)){
@@ -131,9 +131,9 @@
       if(this.mon?.dex!==30017||!def||this.level<(def.learnLevel||1)||this.hasMove(id))return false;
       this.moves.push(G.Moves.instance(id,1));this.arrange();return true;
     }
-    if(id==='naruto-toad-summon'&&(this.mon?.dex!==30001||this.level<12))return false;
     if(this.mon?.dex===30001&&narutoAutomatic.has(id)){
-      if(this.hasMove(id)){migrateNarutoAutomatic(this);return false;}
+      const def=G.Moves.BY_ID[id];
+      if(!def||this.level<(def.learnLevel||1)||this.hasMove(id)){migrateNarutoAutomatic(this);return false;}
       this.moves.push(G.Moves.instance(id,1));this.arrange();return true;
     }
     if(id==='naruto-lee-drunken'){
@@ -182,7 +182,7 @@
     const player=G.Game.player;
     if(player?.mon===mon){G.NarutoSharingan?.migrate(player);migrateNarutoAutomatic(player);migrateGaaraPassives(player);migratePainPassives(player);migrateTemariPassives(player);migrateKimimaroPassives(player);}
     const ids=poolFor(mon);
-    if(mon.dex===30012||mon.dex===30017||mon.dex===30022){
+    if(mon.dex===30001||mon.dex===30012||mon.dex===30017||mon.dex===30022){
       const level=startingRun?1:player?.mon===mon?Math.max(1,player.level||1):1;
       return ids.filter(id=>(G.Moves.BY_ID[id]?.learnLevel||1)<=level);
     }

@@ -9,11 +9,14 @@
     AnimationRuntime.install(G);
     KyuubiForm.install(G);
     const loading=new Map(),heroes=new Set([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022]);
-    const ready=dex=>+dex===30022?!!G.DeidaraArt?.loaded:+dex===30019||+dex===30020||+dex===30021?!!G.LF2BossArt?.isReady(+dex):+dex===30018?!!G.LF2Art?.loaded:+dex===30017?!!G.ShikamaruArt?.loaded:+dex===30016?!!G.MadaraArt?.loaded:+dex>=30013&&+dex<=30015?!!G.JujutsuArt?.isReady(+dex):+dex===30012?!!G.KimimaroArt?.loaded:+dex===30011?!!G.TemariArt?.loaded:+dex===30010?!!G.PainArt?.loaded:!heroes.has(+dex)||(AnimationAssets.heroReady(+dex)&&G.Naruto.records.get(+dex).ready&&(+dex!==30001||!!KyuubiForm.image));
+    const ready=dex=>+dex===30001?!!G.NarutoArt?.loaded:+dex===30022?!!G.DeidaraArt?.loaded:+dex===30019||+dex===30020||+dex===30021?!!G.LF2BossArt?.isReady(+dex):+dex===30018?!!G.LF2Art?.loaded:+dex===30017?!!G.ShikamaruArt?.loaded:+dex===30016?!!G.MadaraArt?.loaded:+dex>=30013&&+dex<=30015?!!G.JujutsuArt?.isReady(+dex):+dex===30012?!!G.KimimaroArt?.loaded:+dex===30011?!!G.TemariArt?.loaded:+dex===30010?!!G.PainArt?.loaded:!heroes.has(+dex)||(AnimationAssets.heroReady(+dex)&&G.Naruto.records.get(+dex).ready);
     function ensure(dex) {
       dex=+dex;
       if(ready(dex))return Promise.resolve();
       if(loading.has(dex))return loading.get(dex);
+      if(dex===30001){
+        const promise=G.NarutoArt.load().then(()=>{G.Naruto.records.get(dex).ready=true;}).finally(()=>{loading.delete(dex);G.Naruto.refreshSelection?.();});loading.set(dex,promise);return promise;
+      }
       if(dex===30019||dex===30020||dex===30021){
         const promise=G.LF2BossArt.load(dex).then(()=>{G.Naruto.records.get(dex).ready=true;}).finally(()=>{loading.delete(dex);G.Naruto.refreshSelection?.();});loading.set(dex,promise);return promise;
       }
