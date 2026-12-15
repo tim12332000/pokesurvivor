@@ -241,82 +241,82 @@
     }]
   ];
   const extra = [
-    ['naruto-sexy-jutsu', [30001], {
-      icon:'sexyJutsu', name:'色誘之術', mode:'naruto-sexy-harem', passive:true, autoCast:true, learnLevel:2, type:'fairy',
-      cd:12.0, dmg:135, range:310, radius:175, knock:210,
-      vis:{ pal:'naruto-pink' },
+    ['naruto-rasenshuriken', [30001], {
+      icon:'rasenshuriken', name: '手裏劍影分身之術', mode: 'naruto-shuriken-clone', passive:true, autoCast:true, learnLevel:2, type: 'steel', cd: 5.2, dmg: 78,
+      range: 460, radius: 40, knock: 45,
+      vis: { proj: 'naruto-fuma-shuriken', pal: 'naruto-fuma-steel' },
       ups:[
-        {t:'魅惑半徑 198、易傷 +35%、愛心波與鼻血爆發強化', m:{dmg:170/135}},
-        {t:'魅惑半徑 222、易傷 +42%、冷卻縮短', m:{dmg:215/170, cd:.92}},
-        {t:'魅惑半徑 246、易傷 +48%、持續時間延長', m:{dmg:270/215}},
-        {t:'魅惑半徑 272、易傷 +56%、鼻血爆發大幅強化', m:{dmg:335/270}}
+        {t:'空中分裂手裏劍 → 7 枚、刀刃傷害 +26%', m:{dmg:98/78}},
+        {t:'空中分裂手裏劍 → 9 枚、冷卻縮短', m:{dmg:122/98, cd:.92}},
+        {t:'空中分裂手裏劍 → 11 枚、貫穿傷害提升', m:{dmg:150/122}},
+        {t:'空中分裂手裏劍 → 13 枚、影分身苦無齊射強化', m:{dmg:185/150}}
       ],
-      desc:'【Lv.2 本尊專屬控場＋易傷鋪墊】常駐自動施放，不占主動槽，僅由本尊施放（影分身不變身）。炸開粉白雲霧變身為可愛 Q 版雙馬尾鳴子，自由走位同時每 0.65 秒擴散飛吻愛心波，使範圍內敵人大幅減速並附加 30%～56% 易傷（放大後續所有大招傷害），變身結束觸發「鼻血大噴發」重擊擊飛。',
-      source_url:'https://naruto-official.com/en/anime/naruto1/list/01_225'
+      desc:'【Lv.2 經典實體刀刃分裂】投出巨大鋼鐵風魔手裏劍，飛至中途「砰！」冒出白煙空中分身裂變成 5／7／9／11／13 枚實體貫穿手裏劍扇形掃射整片敵潮（數量卡最多 15 枚），場上影分身同步補投實體苦無！',
+      source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-naruto', [30001], {
-      icon:'rasengan', name: '螺旋丸・連彈突進', mode: 'naruto-rasengan-rush', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 5.8, dmg: 92,
-      range: 320, radius: 112, knock: 165,
+      icon:'rasengan', name: '螺旋丸・行星連彈', mode: 'naruto-rasengan-rush', passive:true, autoCast:true, learnLevel:3, type: 'fighting', cd: 7.0, dmg: 140,
+      range: 340, radius: 115, knock: 165,
       vis: { proj: 'wind', melee: 'impact', pal: 'naruto-blue' },
       ups:[
-        {t:'進化「雙連螺旋丸」（2 連發）、氣爆半徑 124', m:{dmg:108/92}},
-        {t:'進化「大玉螺旋丸」、氣爆半徑 142、傷害大幅提升', m:{dmg:134/108, cd:.94}},
-        {t:'進化「大玉螺旋連彈」（3 連發）、氣爆半徑 158', m:{dmg:156/134}},
-        {t:'進化「超大玉螺旋丸」（3 連發）、氣爆半徑 180', m:{dmg:190/156}}
+        {t:'進化「雙連螺旋丸」（2 連發）、衝撞半徑擴大', m:{dmg:172/140}},
+        {t:'進化「大玉螺旋丸」、球體變大、傷害大幅提升', m:{dmg:215/172, cd:.94}},
+        {t:'進化「超大玉連彈」（3 連發）、半徑 170', m:{dmg:265/215}},
+        {t:'終極進化「行星螺旋丸」（主丸帶 3 顆衛星小丸旋轉橫掃！）', m:{dmg:330/265}}
       ],
-      desc:'【Lv.3 漸進式成長主力】常駐自動施放，不占主動槽。凝聚螺旋丸鎖定敵群猛擊引爆！每升 1 級肉眼可見進化：Lv.1 螺旋丸 → Lv.2 雙連丸 → Lv.3 大玉 → Lv.4 大玉 3 連彈 → Lv.5 超大玉螺旋丸；數量卡每 2 張額外 +1 連發（最多 5 連彈）。九尾化期間進化為橘金九尾螺旋丸。',
+      desc:'【Lv.3 實體螺旋丸衝鋒進化】凝聚高速旋轉的實體螺旋丸衝進敵群一路捲怪撞擊引爆！每升 1 級肉眼進化：Lv.1 螺旋丸 → Lv.2 雙連丸 → Lv.3 大玉 → Lv.4 超大玉 3 連彈 → Lv.5 行星螺旋丸（主丸旁環繞 3 顆衛星小丸）；九喇嘛金色形態下全面進化金色大玉。',
       source_url: 'https://naruto-official.com/en/news/01_1423'
     }],
-    ['naruto-rasenshuriken', [30001], {
-      icon:'rasenshuriken', name: '風遁・螺旋手裏劍', mode: 'naruto-rasenshuriken-v2', passive:true, autoCast:true, learnLevel:4, type: 'flying', cd: 7.8, dmg: 115,
-      range: 440, radius: 128, knock: 110,
-      vis: { proj: 'naruto-wind-shuriken', trail: 'wind', pal: 'naruto-blue' },
+    ['naruto-sexy-jutsu', [30001], {
+      icon:'sexyJutsu', name:'色誘之術', mode:'naruto-sexy-harem', passive:true, autoCast:true, learnLevel:4, type:'fairy',
+      cd:12.5, dmg:155, range:300, radius:175, knock:215,
+      vis:{ pal:'naruto-pink' },
       ups:[
-        {t:'手裏劍變大、風遁穹頂半徑 145、傷害 +24%', m:{dmg:142/115}},
-        {t:'手裏劍變大、風遁穹頂半徑 164、冷卻縮短', m:{dmg:175/142, cd:.93}},
-        {t:'手裏劍變大、風遁穹頂半徑 184、傷害 +21%', m:{dmg:212/175}},
-        {t:'手裏劍最大尺寸、風遁穹頂半徑 205、追加投擲數', m:{dmg:258/212}}
+        {t:'魅惑半徑 198、易傷 +36%、鼻血爆發強化', m:{dmg:195/155}},
+        {t:'魅惑半徑 222、易傷 +42%、冷卻縮短', m:{dmg:245/195, cd:.92}},
+        {t:'魅惑半徑 246、易傷 +48%、持續時間延長', m:{dmg:305/245}},
+        {t:'魅惑半徑 272、易傷 +56%、鼻血大噴發大幅強化', m:{dmg:380/305}}
       ],
-      desc:'【Lv.4 中期遠程聚怪風暴】常駐自動施放，不占主動槽。向最密集敵群投出高速旋轉的風遁螺旋手裏劍，命中展開擴張風遁穹頂，先微牽引敵群再 3 段切割爆發！數量卡每 2 張多投 1 枚（最多 3 枚），影分身會同步模仿投出小型手裏劍；九尾態進化為橘金風暴。',
-      source_url: 'https://naruto-official.com/en/news/01_1423'
+      desc:'【Lv.4 本尊專屬控場＋易傷】僅本尊變身為同畫風鳴子（影分身維持忍者姿態），自由走位同時飄出愛心讓周圍敵人大幅減速並附加 30%～56% 易傷，變身結束觸發雙柱「鼻血大噴發」重擊轟飛！',
+      source_url:'https://naruto-official.com/en/anime/naruto1/list/01_225'
     }],
     ['naruto-toad-summon', [30001], {
       icon:'toadSummon', name:'通靈之術・蛤蟆文太', mode:'naruto-toad-gamabunta', passive:true, autoCast:true, type:'fire', learnLevel:5,
-      cd:19, dmg:240, range:380, radius:130, windup:.52, duration:2.55, knock:120,
+      cd:18.5, dmg:420, range:390, radius:145, windup:.52, duration:2.55, knock:120,
       vis:{pal:'naruto-fireball'},
       ups:[
-        {t:'油炎彈傷害 +23%、射程 420、火海擴大', m:{dmg:295/240}},
-        {t:'文太體型與火海 +12%、冷卻縮短、射程 460', m:{dmg:360/295, cd:.92}},
-        {t:'油炎彈傷害 +21%、射程 500', m:{dmg:435/360}},
-        {t:'超巨型文太油炎海、射程 540、傷害大幅強化', m:{dmg:525/435}}
+        {t:'油炎彈傷害 +25%、射程 430、火海擴大', m:{dmg:525/420}},
+        {t:'文太體型與火海 +12%、冷卻縮短、射程 470', m:{dmg:655/525, cd:.92}},
+        {t:'油炎彈傷害 +24%、射程 510', m:{dmg:810/655}},
+        {t:'超巨型文太油炎海、射程 550、傷害大幅強化', m:{dmg:995/810}}
       ],
-      desc:'【Lv.5 中後期大片火海壓場】常駐自動施放，不占主動槽。超巨型蛤蟆文太從天重壓震擊，隨即朝敵群橫掃超巨型「火遁・蝦蟇油炎彈」，造成多段高溫轟燃與燃燒效果！吃得到九尾外衣與色誘易傷加乘。',
+      desc:'【Lv.5 超巨型通靈火海壓場】17 公尺級超巨型蛤蟆文太從天重壓震擊，隨即朝敵群橫掃超巨型手繪「火遁・蝦蟇油炎彈」高溫火海＋燃燒效果！',
       source_url:'https://naruto-official.com/en/news/01_1287'
     }],
     ['naruto-nine-tails-cloak', [30001], {
-      icon:'nineTailsCloak', name:'九尾查克拉・三階進化', mode:'naruto-kyuubi-cloak', passive:true, autoCast:true, type:'fighting', cd:0, dmg:190, learnLevel:6,
+      icon:'nineTailsCloak', name:'九尾查克拉・三階進化', mode:'naruto-kyuubi-cloak', passive:true, autoCast:true, type:'fighting', cd:0, dmg:210, learnLevel:6,
       radius:220,
       vis:{pal:'naruto-red'},
       ups:[
-        {t:'【一階・紅蓮強化】常駐全技能 +48%、移速 +20%、減傷 18%', m:{dmg:240/190}},
-        {t:'【二階進化・金色九喇嘛模式】常駐耀金光焰、全技能 +65%、解鎖每局限 1 次瀕死免死暴走', m:{dmg:310/240}},
-        {t:'【二階・金色強化】常駐全技能 +82%、移速 +30%、減傷 26%', m:{dmg:390/310}},
-        {t:'【三階終極進化・六道仙人模式】常駐懸浮＋9 顆求道玉環繞自動追擊、全技能 +105%、移速 +35%', m:{dmg:500/390}}
+        {t:'【一階・紅蓮一尾強化】常駐全技能 +48%、移速 +20%', m:{dmg:265/210}},
+        {t:'【二階進化・金色九喇嘛模式】換裝純金九喇嘛長袍、全技能 +65%、解鎖每局限 1 次瀕死免死暴走', m:{dmg:340/265}},
+        {t:'【二階・金色強化】常駐全技能 +82%、移速 +30%、減傷 26%', m:{dmg:430/340}},
+        {t:'【三階終極進化・六道仙人模式】換裝金羽織黑神裝＋懸浮＋自動發射實體黑金求道玉、全技能 +105%', m:{dmg:540/430}}
       ],
-      desc:'【Lv.6 永久常駐三階段進化】學會即永久變身（不再退回！），並隨升級一路進化：Lv.1～2「一階・紅蓮一尾外衣」→ Lv.3～4「二階・金色九喇嘛模式」（全身金色光焰＋解鎖每局限 1 次瀕死免死暴走）→ Lv.5「三階・六道仙人模式」（六道懸浮＋9 顆純黑求道玉環繞並自動發射追擊敵群，全技能 +105% 傷害！）。所有影分身同步進化。',
+      desc:'【Lv.6 永久常駐三階段換裝進化】學會即永久變身（不再退回！），隨等級換上專屬新形態：Lv.1～2「一階・紅蓮一尾外衣」→ Lv.3～4「二階・金色九喇嘛模式」（純金發光長袍＋瀕死免死暴走）→ Lv.5「三階・六道仙人模式」（金羽織黑內襯＋六道懸浮＋自動發射實體黑金求道玉貫穿敵群！）。所有影分身同步換裝。',
       source_url:'https://naruto-official.com/en/news/01_1296'
     }],
     ['naruto-bijuu-rasengan', [30001], {
-      icon:'naruto-bijuu-rasengan', name:'仙法・尾獸超大玉螺旋丸', mode:'naruto-bijuu-rasengan', passive:true, autoCast:true, type:'fighting', cd:26.5, dmg:620, learnLevel:7,
-      range:420, radius:340, knock:280,
+      icon:'naruto-bijuu-rasengan', name:'終結奧義・尾獸玉螺旋手裏劍', mode:'naruto-bijuu-rasengan', passive:true, autoCast:true, type:'fighting', cd:24.5, dmg:1350, learnLevel:7,
+      range:450, radius:390, knock:280,
       vis:{pal:'naruto-blue'},
       ups:[
-        {t:'引力聚怪與核爆半徑擴大至 375、核心傷害 +26%', m:{dmg:780/620}},
-        {t:'核爆半徑 412、核心傷害 +23%、餘波增強', m:{dmg:960/780}},
-        {t:'核爆半徑 448、核心傷害 +23%、冷卻縮短', m:{dmg:1180/960, cd:.94}},
-        {t:'全螢幕尾獸核爆半徑 488、毀天滅地傷害', m:{dmg:1450/1180}}
+        {t:'吸怪與光柱核爆半徑擴大至 428、核心傷害 +30%', m:{dmg:1750/1350}},
+        {t:'核爆半徑 466、核心傷害 +28%、威力飆升', m:{dmg:2240/1750}},
+        {t:'核爆半徑 504、核心傷害 +27%、冷卻縮短', m:{dmg:2840/2240, cd:.94}},
+        {t:'毀天滅地光柱核爆半徑 545、清屏全場敵潮', m:{dmg:3580/2840}}
       ],
-      desc:'【Lv.7 壓軸終結核爆】常駐自動施放，不占主動槽。在敵潮最密集處展開強大查克拉引力漩渦聚怪 0.82 秒，接著從天轟落巨型尾獸超大玉螺旋丸（九尾化時進化為紅黑金尾獸玉螺旋手裏劍），瞬間引爆半徑 340～488 的全螢幕核爆清屏＋吸取周圍寶石＋留下 3.4 秒螺旋餘波風暴！',
+      desc:'【Lv.7 電影級壓軸清屏】擲出超巨型實體風遁／尾獸玉螺旋手裏劍（九喇嘛以上自動進化黑紅金尾獸玉），風壓漩渦聚怪後落地轟出直衝天際的漫畫級查克拉爆發光柱，瞬間清屏並吸走全場經驗寶石！',
       source_url:'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-fireball', [30002, 30008], {
@@ -712,8 +712,8 @@
   kinds['gaara-sand-guard'] = 'buff';
   kinds['toad-summon'] = 'meteor';
   Object.assign(kinds,{
-    'naruto-clone-squad':'aura','naruto-sexy-harem':'aura','naruto-rasengan-rush':'dash',
-    'naruto-rasenshuriken-v2':'projectile','naruto-toad-gamabunta':'meteor',
+    'naruto-clone-squad':'aura','naruto-shuriken-clone':'projectile','naruto-sexy-harem':'aura',
+    'naruto-rasengan-rush':'dash','naruto-toad-gamabunta':'meteor',
     'naruto-kyuubi-cloak':'buff','naruto-bijuu-rasengan':'meteor'
   });
   G.Icons.UI['naruto-bijuu-rasengan']={pal:{k:'#0c1933',s:'#0284c7',w:'#e0f7ff',r:'#ff5722',y:'#fde047'},outline:true,rows:[

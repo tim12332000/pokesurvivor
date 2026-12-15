@@ -1,13 +1,11 @@
 {
-  "version": 1,
+  "version": 3,
   "dex": 30001,
-  "provenance": "Unified crisp 30-pose Naruto atlas & 96x112 Rasengan portrait packed from redrawn master sheets.",
-  "commonSourceSha256": "1c562132eb25249f859ec3e071ac90ad8e0e24cdcc08abc89a873e0ff662c391",
-  "skillsSourceSha256": "6eb11ded68959d3850d77e5a7eed2fc70e29a4dd3b8df9506fa830156d305011",
+  "provenance": "Naruto v3 unified chibi pixel-art: base body, 3-stage Kyuubi/KCM2/Six Paths forms, 8 jutsu VFX props, standing portrait & matching Naruko.",
   "portrait": {
     "source": ".omx/naruto/portraits/naruto.png",
-    "sourceSha256": "1c562132eb25249f859ec3e071ac90ad8e0e24cdcc08abc89a873e0ff662c391",
-    "sha256": "b2cf90a0acc55de7d81bccb6f20ec185c094c1a9866b60a2ba0339317fa3ae3a",
+    "sourceSha256": "bf9f52aa3d5fb0bd5a5f3d3058b6131f1755724e502b20119cbfdb0941f33eca",
+    "sha256": "2cf312698b96d889d4a2a491ba203e2145dcae8d23dbfac29080a34c8232c9d9",
     "size": [
       96,
       112
@@ -21,577 +19,492 @@
     "body": {
       "source": "naruto/atlas-v1.png",
       "bodyHeight": 90,
-      "sha256": "e2a241c0fc5fb867a9f7e54b32da9f7748155a50e47069fbe4a434e6643fa9a4",
+      "sha256": "9b0ceca061dcd18d5afb2ae62a48e4c51e1ad32a288d4b519e437a1ca56e620c",
       "frames": {
         "idle": {
           "rect": [
             0,
             0,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 94,
-          "visibleWidth": 41,
-          "handSocket": [
-            22,
-            -46
-          ]
+          "visibleWidth": 49,
+          "visibleHeight": 91
         },
         "run1": {
           "rect": [
             128,
             0,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 94,
-          "visibleWidth": 70,
-          "handSocket": [
-            22,
-            -46
-          ]
+          "visibleWidth": 60,
+          "visibleHeight": 83
         },
         "run2": {
           "rect": [
             256,
             0,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 91,
-          "visibleWidth": 76,
-          "handSocket": [
-            22,
-            -46
-          ]
+          "visibleWidth": 63,
+          "visibleHeight": 83
         },
-        "seal": {
+        "cast": {
           "rect": [
             384,
             0,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 67,
-          "handSocket": [
-            22,
-            -46
-          ]
-        },
-        "charge": {
-          "rect": [
-            512,
-            0,
-            128,
             104
           ],
-          "anchor": [
-            64,
-            100
-          ],
           "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 72,
-          "handSocket": [
-            22,
-            -46
-          ]
-        },
-        "release": {
-          "rect": [
-            640,
-            0,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 72,
-          "handSocket": [
-            32,
-            -48
-          ]
-        },
-        "recover": {
-          "rect": [
-            0,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 91,
-          "visibleWidth": 79,
-          "handSocket": [
-            32,
-            -48
-          ]
-        },
-        "shout": {
-          "rect": [
-            128,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 80,
-          "handSocket": [
-            18,
-            -54
-          ]
-        },
-        "summon": {
-          "rect": [
-            256,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 75,
-          "visibleWidth": 87,
-          "handSocket": [
-            18,
-            -54
-          ]
-        },
-        "hurt": {
-          "rect": [
-            384,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 89,
-          "visibleWidth": 68,
-          "handSocket": [
-            22,
-            -46
-          ]
-        },
-        "exhausted": {
-          "rect": [
-            512,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 60,
-          "visibleWidth": 84,
-          "handSocket": [
-            22,
-            -46
-          ]
-        },
-        "faint": {
-          "rect": [
-            640,
-            104,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 37,
-          "visibleWidth": 102,
-          "handSocket": [
-            22,
-            -46
-          ]
+          "visibleWidth": 55,
+          "visibleHeight": 87
         },
         "frontIdle": {
           "rect": [
             0,
-            208,
+            108,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 89,
-          "visibleWidth": 49,
-          "handSocket": [
-            14,
-            -46
-          ]
+          "visibleWidth": 43,
+          "visibleHeight": 90
         },
         "frontRun1": {
           "rect": [
             128,
-            208,
+            108,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 88,
-          "visibleWidth": 57,
-          "handSocket": [
-            14,
-            -46
-          ]
+          "visibleWidth": 45,
+          "visibleHeight": 89
         },
         "frontRun2": {
           "rect": [
             256,
-            208,
+            108,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 92,
-          "visibleWidth": 56,
-          "handSocket": [
-            14,
-            -46
-          ]
+          "visibleWidth": 45,
+          "visibleHeight": 89
         },
-        "frontSeal": {
+        "frontCast": {
           "rect": [
             384,
-            208,
+            108,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 50,
-          "handSocket": [
-            14,
-            -46
-          ]
-        },
-        "frontCharge": {
-          "rect": [
-            512,
-            208,
-            128,
             104
           ],
-          "anchor": [
-            64,
-            100
-          ],
           "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 72,
-          "handSocket": [
-            14,
-            -46
-          ]
-        },
-        "frontRelease": {
-          "rect": [
-            640,
-            208,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 72,
-          "handSocket": [
-            14,
-            -46
-          ]
-        },
-        "frontRecover": {
-          "rect": [
-            0,
-            312,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 91,
-          "visibleWidth": 79,
-          "handSocket": [
-            14,
-            -46
-          ]
-        },
-        "frontShout": {
-          "rect": [
-            128,
-            312,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 80,
-          "handSocket": [
-            14,
-            -46
-          ]
-        },
-        "frontSummon": {
-          "rect": [
-            256,
-            312,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 75,
-          "visibleWidth": 87,
-          "handSocket": [
-            14,
-            -46
-          ]
+          "visibleWidth": 47,
+          "visibleHeight": 86
         },
         "backIdle": {
           "rect": [
-            384,
-            312,
+            0,
+            216,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 90,
-          "visibleWidth": 49,
-          "handSocket": [
-            10,
-            -52
-          ]
+          "visibleWidth": 44,
+          "visibleHeight": 90
         },
         "backRun1": {
           "rect": [
-            512,
-            312,
             128,
-            104
+            216,
+            128,
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 94,
-          "visibleWidth": 61,
-          "handSocket": [
-            10,
-            -52
-          ]
+          "visibleWidth": 45,
+          "visibleHeight": 89
         },
         "backRun2": {
           "rect": [
-            640,
-            312,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 98,
-          "visibleWidth": 55,
-          "handSocket": [
-            10,
-            -52
-          ]
-        },
-        "backSeal": {
-          "rect": [
-            0,
-            416,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 79,
-          "visibleWidth": 54,
-          "handSocket": [
-            10,
-            -52
-          ]
-        },
-        "backCharge": {
-          "rect": [
-            128,
-            416,
-            128,
-            104
-          ],
-          "anchor": [
-            64,
-            100
-          ],
-          "bodyHeight": 90,
-          "visibleHeight": 79,
-          "visibleWidth": 54,
-          "handSocket": [
-            10,
-            -52
-          ]
-        },
-        "backRelease": {
-          "rect": [
             256,
-            416,
+            216,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 89,
-          "visibleWidth": 55,
-          "handSocket": [
-            10,
-            -52
-          ]
+          "visibleWidth": 46,
+          "visibleHeight": 89
         },
-        "backRecover": {
+        "hurt": {
           "rect": [
             384,
-            416,
+            216,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
           "bodyHeight": 90,
-          "visibleHeight": 89,
-          "visibleWidth": 50,
-          "handSocket": [
-            10,
-            -52
-          ]
-        },
-        "backShout": {
+          "visibleWidth": 69,
+          "visibleHeight": 86
+        }
+      }
+    },
+    "forms": {
+      "source": "naruto/forms-v1.png",
+      "bodyHeight": 92,
+      "sha256": "c4eda83e39b469599e4f65ece592beac4f1a542ed71fe5d12c3fc018d4155a3a",
+      "frames": {
+        "s1_idle": {
           "rect": [
-            512,
-            416,
+            0,
+            0,
             128,
-            104
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
-          "bodyHeight": 90,
-          "visibleHeight": 89,
-          "visibleWidth": 55,
-          "handSocket": [
-            10,
-            -52
-          ]
+          "bodyHeight": 92,
+          "visibleWidth": 66,
+          "visibleHeight": 100
         },
-        "backSummon": {
+        "s1_run1": {
           "rect": [
-            640,
-            416,
             128,
-            104
+            0,
+            128,
+            108
           ],
           "anchor": [
             64,
-            100
+            104
           ],
-          "bodyHeight": 90,
-          "visibleHeight": 79,
-          "visibleWidth": 54,
-          "handSocket": [
-            10,
-            -52
-          ]
+          "bodyHeight": 92,
+          "visibleWidth": 83,
+          "visibleHeight": 95
+        },
+        "s1_run2": {
+          "rect": [
+            256,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 92,
+          "visibleHeight": 93
+        },
+        "s1_frontIdle": {
+          "rect": [
+            384,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 63,
+          "visibleHeight": 98
+        },
+        "s2_idle": {
+          "rect": [
+            0,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 59,
+          "visibleHeight": 92
+        },
+        "s2_run1": {
+          "rect": [
+            128,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 74,
+          "visibleHeight": 85
+        },
+        "s2_run2": {
+          "rect": [
+            256,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 74,
+          "visibleHeight": 84
+        },
+        "s2_frontIdle": {
+          "rect": [
+            384,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 49,
+          "visibleHeight": 93
+        },
+        "s3_idle": {
+          "rect": [
+            0,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 58,
+          "visibleHeight": 92
+        },
+        "s3_run1": {
+          "rect": [
+            128,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 73,
+          "visibleHeight": 86
+        },
+        "s3_run2": {
+          "rect": [
+            256,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 73,
+          "visibleHeight": 85
+        },
+        "s3_frontIdle": {
+          "rect": [
+            384,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 92,
+          "visibleWidth": 74,
+          "visibleHeight": 92
+        }
+      }
+    },
+    "props": {
+      "source": "naruto/props-v1.png",
+      "sha256": "e6ce249c6193c724eada2c6e5d9d80e5f24e465ce736202dcfc6c38b030a21b9",
+      "frames": {
+        "fumaShuriken": {
+          "rect": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 121,
+          "visibleHeight": 122
+        },
+        "kunai": {
+          "rect": [
+            128,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 30
+        },
+        "rasengan": {
+          "rect": [
+            256,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 121
+        },
+        "goldRasengan": {
+          "rect": [
+            384,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 121
+        },
+        "rasenshuriken": {
+          "rect": [
+            0,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 122
+        },
+        "bijuuShuriken": {
+          "rect": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 120,
+          "visibleHeight": 122
+        },
+        "truthOrb": {
+          "rect": [
+            256,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 121,
+          "visibleHeight": 122
+        },
+        "chakraPillar": {
+          "rect": [
+            384,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            126
+          ],
+          "visibleWidth": 111,
+          "visibleHeight": 122
         }
       }
     }

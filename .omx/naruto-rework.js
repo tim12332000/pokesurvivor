@@ -1,11 +1,19 @@
-/* Naruto Uzumaki (dex 30001) Rework v2 — Progressive Lv.1->Lv.7 Kit matching Deidara's polish & dopamine pacing.
- * - Lv.1 Multi Shadow Clones: 2..6 (+Q up to 10) clones using unified NarutoArt, smooth punch DPS, mimic & harem synergy.
- * - Lv.2 Sexy / Harem Jutsu: Naruko transformation + clone rush + charm slow + vulnerability debuff (+25%..+48%) + nosebleed launch.
- * - Lv.3 Rasengan Rush: Progressive tier scaling (Standard -> Twin -> Odama -> Twin Odama -> Ultra Odama) dash burst.
- * - Lv.4 Wind Release: Rasenshuriken: Homing/targeted wind shuriken expanding into multi-tick vortex dome (turns orange in Kyuubi mode).
- * - Lv.5 Summoning: Gamabunta: Colossal toad drop + Toad Oil Flame Bullet sweep (moved from Lv.12 -> Lv.5).
- * - Lv.6 Nine-Tails Chakra Cloak: Auto-cycling Kyuubi amplification (+45%..+95% all skill dmg, +28% spd, 30% DR) + Lv.3 once-per-run lethal save.
- * - Lv.7 Sage Art: Tailed Beast Ultra-Big Ball Rasengan: Gravity vortex pull + colossal screen-clearing finisher + residual storm.
+/* Naruto Uzumaki (dex 30001) v3 Complete Redesign — Tactile Physical Jutsu Props + Authored 3-Stage Evolution.
+ * ZERO lazy solid-circle blast spam; EVERY skill uses authored pixel-art sprites & distinct physical gameplay:
+ *  - Lv.1 Multi Shadow Clones (Naruto Barrage): 3..7 (+Q up to 10) agile clones using NarutoArt that dash in,
+ *      deliver crisp Naruto Barrage kicks with impact sparks & knockback, magnet nearby XP gems, and stand calmly when idle.
+ *  - Lv.2 Shuriken Shadow Clone Jutsu (Fuma Split!): Throws a gleaming giant steel Fuma Shuriken that POOFS mid-air
+ *      into a fan of 5..13 piercing steel shurikens slicing through the horde, while clones toss follow-up kunai!
+ *  - Lv.3 Rasengan Strike Squad (Progressive -> Planetary Rasengan): Spawns a visible spinning Rasengan sprite orb
+ *      that charges into enemy clusters, dragging/slamming enemies; Lv.5 evolves into Planetary Rasengan with 3 orbiting mini-orbs!
+ *  - Lv.4 Sexy Jutsu (Owner-only): Matching-style Naruko transformation charms & slows nearby enemies (+30%..+55% vuln)
+ *      with floating pixel hearts and ends in a comic twin-jet nosebleed launch.
+ *  - Lv.5 Summoning: Gamabunta: Colossal 17m toad boss drops in and sweeps the lane with Fire Release: Toad Oil Flame Bullet.
+ *  - Lv.6 Nine-Tails 3-Stage Permanent Evolution: Permanent authored form swaps (NO color-overlay blobs!):
+ *      Lv.1-2 Stage 1 One-Tail Red Cloak -> Lv.3-4 Stage 2 Golden Kurama Mode (KCM2 + once-per-run lethal save) ->
+ *      Lv.5 Stage 3 Six Paths Sage Mode (auto-launching authored black-gold Truth-Seeking Balls!).
+ *  - Lv.7 Finisher: Tailed Beast Ball Rasenshuriken + Skyward Chakra Pillar: Launches an authored colossal Bijuu Shuriken
+ *      that vacuums the horde and erupts into a towering manga-style skyward chakra pillar clearing 20-35 enemies!
  */
 (() => {
   'use strict';
@@ -16,9 +24,9 @@
   const TAU = Math.PI * 2;
   const MODES = new Set([
     'naruto-clone-squad',
-    'naruto-sexy-harem',
+    'naruto-shuriken-clone',
     'naruto-rasengan-rush',
-    'naruto-rasenshuriken-v2',
+    'naruto-sexy-harem',
     'naruto-toad-gamabunta',
     'naruto-kyuubi-cloak',
     'naruto-bijuu-rasengan',
@@ -27,11 +35,10 @@
   const states = new Map();
   let serial = 0;
 
-  // Dedicated anime-proportion cute Naruko pixel sprite for Sexy Jutsu (owner-only)
   const narukoImg = new Image();
   let narukoReady = false;
   narukoImg.onload = () => { narukoReady = narukoImg.naturalWidth > 0 && narukoImg.naturalHeight > 0; };
-  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215match';
+  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruto20261215v3';
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -92,30 +99,24 @@
     let s = stateFor(owner);
     if (!s) {
       s = {
-        owner,
-        world: G.World,
-        epoch: epoch(),
-        clock: 0,
-        prevX: owner.x,
-        prevY: owner.y,
-        moving: false,
-        cooldowns: { clones: 0.25, sexy: 1.4, rasengan: 0.9, shuriken: 1.8, toad: 2.5, cloak: 1.2, bijuu: 4.0 },
+        owner, world: G.World, epoch: epoch(), clock: 0,
+        prevX: owner.x, prevY: owner.y, moving: false,
+        cooldowns: { clones: 0.25, fuma: 0.8, rasengan: 1.4, sexy: 2.2, toad: 3.0, bijuu: 4.5 },
         pose: null,
         clones: [],
-        sexy: null,         // Active Naruko transformation state
-        vulns: new Map(),   // enemy -> { bonus, until }
-        rasengans: [],      // Flying Rasengan orbs rushing from Naruto to target cluster
-        shurikens: [],      // Flying Rasenshurikens
-        domes: [],          // Expanding Rasenshuriken vortex domes
-        bijuuDrops: [],     // Lv.7 Gravity pull + Ultra-Big Ball / Bijuu Rasengan
-        storms: [],         // Residual chakra vortex zones
-        blasts: [],         // Visual shockwaves & callouts
-        particles: [],      // Smoke poofs, hearts, crimson blood jets, chakra motes
-        cloak: { active: false, stage: 0, lastLvl: 0, age: 0, pulseT: 0, orbT: 0, dmgMul: 1, dr: 0, saveUsed: false },
-        truthOrbs: [],      // Stage 3 Six Paths Truth-Seeking Ball homing shots
+        fumaShots: [],    // Giant Fuma Shurikens that split mid-air!
+        blades: [],       // Split shurikens & clone kunai
+        rasengans: [],    // Physical charging Rasengan / Planetary Rasengan orbs
+        sexy: null,       // Owner-only Naruko charm state
+        vulns: new Map(), // enemy -> { bonus, until }
+        bijuuShots: [],   // Lv.7 Flying colossal Bijuu Shuriken -> Skyward Pillar
+        pillars: [],      // Towering anime Chakra Pillar bursts!
+        truthOrbs: [],    // Stage 3 Six Paths homing Truth-Seeking Balls
+        particles: [],    // Puffy white smoke, hearts, crimson jets, impact sparks
+        cloak: { active: false, stage: 0, lastLvl: 0, age: 0, orbT: 0, dmgMul: 1, dr: 0, saveUsed: false },
         cloakSpeedApplied: 0,
         invulnUntil: 0,
-        screenFlash: null,
+        darkSky: null,    // Brief dramatic anime dark-sky contrast during Lv.7 pillar eruption
         lastSfxAt: new Map(),
       };
       states.set(owner, s);
@@ -138,58 +139,53 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'naruto-clone-squad');
 
     if (mode === 'naruto-clone-squad') {
-      const maxClones = Math.min(10, 2 + L + Math.floor((Q + 1) / 2)); // Lv1..5 => 3..7 (+Q up to 10)
+      const maxClones = Math.min(10, 2 + L + Math.floor((Q + 1) / 2)); // Lv.1..5 => 3..7 (+Q up to 10)
       return {
-        kind: 'clones', L, Q,
-        maxClones,
+        kind: 'clones', L, Q, maxClones,
         spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 3 ? 1 : 0)),
         cd: Math.max(2.0, (3.6 - (L - 1) * 0.15) * cdMul),
-        dmg: [38, 46, 56, 68, 82][L - 1] * atk,
-        punchCd: Math.max(0.68, 0.94 - (L - 1) * 0.04),
+        dmg: [38, 48, 58, 70, 84][L - 1] * atk,
+        punchCd: Math.max(0.65, 0.90 - (L - 1) * 0.04),
         duration: 20,
-        hitsToDismiss: 5 + (L >= 4 ? 2 : 0),
-        range: 255,
+        hitsToDismiss: 6 + (L >= 4 ? 2 : 0),
+        range: 265,
+      };
+    }
+    if (mode === 'naruto-shuriken-clone') {
+      const splitCount = Math.min(15, [5, 7, 9, 11, 13][L - 1] + Math.floor(Q / 2) * 2);
+      return {
+        kind: 'fuma', L, Q, splitCount,
+        cd: Math.max(2.6, (5.0 - (L - 1) * 0.25) * cdMul),
+        fumaDmg: [92, 116, 146, 182, 225][L - 1] * atk,
+        bladeDmg: [66, 84, 105, 130, 162][L - 1] * atk,
+        kunaiDmg: [36, 46, 58, 72, 90][L - 1] * atk,
+        range: 460,
+      };
+    }
+    if (mode === 'naruto-rasengan-rush') {
+      const bursts = Math.min(5, [1, 2, 2, 3, 3][L - 1] + Math.floor(Q / 2));
+      const tierNames = ['螺旋丸', '雙連螺旋丸', '大玉螺旋丸', '超大玉連彈', '行星螺旋丸'];
+      return {
+        kind: 'rasengan', L, Q, bursts,
+        planetary: L >= 5,
+        tierName: tierNames[L - 1],
+        cd: Math.max(3.6, (6.5 - (L - 1) * 0.30) * cdMul),
+        dmg: [195, 245, 305, 380, 470][L - 1] * atk,
+        radius: [118, 134, 154, 174, 198][L - 1],
+        orbSize: [42, 46, 56, 62, 72][L - 1],
+        range: 340,
       };
     }
     if (mode === 'naruto-sexy-harem') {
       return {
         kind: 'sexy', L, Q,
-        cd: Math.max(6.2, (12.0 - (L - 1) * 0.45) * cdMul),
+        cd: Math.max(6.5, (12.5 - (L - 1) * 0.45) * cdMul),
         radius: [175, 198, 222, 246, 272][L - 1],
         duration: [2.4, 2.7, 3.0, 3.3, 3.6][L - 1],
         pulseDmg: [30, 38, 48, 60, 74][L - 1] * atk,
-        burstDmg: [135, 170, 215, 270, 335][L - 1] * atk,
-        vulnBonus: [0.30, 0.35, 0.42, 0.48, 0.56][L - 1],
-        haremCap: Math.min(10, 3 + L + Math.floor(Q / 2)),
-        range: 310,
-      };
-    }
-    if (mode === 'naruto-rasengan-rush') {
-      const baseBursts = [1, 2, 2, 3, 3][L - 1];
-      const bursts = Math.min(5, baseBursts + Math.floor(Q / 2));
-      const tierNames = ['螺旋丸', '雙連螺旋丸', '大玉螺旋丸', '大玉螺旋連彈', '超大玉螺旋丸'];
-      return {
-        kind: 'rasengan', L, Q,
-        bursts,
-        tierName: tierNames[L - 1],
-        cd: Math.max(4.0, (7.4 - (L - 1) * 0.30) * cdMul),
-        dmg: [130, 160, 198, 245, 300][L - 1] * atk,
-        radius: [120, 136, 155, 175, 198][L - 1],
-        orbSize: [18, 22, 28, 32, 38][L - 1],
-        range: 330,
-      };
-    }
-    if (mode === 'naruto-rasenshuriken-v2') {
-      const count = Math.min(3, 1 + Math.floor((Q + (L >= 5 ? 1 : 0)) / 2));
-      return {
-        kind: 'shuriken', L, Q,
-        count,
-        cd: Math.max(5.2, (9.8 - (L - 1) * 0.38) * cdMul),
-        dmg: [195, 248, 312, 390, 485][L - 1] * atk,
-        radius: [142, 162, 182, 202, 224][L - 1],
-        projSize: [15, 18, 21, 24, 28][L - 1],
-        speed: 380,
-        range: 460,
+        burstDmg: [155, 195, 245, 305, 380][L - 1] * atk,
+        vulnBonus: [0.30, 0.36, 0.42, 0.48, 0.56][L - 1],
+        range: 300,
       };
     }
     if (mode === 'naruto-toad-gamabunta') {
@@ -202,32 +198,27 @@
       };
     }
     if (mode === 'naruto-kyuubi-cloak') {
-      // Permanent 3-stage evolution: Lv.1-2 Stage 1 (Red One-Tail) -> Lv.3-4 Stage 2 (Gold Kurama KCM2) -> Lv.5 Stage 3 (Six Paths Sage Mode + 9 Truth-Seeking Balls)
       const stage = L >= 5 ? 3 : L >= 3 ? 2 : 1;
-      const stageNames = ['九尾查克拉外衣・紅蓮', '九喇嘛模式・金色查克拉', '六道仙人模式'];
       return {
         kind: 'cloak', L, Q, stage,
-        stageName: stageNames[stage - 1],
         cd: 0,
-        dmgMul: [1.35, 1.48, 1.65, 1.82, 2.05][L - 1],
-        speedBonus: [0.16, 0.20, 0.25, 0.30, 0.35][L - 1],
-        dr: [0.14, 0.18, 0.22, 0.26, 0.30][L - 1],
-        roarDmg: [190, 240, 310, 390, 500][L - 1] * atk,
-        pulseDmg: [45, 58, 76, 98, 125][L - 1] * atk,
-        orbDmg: [0, 0, 0, 0, 145][L - 1] * atk,
-        roarRadius: [220, 245, 275, 305, 345][L - 1],
+        dmgMul: [1.30, 1.42, 1.56, 1.72, 1.92][L - 1],
+        speedBonus: [0.12, 0.15, 0.19, 0.23, 0.27][L - 1],
+        dr: [0.06, 0.09, 0.12, 0.15, 0.18][L - 1],
+        roarDmg: [210, 265, 340, 430, 540][L - 1] * atk,
+        orbDmg: [0, 0, 0, 0, 245][L - 1] * atk,
+        roarRadius: [220, 250, 285, 315, 355][L - 1],
         unlocksSave: L >= 3,
       };
     }
-    // Lv.7 naruto-bijuu-rasengan
+    // Lv.7 Finisher: Tailed Beast Ball Rasenshuriken -> Skyward Chakra Pillar
     return {
       kind: 'bijuu', L, Q,
-      cd: Math.max(15.5, (24.5 - (L - 1) * 0.75) * cdMul),
-      pullRadius: [395, 430, 465, 500, 540][L - 1],
-      blastRadius: [405, 442, 480, 518, 558][L - 1],
-      coreDmg: [1280, 1660, 2120, 2680, 3380][L - 1] * atk,
-      ringDmg: [680, 880, 1120, 1420, 1800][L - 1] * atk,
-      stormTickDmg: [65, 84, 108, 138, 175][L - 1] * atk,
+      cd: Math.max(17.0, (25.5 - (L - 1) * 0.75) * cdMul),
+      pullRadius: [380, 415, 450, 485, 525][L - 1],
+      blastRadius: [390, 428, 466, 504, 545][L - 1],
+      coreDmg: [920, 1200, 1550, 1980, 2520][L - 1] * atk,
+      ringDmg: [460, 600, 780, 1000, 1280][L - 1] * atk,
       range: 450,
     };
   }
@@ -250,21 +241,31 @@
   }
 
   function pushParticle(s, p) {
-    const cap = (G.Settings?.fx ?? 1) <= 0 ? 110 : 280;
+    const cap = (G.Settings?.fx ?? 1) <= 0 ? 90 : 240;
     if (s.particles.length >= cap) s.particles.shift();
     s.particles.push(p);
   }
 
   function spawnPoof(s, x, y, large = false) {
-    const n = (G.Settings?.fx ?? 1) <= 0 ? 5 : (large ? 12 : 8);
+    const n = (G.Settings?.fx ?? 1) <= 0 ? 5 : (large ? 11 : 7);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + (Math.random() - 0.5) * 0.4;
-      const spd = (large ? 32 : 20) + Math.random() * 38;
+      const a = (i / n) * TAU + (Math.random() - 0.5) * 0.35;
+      const spd = (large ? 34 : 22) + Math.random() * 34;
       pushParticle(s, {
-        kind: 'smoke', x: x + Math.cos(a) * 6, y: y - 18 + Math.sin(a) * 6,
+        kind: 'smoke', x: x + Math.cos(a) * 6, y: y - 16 + Math.sin(a) * 6,
         vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.6 - 14,
-        r: (large ? 10 : 7) + Math.random() * 6, age: 0, life: 0.36 + Math.random() * 0.18,
+        r: (large ? 11 : 8) + Math.random() * 5, age: 0, life: 0.36 + Math.random() * 0.16,
         color: i % 3 === 0 ? '#e2e8f0' : '#ffffff',
+      });
+    }
+  }
+
+  function spawnSpark(s, x, y, col = '#fde047', n = 5) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, spd = 55 + Math.random() * 90;
+      pushParticle(s, {
+        kind: 'spark', x, y: y - 14, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        r: 2.5 + Math.random() * 2, age: 0, life: 0.24 + Math.random() * 0.12, color: col,
       });
     }
   }
@@ -276,7 +277,7 @@
       pushParticle(s, {
         kind: 'heart', x: x + (Math.random() - 0.5) * 20, y: y - 34,
         vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 16,
-        r: 4 + Math.random() * 2, age: 0, life: 0.72 + Math.random() * 0.25,
+        r: 4.5 + Math.random() * 2, age: 0, life: 0.72 + Math.random() * 0.22,
         color: i % 2 ? '#ff5ca8' : '#ffb3d9',
       });
     }
@@ -287,15 +288,15 @@
       const side = i % 2 === 0 ? -1 : 1;
       pushParticle(s, {
         kind: 'blood', x: x + side * 4, y: y - 22,
-        vx: side * (22 + Math.random() * 32), vy: -(75 + Math.random() * 55),
-        r: 3 + Math.random() * 2.5, age: 0, life: 0.52 + Math.random() * 0.2,
+        vx: side * (22 + Math.random() * 32), vy: -(78 + Math.random() * 52),
+        r: 3 + Math.random() * 2.2, age: 0, life: 0.50 + Math.random() * 0.18,
         color: i % 2 ? '#dc2626' : '#f87171',
       });
     }
   }
 
-  function setPose(s, kind, phase, duration, aim) {
-    s.pose = { kind, phase, age: 0, phaseAge: 0, duration, phaseDuration: duration, aim, moving: s.moving };
+  function setPose(s, kind, duration, aim) {
+    s.pose = { kind, age: 0, duration, aim };
   }
 
   function deal(s, enemy, rawDmg, type, knock, srcX, srcY, moveId, color = '#38bdf8') {
@@ -321,10 +322,7 @@
     const gems = G.Drops?.all?.() || G.Game?.drops || G.Game?.gems || [];
     for (const g of gems) {
       if (!g || g.dead) continue;
-      if (dist(cx, cy, g.x, g.y) <= r) {
-        g.magnet = true;
-        g.target = s.owner;
-      }
+      if (dist(cx, cy, g.x, g.y) <= r) { g.magnet = true; g.target = s.owner; }
     }
   }
 
@@ -334,120 +332,106 @@
     if (s.clones.length >= p.maxClones) return false;
     let spawned = 0;
     for (let i = 0; i < p.spawnBatch && s.clones.length < p.maxClones; i++) {
-      const idx = s.clones.length;
-      const angle = (idx * 2.399963) + s.clock * 0.7;
-      let sx = s.owner.x + Math.cos(angle) * 62;
-      let sy = s.owner.y + Math.sin(angle) * 52;
+      const id = ++serial;
+      const slotAngle = id * 2.399963;
+      let sx = s.owner.x + Math.cos(slotAngle) * 64;
+      let sy = s.owner.y + Math.sin(slotAngle) * 50;
       if (G.World?.isFree && !G.World.isFree(sx, sy, 10, true)) { sx = s.owner.x; sy = s.owner.y; }
       s.clones.push({
-        id: ++serial, x: sx, y: sy, vx: 0, vy: 0, dir: s.owner.anim?.dir ?? 0,
+        id, slotAngle, x: sx, y: sy, dir: s.owner.anim?.dir ?? 0,
         age: 0, ttl: p.duration, hitsLeft: p.hitsToDismiss,
-        punchCd: 0.25 + idx * 0.08, punchRate: p.punchCd, dmg: p.dmg,
-        moving: false, pose: null, hurtFlash: 0,
+        punchCd: 0.25 + i * 0.1, punchRate: p.punchCd, dmg: p.dmg,
+        moving: false, pose: null,
       });
       spawnPoof(s, sx, sy, false);
       spawned++;
     }
     if (spawned) {
-      setPose(s, 'clone', 'seal', 0.34, s.owner.anim?.dir ?? 0);
+      setPose(s, 'clone', 0.30, s.owner.anim?.dir ?? 0);
       playSfxThrottled(s, 'hit', 0.35);
       return true;
     }
     return false;
   }
 
-  // --- Skill 2: Sexy Jutsu (Owner-only) ---
-  function castSexy(s, m) {
-    if (s.sexy) return false;
+  // --- Skill 2: Shuriken Shadow Clone Jutsu (Giant Fuma -> Mid-Air Poof Split!) ---
+  function castFuma(s, m) {
     const p = profile(s.owner, m);
-    const target = densestCluster(s.owner, p.range, 160);
+    const target = densestCluster(s.owner, p.range, 140);
     if (!target) return false;
-    s.sexy = {
-      m, p, age: 0, ttl: p.duration, pulseT: 0.15,
-    };
-    spawnPoof(s, s.owner.x, s.owner.y, true);
-    spawnHearts(s, s.owner.x, s.owner.y, 7);
-    if (G.FX?.dmgText) {
-      G.FX.dmgText(s.owner.x, s.owner.y - 68, '色誘之術！', '#ff77b8');
+    const aim = Math.atan2(target.y - s.owner.y, target.x - s.owner.x);
+    setPose(s, 'fuma', 0.32, aim);
+    s.fumaShots.push({
+      id: ++serial, m, p, x: s.owner.x, y: s.owner.y - 24,
+      vx: Math.cos(aim) * 430, vy: Math.sin(aim) * 430,
+      aim, age: 0, splitAt: 0.26, hitSet: new Set(),
+    });
+    // Living shadow clones toss follow-up steel kunai!
+    for (let i = 0; i < Math.min(3, s.clones.length); i++) {
+      const c = s.clones[i];
+      const a = Math.atan2(target.y - c.y, target.x - c.x);
+      c.pose = { kind: 'throw', age: 0, duration: 0.24, aim: a };
+      s.blades.push({
+        kind: 'kunai', m, dmg: p.kunaiDmg, x: c.x, y: c.y - 20,
+        vx: Math.cos(a) * 510, vy: Math.sin(a) * 510,
+        angle: a, age: 0, maxAge: 0.85, pierce: 2, hitSet: new Set(),
+      });
     }
-    playSfxThrottled(s, 'level', 0.5);
+    playSfxThrottled(s, 'shoot', 0.22);
     return true;
   }
 
-  // --- Skill 3: Rasengan Rush (Visible spinning Rasengan orb flying from Naruto to target!) ---
+  // --- Skill 3: Rasengan Strike (Authored Spinning Rasengan Prop -> Planetary Rasengan at Lv.5) ---
   function castRasengan(s, m) {
     const p = profile(s.owner, m);
     const target = densestCluster(s.owner, p.range, 120);
     if (!target) return false;
     const aim = Math.atan2(target.y - s.owner.y, target.x - s.owner.x);
-    setPose(s, 'rasengan', 'charge', 0.36, aim);
+    setPose(s, 'rasengan', 0.35, aim);
     for (let i = 0; i < p.bursts; i++) {
       s.rasengans.push({
-        id: ++serial, m, p, delay: 0.10 + i * 0.22, age: 0, launched: false,
+        id: ++serial, m, p, delay: 0.08 + i * 0.22, age: 0, launched: false,
         x: s.owner.x, y: s.owner.y - 24, sx: s.owner.x, sy: s.owner.y - 24,
-        tx: target.x, ty: target.y, flyT: 0, flyDur: 0.24,
-        aim, idx: i, stage: s.cloak.stage,
+        tx: target.x, ty: target.y, flyT: 0, flyDur: 0.32,
+        aim, idx: i, stage: s.cloak.stage, hitSet: new Set(),
       });
     }
-    s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.18);
     return true;
   }
 
-  // --- Skill 4: Rasenshuriken ---
-  function castShuriken(s, m) {
+  // --- Skill 4: Sexy Jutsu (Owner-only) ---
+  function castSexy(s, m) {
+    if (s.sexy) return false;
     const p = profile(s.owner, m);
-    const list = enemiesIn(s.owner.x, s.owner.y, p.range).filter(e => clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e));
-    if (!list.length) return false;
-    const main = densestCluster(s.owner, p.range, 150) || list[0];
-    const baseAim = Math.atan2(main.y - s.owner.y, main.x - s.owner.x);
-    setPose(s, 'shuriken', 'throw', 0.42, baseAim);
-    for (let i = 0; i < p.count; i++) {
-      const spread = p.count === 1 ? 0 : (i - (p.count - 1) / 2) * 0.34;
-      const a = baseAim + spread;
-      const tx = i === 0 ? main.x : s.owner.x + Math.cos(a) * Math.min(p.range * 0.85, dist(s.owner.x, s.owner.y, main.x, main.y) + 40);
-      const ty = i === 0 ? main.y : s.owner.y + Math.sin(a) * Math.min(p.range * 0.85, dist(s.owner.x, s.owner.y, main.x, main.y) + 40);
-      s.shurikens.push({
-        id: ++serial, m, p, x: s.owner.x, y: s.owner.y - 22,
-        vx: Math.cos(a) * p.speed, vy: Math.sin(a) * p.speed,
-        tx, ty, age: 0, maxAge: 1.25, cloak: s.cloak.active, mini: false,
-      });
-    }
-    // Up to 2 living shadow clones mimic smaller Rasenshurikens!
-    const mimics = Math.min(2, s.clones.length);
-    for (let i = 0; i < mimics; i++) {
-      const c = s.clones[i];
-      const a = Math.atan2(main.y - c.y, main.x - c.x);
-      c.pose = { kind: 'shuriken', phase: 'throw', age: 0, phaseAge: 0, duration: 0.36, phaseDuration: 0.36, aim: a };
-      s.shurikens.push({
-        id: ++serial, m, p: { ...p, dmg: p.dmg * 0.38, radius: p.radius * 0.65, projSize: p.projSize * 0.72 },
-        x: c.x, y: c.y - 20, vx: Math.cos(a) * (p.speed * 0.95), vy: Math.sin(a) * (p.speed * 0.95),
-        tx: main.x, ty: main.y, age: 0, maxAge: 1.0, cloak: s.cloak.active, mini: true,
-      });
-    }
-    playSfxThrottled(s, 'shoot', 0.25);
+    const target = densestCluster(s.owner, p.range, 160);
+    if (!target) return false;
+    s.sexy = { m, p, age: 0, ttl: p.duration, pulseT: 0.15 };
+    spawnPoof(s, s.owner.x, s.owner.y, true);
+    spawnHearts(s, s.owner.x, s.owner.y, 8);
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 68, '色誘之術！', '#ff77b8');
+    playSfxThrottled(s, 'level', 0.5);
     return true;
   }
 
-  // --- Skill 5: Gamabunta Summon ---
+  // --- Skill 5: Summoning: Gamabunta ---
   function castToad(s, m) {
     if (!G.NarutoSummoning?.canCast) return false;
     const p = profile(s.owner, m);
     const boostedMove = {
       ...m,
       dmg: p.dmg / Math.max(0.1, s.owner.atk || 1) * (s.cloak.active ? s.cloak.dmgMul : 1),
-      range: p.range,
-      radius: p.radius,
+      range: p.range, radius: p.radius,
     };
     if (!G.NarutoSummoning.canCast(s.owner, boostedMove)) return false;
     const ok = G.NarutoSummoning.cast(s.owner, boostedMove);
     if (ok) {
-      setPose(s, 'toad', 'summon', 0.55, s.owner.anim?.dir ?? 0);
+      setPose(s, 'toad', 0.45, s.owner.anim?.dir ?? 0);
       playSfxThrottled(s, 'boom', 0.4);
     }
     return ok;
   }
 
-  // --- Skill 6: Permanent 3-Stage Nine-Tails -> Golden Kurama -> Six Paths Sage Mode ---
+  // --- Skill 6: Permanent 3-Stage Evolution (One-Tail Red -> Golden Kurama -> Six Paths Sage Mode) ---
   function syncPermanentCloak(s, m, isSave = false) {
     const p = profile(s.owner, m);
     const prevStage = s.cloak.stage;
@@ -464,21 +448,21 @@
         s.cloakSpeedApplied = p.speedBonus;
       }
     }
-    // Trigger dramatic evolution shockwave when first learned, when advancing to a higher stage, or on lethal save!
     if (isSave || prevStage < p.stage || prevLvl === 0) {
-      setPose(s, 'cloak', 'shout', 0.5, s.owner.anim?.dir ?? 0);
-      const r = isSave ? p.roarRadius * 1.45 : p.roarRadius;
+      setPose(s, 'cloak', 0.42, s.owner.anim?.dir ?? 0);
+      const r = isSave ? p.roarRadius * 1.4 : p.roarRadius;
       const roarD = isSave ? p.roarDmg * 2.2 : p.roarDmg;
       const col = p.stage >= 3 ? '#fde047' : p.stage === 2 ? '#fbbf24' : '#ff5232';
       for (const e of enemiesIn(s.owner.x, s.owner.y, r)) {
         if (clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e)) {
-          deal(s, e, roarD, 'fighting', isSave ? 260 : 155, s.owner.x, s.owner.y, m.id, col);
+          deal(s, e, roarD, 'fighting', isSave ? 250 : 140, s.owner.x, s.owner.y, m.id, col);
         }
       }
-      const label = isSave ? '九喇嘛暴走！！' : (p.stage === 3 ? '進化・六道仙人模式！！' : p.stage === 2 ? '進化・金色九喇嘛模式！' : '常駐・九尾查克拉外衣！');
-      s.blasts.push({ x: s.owner.x, y: s.owner.y, r, age: 0, life: 0.62, kind: p.stage >= 2 ? 'gold-kyuubi' : 'kyuubi', label });
-      if (isSave || p.stage >= 2) {
-        s.screenFlash = { age: 0, life: 0.55, color: p.stage >= 3 ? '#fef08a' : p.stage === 2 ? '#f59e0b' : '#ff381f' };
+      spawnPoof(s, s.owner.x, s.owner.y, true);
+      spawnSpark(s, s.owner.x, s.owner.y, col, 12);
+      if (G.FX?.dmgText) {
+        const label = isSave ? '九喇嘛暴走！！' : (p.stage === 3 ? '進化・六道仙人模式！！' : p.stage === 2 ? '進化・金色九喇嘛模式！' : '常駐・一尾紅蓮外衣！');
+        G.FX.dmgText(s.owner.x, s.owner.y - 76, label, col);
       }
       if (isSave) s.invulnUntil = Math.max(s.invulnUntil, s.clock + 2.4);
       playSfxThrottled(s, 'boom', 0.25);
@@ -486,21 +470,21 @@
     return true;
   }
 
-  // --- Skill 7: Sage Art: Tailed Beast Ultra-Big Ball Rasengan (Dopamine Finisher!) ---
+  // --- Skill 7: Finisher — Tailed Beast Ball Rasenshuriken -> Towering Skyward Chakra Pillar! ---
   function castBijuu(s, m) {
     const p = profile(s.owner, m);
     const target = densestCluster(s.owner, p.range, 210);
     if (!target) return false;
     const tx = target.x, ty = target.y;
     const aim = Math.atan2(ty - s.owner.y, tx - s.owner.x);
-    setPose(s, 'bijuu', 'summon', 0.85, aim);
-    s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.95);
-    s.bijuuDrops.push({
-      id: ++serial, m, p, x: tx, y: ty, age: 0, chargeTime: 0.82,
-      detonated: false, cloak: s.cloak.active,
+    setPose(s, 'bijuu', 0.65, aim);
+    s.invulnUntil = Math.max(s.invulnUntil, s.clock + 0.85);
+    s.bijuuShots.push({
+      id: ++serial, m, p, sx: s.owner.x, sy: s.owner.y - 36, x: s.owner.x, y: s.owner.y - 36,
+      tx, ty, age: 0, flyDur: 0.72, stage: s.cloak.stage,
     });
     if (G.FX?.dmgText) {
-      G.FX.dmgText(tx, ty - 110, s.cloak.active ? '尾獸玉・螺旋手裏劍！！' : '仙法・尾獸超大玉螺旋丸！！', s.cloak.active ? '#ff6b35' : '#38bdf8');
+      G.FX.dmgText(tx, ty - 95, s.cloak.stage >= 2 ? '尾獸玉・螺旋手裏劍！！' : '仙法・風遁螺旋手裏劍！！', s.cloak.stage >= 2 ? '#fbbf24' : '#38bdf8');
     }
     playSfxThrottled(s, 'level', 0.4);
     return true;
@@ -517,51 +501,38 @@
 
     if (s.pose) {
       s.pose.age += dt;
-      s.pose.phaseAge += dt;
-      s.pose.moving = s.moving;
       if (s.pose.age >= s.pose.duration) s.pose = null;
     }
+    for (const [e, v] of s.vulns) if (!targetable(e) || v.until <= s.clock) s.vulns.delete(e);
+    for (const k of Object.keys(s.cooldowns)) if (s.cooldowns[k] > 0) s.cooldowns[k] = Math.max(0, s.cooldowns[k] - dt);
 
-    // Prune expired vulns
-    for (const [e, v] of s.vulns) {
-      if (!targetable(e) || v.until <= s.clock) s.vulns.delete(e);
-    }
-
-    // Cooldown tick & auto-cast scheduler
-    for (const k of Object.keys(s.cooldowns)) {
-      if (s.cooldowns[k] > 0) s.cooldowns[k] = Math.max(0, s.cooldowns[k] - dt);
-    }
-
+    // Auto-cast scheduler
     const mClones = moveByMode(owner, 'naruto-clone-squad');
     if (mClones && s.cooldowns.clones <= 0) {
       const p = profile(owner, mClones);
-      if (s.clones.length < p.maxClones && castClones(s, mClones)) {
-        s.cooldowns.clones = p.cd;
-        mClones.t = p.cd;
-      } else {
-        s.cooldowns.clones = 0.45;
-      }
+      if (s.clones.length < p.maxClones && castClones(s, mClones)) { s.cooldowns.clones = p.cd; mClones.t = p.cd; }
+      else s.cooldowns.clones = 0.45;
     }
 
-    const mSexy = moveByMode(owner, 'naruto-sexy-harem');
-    if (mSexy && s.cooldowns.sexy <= 0) {
-      const p = profile(owner, mSexy);
-      if (castSexy(s, mSexy)) { s.cooldowns.sexy = p.cd; mSexy.t = p.cd; }
-      else s.cooldowns.sexy = 0.35;
+    const mFuma = moveByMode(owner, 'naruto-shuriken-clone');
+    if (mFuma && s.cooldowns.fuma <= 0) {
+      const p = profile(owner, mFuma);
+      if (castFuma(s, mFuma)) { s.cooldowns.fuma = p.cd; mFuma.t = p.cd; }
+      else s.cooldowns.fuma = 0.3;
     }
 
     const mRas = moveByMode(owner, 'naruto-rasengan-rush');
     if (mRas && s.cooldowns.rasengan <= 0) {
       const p = profile(owner, mRas);
       if (castRasengan(s, mRas)) { s.cooldowns.rasengan = p.cd; mRas.t = p.cd; }
-      else s.cooldowns.rasengan = 0.30;
+      else s.cooldowns.rasengan = 0.3;
     }
 
-    const mShur = moveByMode(owner, 'naruto-rasenshuriken-v2');
-    if (mShur && s.cooldowns.shuriken <= 0) {
-      const p = profile(owner, mShur);
-      if (castShuriken(s, mShur)) { s.cooldowns.shuriken = p.cd; mShur.t = p.cd; }
-      else s.cooldowns.shuriken = 0.35;
+    const mSexy = moveByMode(owner, 'naruto-sexy-harem');
+    if (mSexy && s.cooldowns.sexy <= 0) {
+      const p = profile(owner, mSexy);
+      if (castSexy(s, mSexy)) { s.cooldowns.sexy = p.cd; mSexy.t = p.cd; }
+      else s.cooldowns.sexy = 0.4;
     }
 
     const mToad = moveByMode(owner, 'naruto-toad-gamabunta');
@@ -584,83 +555,66 @@
       else s.cooldowns.bijuu = 0.45;
     }
 
-    // Update Permanent 3-Stage Cloak & Stage 3 Six Paths Truth-Seeking Balls
-    if (s.cloak.active && mCloak) {
-      const p = profile(owner, mCloak);
+    // Stage 3 Six Paths Sage Mode: auto-launch authored Truth-Seeking Balls!
+    if (s.cloak.active && s.cloak.stage >= 3 && mCloak) {
       s.cloak.age += dt;
-      s.cloak.pulseT -= dt;
-      if (s.cloak.pulseT <= 0) {
-        s.cloak.pulseT = p.stage >= 3 ? 1.85 : p.stage === 2 ? 2.05 : 2.25;
-        const pulseR = p.stage >= 3 ? 155 : p.stage === 2 ? 140 : 125;
-        const col = p.stage >= 3 ? '#fef08a' : p.stage === 2 ? '#fbbf24' : '#ff7832';
-        for (const e of enemiesIn(owner.x, owner.y, pulseR)) {
-          deal(s, e, p.pulseDmg, 'fighting', 35, owner.x, owner.y, mCloak.id, col);
-        }
-        s.blasts.push({ x: owner.x, y: owner.y, r: pulseR, age: 0, life: 0.32, kind: p.stage >= 2 ? 'gold-kyuubi-pulse' : 'kyuubi-pulse' });
-      }
-      // Stage 3 Six Paths Sage Mode: Truth-Seeking Balls auto-launch black-gold orbs at nearby enemies!
-      if (p.stage >= 3) {
-        s.cloak.orbT -= dt;
-        if (s.cloak.orbT <= 0) {
-          const targets = enemiesIn(owner.x, owner.y, 380).filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e)).slice(0, 3);
-          if (targets.length) {
-            s.cloak.orbT = 1.45;
-            for (const tgt of targets) {
-              const a = Math.atan2(tgt.y - owner.y, tgt.x - owner.x);
-              s.truthOrbs.push({
-                x: owner.x, y: owner.y - 28, vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
-                target: tgt, dmg: p.orbDmg, m: mCloak, age: 0, maxAge: 0.95,
-              });
-            }
-          } else {
-            s.cloak.orbT = 0.35;
+      s.cloak.orbT -= dt;
+      if (s.cloak.orbT <= 0) {
+        const p = profile(owner, mCloak);
+        const targets = enemiesIn(owner.x, owner.y, 400).filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e)).slice(0, 3);
+        if (targets.length) {
+          s.cloak.orbT = 1.55;
+          for (const tgt of targets) {
+            const a = Math.atan2(tgt.y - owner.y, tgt.x - owner.x);
+            s.truthOrbs.push({
+              x: owner.x, y: owner.y - 30, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480,
+              target: tgt, dmg: p.orbDmg, m: mCloak, age: 0, maxAge: 0.9, hitSet: new Set(),
+            });
           }
+        } else {
+          s.cloak.orbT = 0.35;
         }
       }
+    } else if (s.cloak.active) {
+      s.cloak.age += dt;
     }
+
+    // Update Truth-Seeking Balls (piercing dark-gold orbs)
     for (let i = s.truthOrbs.length - 1; i >= 0; i--) {
       const ob = s.truthOrbs[i];
       ob.age += dt;
       if (targetable(ob.target)) {
         const a = Math.atan2(ob.target.y - ob.y, ob.target.x - ob.x);
-        ob.vx = ob.vx * 0.82 + Math.cos(a) * 460 * 0.18;
-        ob.vy = ob.vy * 0.82 + Math.sin(a) * 460 * 0.18;
+        ob.vx = ob.vx * 0.84 + Math.cos(a) * 480 * 0.16;
+        ob.vy = ob.vy * 0.84 + Math.sin(a) * 480 * 0.16;
       }
       ob.x += ob.vx * dt;
       ob.y += ob.vy * dt;
-      const hit = enemiesIn(ob.x, ob.y, 26)[0];
-      if (hit || ob.age >= ob.maxAge) {
-        for (const e of enemiesIn(ob.x, ob.y, 68)) {
-          deal(s, e, ob.dmg, 'fighting', 55, ob.x, ob.y, ob.m.id, '#fde047');
-        }
-        s.blasts.push({ x: ob.x, y: ob.y, r: 68, age: 0, life: 0.28, kind: 'six-orb' });
-        s.truthOrbs.splice(i, 1);
+      for (const e of enemiesIn(ob.x, ob.y, 32)) {
+        if (ob.hitSet.has(e)) continue;
+        ob.hitSet.add(e);
+        deal(s, e, ob.dmg, 'fighting', 55, ob.x, ob.y, ob.m.id, '#fde047');
+        spawnSpark(s, e.x, e.y, '#fde047', 4);
       }
+      if (ob.age >= ob.maxAge || G.World?.projectileBlock?.(ob.x, ob.y, 4)) s.truthOrbs.splice(i, 1);
     }
 
-    // Update Shadow Clones
+    // Update Shadow Clones (calm fixed guard when idle, fast Naruto Barrage rush on enemies!)
     for (let i = s.clones.length - 1; i >= 0; i--) {
       const c = s.clones[i];
       c.age += dt;
-      if (c.hurtFlash > 0) c.hurtFlash = Math.max(0, c.hurtFlash - dt);
-      if (c.pose) { c.pose.age += dt; c.pose.phaseAge += dt; if (c.pose.age >= c.pose.duration) c.pose = null; }
+      if (c.pose) { c.pose.age += dt; if (c.pose.age >= c.pose.duration) c.pose = null; }
       if (c.age >= c.ttl || c.hitsLeft <= 0) {
         spawnPoof(s, c.x, c.y, false);
         s.clones.splice(i, 1);
         continue;
       }
-      const near = enemiesIn(c.x, c.y, 260).sort((a, b) => dist(c.x, c.y, a.x, a.y) - dist(c.x, c.y, b.x, b.y))[0];
-      const maxLeash = 290;
-      const slotAngle = c.id * 2.399963;
-      let tx = owner.x + Math.cos(slotAngle) * 66;
-      let ty = owner.y + Math.sin(slotAngle) * 52;
-      const chasing = !!(near && dist(owner.x, owner.y, near.x, near.y) <= maxLeash);
-      if (chasing) {
-        tx = near.x; ty = near.y;
-      }
+      const near = enemiesIn(c.x, c.y, 265).sort((a, b) => dist(c.x, c.y, a.x, a.y) - dist(c.x, c.y, b.x, b.y))[0];
+      const chasing = !!(near && dist(owner.x, owner.y, near.x, near.y) <= 295);
+      const tx = chasing ? near.x : owner.x + Math.cos(c.slotAngle) * 64;
+      const ty = chasing ? near.y : owner.y + Math.sin(c.slotAngle) * 50;
       const d = dist(c.x, c.y, tx, ty);
-      const spd = (s.cloak.active ? 225 : 185);
-      // Use hysteresis (start moving >34px, stop <=10px when idle; >26px / <=18px when chasing) to prevent idle/walk jitter
+      const spd = s.cloak.active ? 235 : 195;
       const startThr = chasing ? 26 : 34;
       const stopThr = chasing ? 18 : 10;
       const shouldMove = c.moving ? (d > stopThr) : (d > startThr);
@@ -679,16 +633,106 @@
         c.moving = false;
         if (!chasing && !c.pose && owner.anim) c.dir = owner.anim.dir;
       }
-      // Clone punch (52px small AOE + knockback + gem magnet nearby!)
       magnetGems(s, c.x, c.y, 76);
       c.punchCd -= dt;
       if (c.punchCd <= 0 && near && dist(c.x, c.y, near.x, near.y) <= 52) {
         c.punchCd = c.punchRate;
         const aim = Math.atan2(near.y - c.y, near.x - c.x);
-        c.pose = { kind: 'punch', phase: 'punch', age: 0, phaseAge: 0, duration: 0.24, phaseDuration: 0.24, aim, moving: c.moving };
-        for (const e of enemiesIn(near.x, near.y, 52)) {
-          deal(s, e, c.dmg, 'fighting', 32, c.x, c.y, mClones?.id || 'naruto-shadow-clones', s.cloak.active ? '#ff7a32' : '#7dd3fc');
+        c.pose = { kind: 'punch', age: 0, duration: 0.24, aim };
+        const col = s.cloak.stage >= 2 ? '#fbbf24' : s.cloak.stage === 1 ? '#ff7a32' : '#7dd3fc';
+        for (const e of enemiesIn(near.x, near.y, 50)) {
+          deal(s, e, c.dmg, 'fighting', 14, c.x, c.y, mClones?.id || 'naruto-shadow-clones', col);
         }
+        spawnSpark(s, near.x, near.y, col, 4);
+      }
+    }
+
+    // Update Giant Fuma Shurikens -> Mid-Air Shadow Clone Split!
+    for (let i = s.fumaShots.length - 1; i >= 0; i--) {
+      const f = s.fumaShots[i];
+      f.age += dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      for (const e of enemiesIn(f.x, f.y, 32)) {
+        if (f.hitSet.has(e)) continue;
+        f.hitSet.add(e);
+        deal(s, e, f.p.fumaDmg, 'steel', 45, f.x, f.y, f.m.id, '#cbd5e1');
+        spawnSpark(s, e.x, e.y, '#e2e8f0', 4);
+      }
+      const blocked = G.World?.projectileBlock?.(f.x, f.y, 4);
+      if (blocked || f.age >= f.splitAt) {
+        // POOF! Split into a gleaming fan of piercing shurikens!
+        spawnPoof(s, f.x, f.y, false);
+        const n = f.p.splitCount;
+        const arc = Math.min(1.55, 0.45 + n * 0.09);
+        for (let k = 0; k < n; k++) {
+          const a = f.aim + (n === 1 ? 0 : (k / (n - 1) - 0.5) * arc);
+          s.blades.push({
+            kind: 'shuriken', m: f.m, dmg: f.p.bladeDmg, x: f.x, y: f.y,
+            vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
+            angle: a, age: 0, maxAge: 0.72, pierce: 3, hitSet: new Set(),
+          });
+        }
+        playSfxThrottled(s, 'hit', 0.16);
+        s.fumaShots.splice(i, 1);
+      }
+    }
+
+    // Update Split Shurikens & Clone Kunai
+    for (let i = s.blades.length - 1; i >= 0; i--) {
+      const b = s.blades[i];
+      b.age += dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      for (const e of enemiesIn(b.x, b.y, 22)) {
+        if (b.hitSet.has(e)) continue;
+        b.hitSet.add(e);
+        deal(s, e, b.dmg, 'steel', 28, b.x, b.y, b.m.id, '#e2e8f0');
+        spawnSpark(s, e.x, e.y, '#ffffff', 3);
+        if (b.hitSet.size >= b.pierce) { b.age = b.maxAge; break; }
+      }
+      if (b.age >= b.maxAge || G.World?.projectileBlock?.(b.x, b.y, 3)) s.blades.splice(i, 1);
+    }
+
+    // Update Physical Charging Rasengans (with Planetary Mini-Orbs at Lv.5!)
+    for (let i = s.rasengans.length - 1; i >= 0; i--) {
+      const r = s.rasengans[i];
+      r.age += dt;
+      if (!r.launched) {
+        r.x = owner.x; r.y = owner.y - 24;
+        if (r.age >= r.delay) {
+          r.launched = true;
+          r.sx = owner.x; r.sy = owner.y - 24;
+          const near = densestCluster(owner, r.p.range, 110);
+          r.tx = near ? near.x : owner.x + Math.cos(r.aim) * 125;
+          r.ty = near ? near.y : owner.y + Math.sin(r.aim) * 125;
+          r.stage = s.cloak.stage;
+          setPose(s, 'rasengan', 0.28, Math.atan2(r.ty - owner.y, r.tx - owner.x));
+        }
+        continue;
+      }
+      r.flyT += dt;
+      const u = clamp(r.flyT / r.flyDur, 0, 1);
+      r.x = r.sx + (r.tx - r.sx) * u;
+      r.y = r.sy + (r.ty - r.sy) * u;
+      // Sweep enemies along flight path
+      const col = r.stage >= 2 ? '#fbbf24' : '#38bdf8';
+      for (const e of enemiesIn(r.x, r.y, 44)) {
+        if (r.hitSet.has(e)) continue;
+        r.hitSet.add(e);
+        deal(s, e, r.p.dmg * 0.45, 'fighting', 65, r.x, r.y, r.m.id, col);
+      }
+      if (u >= 1) {
+        for (const e of enemiesIn(r.tx, r.ty, r.p.radius)) {
+          if (clearPath(r.tx, r.ty, e.x, e.y, 1, e)) {
+            deal(s, e, r.p.dmg, 'fighting', 165, r.tx, r.ty, r.m.id, col);
+          }
+        }
+        spawnSpark(s, r.tx, r.ty, col, 10);
+        spawnPoof(s, r.tx, r.ty, false);
+        if (r.idx === 0 && G.FX?.dmgText) G.FX.dmgText(r.tx, r.ty - 52, r.p.tierName + '！', col);
+        playSfxThrottled(s, 'boom', 0.2);
+        s.rasengans.splice(i, 1);
       }
     }
 
@@ -699,187 +743,73 @@
       sx.pulseT -= dt;
       if (sx.pulseT <= 0) {
         sx.pulseT = 0.65;
-        spawnHearts(s, owner.x, owner.y, 4);
+        spawnHearts(s, owner.x, owner.y, 5);
         for (const e of enemiesIn(owner.x, owner.y, sx.p.radius)) {
           if (!clearPath(owner.x, owner.y, e.x, e.y, 1, e)) continue;
           s.vulns.set(e, { bonus: sx.p.vulnBonus, until: s.clock + 5.0 });
-          if (e.applySlow) e.applySlow(strong(e) ? 0.35 : 0.82, 1.0);
-          deal(s, e, sx.p.pulseDmg, 'fairy', 14, owner.x, owner.y, sx.m.id, '#ff69b4');
+          if (e.applySlow) e.applySlow(strong(e) ? 0.35 : 0.84, 1.0);
+          deal(s, e, sx.p.pulseDmg, 'fairy', 12, owner.x, owner.y, sx.m.id, '#ff69b4');
         }
-        s.blasts.push({ x: owner.x, y: owner.y, r: sx.p.radius, age: 0, life: 0.4, kind: 'heart' });
       }
       if (sx.age >= sx.ttl) {
-        // Nosebleed finale!
         for (const e of enemiesIn(owner.x, owner.y, sx.p.radius * 1.1)) {
           if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
-            deal(s, e, sx.p.burstDmg * 1.3, 'fairy', 210, owner.x, owner.y, sx.m.id, '#ff3366');
+            deal(s, e, sx.p.burstDmg, 'fairy', 215, owner.x, owner.y, sx.m.id, '#ff3366');
             spawnBloodGeyser(s, e.x, e.y);
           }
         }
         spawnPoof(s, owner.x, owner.y, true);
-        s.blasts.push({ x: owner.x, y: owner.y, r: sx.p.radius * 1.1, age: 0, life: 0.45, kind: 'heart-burst', label: '鼻血大噴發！' });
+        if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 62, '鼻血大噴發！', '#ff5ca8');
         playSfxThrottled(s, 'boom', 0.25);
         s.sexy = null;
       }
     }
 
-    // Update Rasengan Rush (visible orb flight -> crisp spiral impact ring)
-    for (let i = s.rasengans.length - 1; i >= 0; i--) {
-      const r = s.rasengans[i];
-      r.age += dt;
-      if (!r.launched) {
-        r.x = owner.x;
-        r.y = owner.y - 24;
-        if (r.age >= r.delay) {
-          r.launched = true;
-          r.sx = owner.x;
-          r.sy = owner.y - 24;
-          const near = densestCluster(owner, r.p.range, 110);
-          r.tx = near ? near.x : owner.x + Math.cos(r.aim) * 115;
-          r.ty = near ? near.y : owner.y + Math.sin(r.aim) * 115;
-          r.aim = Math.atan2(r.ty - owner.y, r.tx - owner.x);
-          r.stage = s.cloak.stage;
-          setPose(s, 'rasengan', 'release', 0.28, r.aim);
-        }
-        continue;
-      }
-      r.flyT += dt;
-      const u = clamp(r.flyT / r.flyDur, 0, 1);
-      r.x = r.sx + (r.tx - r.sx) * u;
-      r.y = r.sy + (r.ty - r.sy) * u;
-      if (u >= 1) {
-        const bx = r.tx, by = r.ty;
-        const dmgCol = r.stage >= 2 ? '#fbbf24' : r.stage === 1 ? '#ff8a2a' : '#38bdf8';
-        for (const e of enemiesIn(bx, by, r.p.radius)) {
-          if (clearPath(bx, by, e.x, e.y, 1, e)) {
-            deal(s, e, r.p.dmg, 'fighting', 150, bx, by, r.m.id, dmgCol);
-          }
-        }
-        s.blasts.push({
-          x: bx, y: by, r: r.p.radius, orbR: r.p.orbSize, age: 0, life: 0.36,
-          kind: r.stage >= 2 ? 'rasengan-gold' : r.stage === 1 ? 'rasengan-kyuubi' : 'rasengan',
-          label: r.idx === 0 ? r.p.tierName + '！' : '',
-        });
-        playSfxThrottled(s, 'boom', 0.2);
-        s.rasengans.splice(i, 1);
-      }
-    }
-
-    // Update Flying Rasenshurikens
-    for (let i = s.shurikens.length - 1; i >= 0; i--) {
-      const sh = s.shurikens[i];
-      sh.age += dt;
-      const nx = sh.x + sh.vx * dt, ny = sh.y + sh.vy * dt;
-      const blocked = G.World?.projectileBlock?.(nx, ny, 4);
-      const hitEnemy = enemiesIn(nx, ny, sh.p.projSize + 10)[0];
-      const arrived = dist(nx, ny, sh.tx, sh.ty) < 22 || sh.age >= sh.maxAge;
-      sh.x = nx; sh.y = ny;
-      if (blocked || hitEnemy || arrived) {
-        s.domes.push({
-          x: sh.x, y: sh.y, m: sh.m, p: sh.p, age: 0, ttl: 0.92,
-          ticksLeft: 3, tickT: 0, cloak: sh.cloak,
-        });
-        if (G.NarutoRasenshurikenVFX?.impact) {
-          G.NarutoRasenshurikenVFX.impact(owner, sh.x, sh.y, sh.p.radius, { cloak: sh.cloak });
-        }
-        playSfxThrottled(s, 'boom', 0.22);
-        s.shurikens.splice(i, 1);
-      }
-    }
-
-    // Update Rasenshuriken Vortex Domes
-    for (let i = s.domes.length - 1; i >= 0; i--) {
-      const dm = s.domes[i];
-      dm.age += dt;
-      dm.tickT -= dt;
-      // Gentle vacuum pull during first 0.45s
-      if (dm.age < 0.45) {
-        for (const e of enemiesIn(dm.x, dm.y, dm.p.radius * 1.12)) {
-          if (strong(e)) continue;
-          const d = dist(dm.x, dm.y, e.x, e.y);
-          if (d > 14) {
-            const pull = 120 * dt;
-            const px = e.x + ((dm.x - e.x) / d) * pull;
-            const py = e.y + ((dm.y - e.y) / d) * pull;
-            if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
-          }
-        }
-      }
-      if (dm.tickT <= 0 && dm.ticksLeft > 0) {
-        dm.tickT = 0.26;
-        dm.ticksLeft--;
-        const ratio = dm.ticksLeft === 0 ? 0.5 : 0.3;
-        for (const e of enemiesIn(dm.x, dm.y, dm.p.radius)) {
-          if (clearPath(dm.x, dm.y, e.x, e.y, 1, e)) {
-            deal(s, e, dm.p.dmg * ratio, 'flying', dm.ticksLeft === 0 ? 110 : 18, dm.x, dm.y, dm.m.id, dm.cloak ? '#ff9e44' : '#38bdf8');
-          }
-        }
-      }
-      if (dm.age >= dm.ttl) s.domes.splice(i, 1);
-    }
-
-    // Update Lv.7 Bijuu Ultra-Big Ball Rasengan
-    for (let i = s.bijuuDrops.length - 1; i >= 0; i--) {
-      const b = s.bijuuDrops[i];
+    // Update Lv.7 Flying Colossal Bijuu Rasenshuriken -> Towering Skyward Chakra Pillar!
+    for (let i = s.bijuuShots.length - 1; i >= 0; i--) {
+      const b = s.bijuuShots[i];
       b.age += dt;
-      // Gravity vortex pull during charge!
-      if (!b.detonated) {
-        for (const e of enemiesIn(b.x, b.y, b.p.pullRadius)) {
-          if (strong(e)) continue;
-          const d = dist(b.x, b.y, e.x, e.y);
-          if (d > 18) {
-            const pull = 215 * dt;
-            const px = e.x + ((b.x - e.x) / d) * pull;
-            const py = e.y + ((b.y - e.y) / d) * pull;
-            if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
-          }
+      const u = clamp(b.age / b.flyDur, 0, 1);
+      b.x = b.sx + (b.tx - b.sx) * u;
+      b.y = b.sy + (b.ty - b.sy) * u - Math.sin(u * Math.PI) * 55;
+      // Strong vacuum pull at target point while flying in!
+      for (const e of enemiesIn(b.tx, b.ty, b.p.pullRadius)) {
+        if (strong(e)) continue;
+        const d = dist(b.tx, b.ty, e.x, e.y);
+        if (d > 18) {
+          const pull = 220 * dt;
+          const px = e.x + ((b.tx - e.x) / d) * pull;
+          const py = e.y + ((b.ty - e.y) / d) * pull;
+          if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
         }
       }
-      if (!b.detonated && b.age >= b.chargeTime) {
-        b.detonated = true;
-        // Screen-clearing detonation!
-        for (const e of enemiesIn(b.x, b.y, b.p.blastRadius)) {
-          if (!clearPath(b.x, b.y, e.x, e.y, 1, e)) continue;
-          const d = dist(b.x, b.y, e.x, e.y);
-          const inCore = d <= b.p.blastRadius * 0.68;
-          deal(s, e, inCore ? b.p.coreDmg : b.p.ringDmg, 'fighting', 280, b.x, b.y, b.m.id, b.cloak ? '#ff5722' : '#38bdf8');
+      if (u >= 1) {
+        // Erupt Towering Skyward Chakra Pillar!
+        const col = b.stage >= 2 ? '#fbbf24' : '#38bdf8';
+        for (const e of enemiesIn(b.tx, b.ty, b.p.blastRadius)) {
+          if (!clearPath(b.tx, b.ty, e.x, e.y, 1, e)) continue;
+          const d = dist(b.tx, b.ty, e.x, e.y);
+          deal(s, e, d <= b.p.blastRadius * 0.68 ? b.p.coreDmg : b.p.ringDmg, 'fighting', 280, b.tx, b.ty, b.m.id, col);
         }
-        magnetGems(s, b.x, b.y, b.p.blastRadius * 1.15);
-        s.blasts.push({
-          x: b.x, y: b.y, r: b.p.blastRadius, age: 0, life: 0.78,
-          kind: b.cloak ? 'bijuu-kyuubi' : 'bijuu',
-        });
-        s.storms.push({
-          x: b.x, y: b.y, r: b.p.blastRadius * 0.58, m: b.m, p: b.p,
-          age: 0, ttl: 3.4, tickT: 0.45, cloak: b.cloak,
-        });
-        s.screenFlash = { age: 0, life: 0.48, color: b.cloak ? '#ff6b35' : '#7dd3fc' };
+        magnetGems(s, b.tx, b.ty, b.p.blastRadius * 1.2);
+        s.pillars.push({ x: b.tx, y: b.ty, r: b.p.blastRadius, age: 0, life: 1.05, stage: b.stage });
+        s.darkSky = { age: 0, life: 0.72 };
+        spawnPoof(s, b.tx, b.ty, true);
+        spawnSpark(s, b.tx, b.ty, col, 16);
         playSfxThrottled(s, 'boom', 0.1);
-        s.bijuuDrops.splice(i, 1);
+        s.bijuuShots.splice(i, 1);
       }
     }
 
-    // Update residual chakra storms
-    for (let i = s.storms.length - 1; i >= 0; i--) {
-      const st = s.storms[i];
-      st.age += dt;
-      st.tickT -= dt;
-      if (st.tickT <= 0) {
-        st.tickT = 0.48;
-        for (const e of enemiesIn(st.x, st.y, st.r)) {
-          if (clearPath(st.x, st.y, e.x, e.y, 1, e)) {
-            deal(s, e, st.p.stormTickDmg, 'flying', 22, st.x, st.y, st.m.id, st.cloak ? '#ff9e44' : '#7dd3fc');
-          }
-        }
-      }
-      if (st.age >= st.ttl) s.storms.splice(i, 1);
+    for (let i = s.pillars.length - 1; i >= 0; i--) {
+      s.pillars[i].age += dt;
+      if (s.pillars[i].age >= s.pillars[i].life) s.pillars.splice(i, 1);
+    }
+    if (s.darkSky) {
+      s.darkSky.age += dt;
+      if (s.darkSky.age >= s.darkSky.life) s.darkSky = null;
     }
 
-    // Update visual blasts & particles
-    for (let i = s.blasts.length - 1; i >= 0; i--) {
-      s.blasts[i].age += dt;
-      if (s.blasts[i].age >= s.blasts[i].life) s.blasts.splice(i, 1);
-    }
     for (let i = s.particles.length - 1; i >= 0; i--) {
       const pt = s.particles[i];
       pt.age += dt;
@@ -888,326 +818,117 @@
       if (pt.kind === 'blood') pt.vy += 260 * dt;
       if (pt.age >= pt.life) s.particles.splice(i, 1);
     }
-    if (s.screenFlash) {
-      s.screenFlash.age += dt;
-      if (s.screenFlash.age >= s.screenFlash.life) s.screenFlash = null;
-    }
   }
 
-  // --- Drawing ---
+  // --- Drawing (100% Authored Sprites + Clean Subtle Accents) ---
   function drawGround(ctx, s) {
-    // Residual chakra storms
-    for (const st of s.storms) {
-      const fade = Math.min(1, (st.ttl - st.age) / 0.6);
+    // Subtle dark-sky contrast ONLY during Lv.7 Skyward Pillar eruption (like Deidara C3)
+    if (s.darkSky) {
+      const p = clamp(s.darkSky.age / s.darkSky.life, 0, 1);
       ctx.save();
-      ctx.globalAlpha = 0.28 * fade;
-      const grad = ctx.createRadialGradient(st.x, st.y, 8, st.x, st.y, st.r);
-      if (st.cloak) {
-        grad.addColorStop(0, 'rgba(255,140,40,0.85)');
-        grad.addColorStop(0.65, 'rgba(230,45,30,0.45)');
-        grad.addColorStop(1, 'rgba(230,45,30,0)');
-      } else {
-        grad.addColorStop(0, 'rgba(160,235,255,0.85)');
-        grad.addColorStop(0.65, 'rgba(56,189,248,0.45)');
-        grad.addColorStop(1, 'rgba(56,189,248,0)');
-      }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.ellipse(st.x, st.y, st.r, st.r * 0.72, 0, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = st.cloak ? '#ffb347' : '#bae6fd';
-      ctx.lineWidth = 2.5;
-      for (let k = 0; k < 3; k++) {
-        const a = st.age * 5.5 + k * TAU / 3;
-        ctx.beginPath();
-        ctx.ellipse(st.x, st.y, st.r * (0.4 + k * 0.22), st.r * 0.72 * (0.4 + k * 0.22), 0, a, a + 1.8);
-        ctx.stroke();
-      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#070b18';
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.36;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     }
-
-    // Bijuu gravity pull ring
-    for (const b of s.bijuuDrops) {
-      const p = clamp(b.age / b.chargeTime, 0, 1);
+    // Vacuum wind swirl at Lv.7 target landing zone
+    for (const b of s.bijuuShots) {
+      const p = clamp(b.age / b.flyDur, 0, 1);
       ctx.save();
-      ctx.globalAlpha = 0.35 + p * 0.45;
-      ctx.strokeStyle = b.cloak ? '#ff5722' : '#38bdf8';
-      ctx.lineWidth = 3 + p * 3;
+      ctx.globalAlpha = 0.45 + p * 0.35;
+      ctx.strokeStyle = b.stage >= 2 ? '#fbbf24' : '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = -s.clock * 120;
       const curR = b.p.pullRadius * (1 - p * 0.35);
       ctx.beginPath();
-      ctx.ellipse(b.x, b.y, curR, curR * 0.72, 0, 0, TAU);
+      ctx.ellipse(b.tx, b.ty, curR, curR * 0.68, 0, 0, TAU);
       ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(b.x, b.y, b.p.blastRadius * 0.68, b.p.blastRadius * 0.68 * 0.72, 0, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Cloak ground ring (Stage 1 Red -> Stage 2 Gold -> Stage 3 Six Paths Magatama Ring)
-    if (s.cloak.active) {
-      ctx.save();
-      ctx.globalAlpha = s.cloak.stage >= 3 ? 0.72 : 0.55;
-      ctx.strokeStyle = s.cloak.stage >= 3 ? '#fef08a' : s.cloak.stage === 2 ? '#fbbf24' : '#ff4d2e';
-      ctx.lineWidth = s.cloak.stage >= 3 ? 3.5 : 3;
-      const rx = (s.cloak.stage >= 3 ? 34 : 28) + Math.sin(s.clock * 9) * 3;
-      ctx.beginPath();
-      ctx.ellipse(s.owner.x, s.owner.y, rx, rx * 0.62, 0, 0, TAU);
-      ctx.stroke();
-      if (s.cloak.stage >= 3) {
-        // 6 glowing Six Paths magatama dots circling the ground ring
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.5;
-        for (let k = 0; k < 6; k++) {
-          const a = s.clock * 2.2 + k * TAU / 6;
-          const mx = s.owner.x + Math.cos(a) * rx;
-          const my = s.owner.y + Math.sin(a) * rx * 0.62;
-          ctx.beginPath();
-          ctx.arc(mx, my, 3.2, 0, TAU);
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
       ctx.restore();
     }
   }
 
   function drawActorsAndVfx(ctx, s) {
-    // Draw Shadow Clones
+    // 1. Shadow Clones (using unified NarutoArt + matching 3-stage forms!)
     for (const c of s.clones) {
-      // Ground shadow
       ctx.save();
-      ctx.fillStyle = s.cloak.active ? 'rgba(255,70,30,0.28)' : 'rgba(56,189,248,0.28)';
+      ctx.fillStyle = s.cloak.stage >= 2 ? 'rgba(251,191,36,0.28)' : s.cloak.stage === 1 ? 'rgba(255,70,30,0.28)' : 'rgba(56,189,248,0.25)';
       ctx.beginPath();
-      ctx.ellipse(c.x, c.y, 16, 8, 0, 0, TAU);
+      ctx.ellipse(c.x, c.y, 15, 7, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
       if (G.NarutoArt?.loaded) {
         const stName = c.moving ? 'walk' : (c.pose ? 'cast' : 'idle');
-        const cPose = c.pose ? { ...c.pose, moving: c.moving } : null;
         G.NarutoArt.draw(ctx, { x: c.x, y: c.y, anim: { dir: c.dir } }, {
           x: c.x, y: c.y, height: 60, state: stName, time: s.clock + c.id * 0.21,
-          dir: c.dir, pose: cPose, alpha: 0.90, kyuubi: s.cloak.active, cloakStage: s.cloak.stage, cloakAge: s.cloak.age, isClone: true,
+          dir: c.dir, pose: c.pose, alpha: 0.92, cloakStage: s.cloak.stage, isClone: true,
         });
       }
     }
 
-    // Draw Naruko over Naruto when Sexy Jutsu is active
+    // 2. Owner-only Naruko during Sexy Jutsu
     if (s.sexy && narukoReady) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      const h = 66, w = h * (narukoImg.naturalWidth / narukoImg.naturalHeight);
-      const bob = Math.sin(s.clock * 12) * 2.5;
+      const h = 64, w = h * (narukoImg.naturalWidth / narukoImg.naturalHeight);
+      const bob = Math.sin(s.clock * 11) * 2.2;
       ctx.drawImage(narukoImg, Math.round(s.owner.x - w / 2), Math.round(s.owner.y - h + bob), Math.round(w), Math.round(h));
       ctx.restore();
     }
 
-    // Draw Flying Rasengan Orbs (clear spinning chakra sphere + spiral arcs)
+    // 3. Giant Fuma Shurikens & Split Blades (Authored Steel Props!)
+    for (const f of s.fumaShots) {
+      G.NarutoArt?.drawProp(ctx, 'fumaShuriken', f.x, f.y, { size: 54, rotation: f.age * 20 });
+    }
+    for (const b of s.blades) {
+      if (b.kind === 'kunai') {
+        G.NarutoArt?.drawProp(ctx, 'kunai', b.x, b.y, { size: 32, rotation: b.angle });
+      } else {
+        G.NarutoArt?.drawProp(ctx, 'fumaShuriken', b.x, b.y, { size: 30, rotation: b.age * 24 });
+      }
+    }
+
+    // 4. Physical Charging Rasengan & Planetary Rasengan Orbs (Authored Prop!)
     for (const r of s.rasengans) {
       if (!r.launched) continue;
-      const orbR = r.p.orbSize * 0.9;
-      const isGold = r.stage >= 2, isRed = r.stage === 1;
-      ctx.save();
-      ctx.translate(r.x, r.y);
-      ctx.fillStyle = isGold ? 'rgba(251,191,36,0.38)' : isRed ? 'rgba(255,90,40,0.38)' : 'rgba(56,189,248,0.38)';
-      ctx.beginPath();
-      ctx.arc(0, 0, orbR * 1.25, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = isGold ? '#fef08a' : isRed ? '#ffedd5' : '#e0f7ff';
-      ctx.beginPath();
-      ctx.arc(0, 0, orbR * 0.72, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = isGold ? '#f59e0b' : isRed ? '#ff4500' : '#0284c7';
-      ctx.lineWidth = 2.4;
-      for (let k = 0; k < 3; k++) {
-        const a = s.clock * 18 + k * TAU / 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, orbR * 0.95, a, a + 1.4);
-        ctx.stroke();
+      const propKey = r.stage >= 2 ? 'goldRasengan' : 'rasengan';
+      G.NarutoArt?.drawProp(ctx, propKey, r.x, r.y, { size: r.p.orbSize, rotation: s.clock * 16 });
+      if (r.p.planetary) {
+        // Lv.5 Planetary Rasengan: 3 mini-Rasengan moons orbiting the main orb!
+        for (let k = 0; k < 3; k++) {
+          const a = s.clock * 11 + k * TAU / 3;
+          G.NarutoArt?.drawProp(ctx, propKey, r.x + Math.cos(a) * 38, r.y + Math.sin(a) * 28, { size: 28, rotation: -s.clock * 20 });
+        }
       }
-      ctx.restore();
     }
 
-    // Draw Flying Rasenshurikens
-    for (const sh of s.shurikens) {
-      ctx.save();
-      ctx.translate(sh.x, sh.y);
-      ctx.rotate(sh.age * 18);
-      const r = sh.p.projSize * 1.45;
-      const c1 = sh.cloak ? '#ff8a2a' : '#38bdf8';
-      const c2 = sh.cloak ? '#fff0c2' : '#e0f7ff';
-      for (let b = 0; b < 4; b++) {
-        ctx.save();
-        ctx.rotate(b * Math.PI / 2);
-        ctx.fillStyle = c1;
-        ctx.beginPath();
-        ctx.moveTo(0, -r * 0.22);
-        ctx.quadraticCurveTo(r * 0.75, -r * 0.45, r * 1.3, 0);
-        ctx.quadraticCurveTo(r * 0.65, r * 0.28, 0, r * 0.22);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = c2;
-        ctx.beginPath();
-        ctx.moveTo(0, -r * 0.1);
-        ctx.quadraticCurveTo(r * 0.6, -r * 0.22, r * 1.05, 0);
-        ctx.quadraticCurveTo(r * 0.5, r * 0.12, 0, r * 0.1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.42, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Draw Rasenshuriken Vortex Domes
-    for (const dm of s.domes) {
-      const p = clamp(dm.age / dm.ttl, 0, 1);
-      const curR = dm.p.radius * (0.35 + 0.65 * Math.sin(Math.min(1, p * 2.2) * Math.PI / 2));
-      ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.72;
-      const grad = ctx.createRadialGradient(dm.x, dm.y, 4, dm.x, dm.y, curR);
-      if (dm.cloak) {
-        grad.addColorStop(0, '#fff7ed');
-        grad.addColorStop(0.45, 'rgba(255,140,40,0.75)');
-        grad.addColorStop(1, 'rgba(234,88,12,0)');
-      } else {
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.45, 'rgba(56,189,248,0.75)');
-        grad.addColorStop(1, 'rgba(14,165,233,0)');
-      }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(dm.x, dm.y, curR, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
-      for (let k = 0; k < 4; k++) {
-        const a = dm.age * 12 + k * Math.PI / 2;
-        ctx.beginPath();
-        ctx.arc(dm.x, dm.y, curR * (0.55 + (k % 2) * 0.28), a, a + 1.1);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Draw Lv.7 Falling Colossal Bijuu / Ultra-Big Ball Rasengan
-    for (const b of s.bijuuDrops) {
-      const p = clamp(b.age / b.chargeTime, 0, 1);
-      const dropY = b.y - (1 - p * p) * 230 - 30;
-      const orbR = 26 + p * 68;
-      ctx.save();
-      // Converging chakra beams
-      ctx.globalAlpha = 0.4 + p * 0.5;
-      for (let k = 0; k < 12; k++) {
-        const a = k * TAU / 12 + b.age * 4;
-        const outerR = orbR * 2.2 * (1 - p * 0.45);
-        ctx.strokeStyle = b.cloak ? (k % 2 ? '#ff6b35' : '#fde047') : (k % 2 ? '#38bdf8' : '#ffffff');
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(b.x + Math.cos(a) * outerR, dropY + Math.sin(a) * outerR);
-        ctx.lineTo(b.x + Math.cos(a) * orbR * 0.7, dropY + Math.sin(a) * orbR * 0.7);
-        ctx.stroke();
-      }
-      // Giant glowing orb
-      const grad = ctx.createRadialGradient(b.x, dropY, orbR * 0.1, b.x, dropY, orbR);
-      if (b.cloak) {
-        grad.addColorStop(0, '#fff7ed');
-        grad.addColorStop(0.45, '#ff4500');
-        grad.addColorStop(0.82, '#7c1123');
-        grad.addColorStop(1, 'rgba(30,10,20,0)');
-      } else {
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.45, '#7dd3fc');
-        grad.addColorStop(0.82, '#0284c7');
-        grad.addColorStop(1, 'rgba(2,132,199,0)');
-      }
-      ctx.globalAlpha = 0.96;
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(b.x, dropY, orbR, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.5;
-      for (let k = 0; k < 4; k++) {
-        const a = b.age * 11 + k * Math.PI / 2;
-        ctx.beginPath();
-        ctx.ellipse(b.x, dropY, orbR * 0.85, orbR * 0.48, a, 0, Math.PI * 1.4);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Draw Stage 3 Six Paths Truth-Seeking Ball projectiles
+    // 5. Stage 3 Six Paths Homing Truth-Seeking Balls (Authored Prop!)
     for (const ob of s.truthOrbs) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(254,240,138,0.65)';
-      ctx.beginPath();
-      ctx.arc(ob.x, ob.y, 11, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#09090f';
-      ctx.beginPath();
-      ctx.arc(ob.x, ob.y, 7.5, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.restore();
+      G.NarutoArt?.drawProp(ctx, 'truthOrb', ob.x, ob.y, { size: 30, rotation: ob.age * 10 });
     }
 
-    // Draw Blasts (crisp hollow shockwave rings + spiral lines — NO screen-blinding solid blobs!)
-    for (const bl of s.blasts) {
-      const p = clamp(bl.age / bl.life, 0, 1);
-      const ease = 1 - Math.pow(1 - p, 3);
-      const curR = bl.r * (0.25 + 0.75 * ease);
-      ctx.save();
-      const isGold = bl.kind.includes('gold') || bl.kind === 'six-orb';
-      const isWarm = bl.kind.includes('kyuubi') && !isGold;
-      const isPink = bl.kind.includes('heart');
-      const isBijuu = bl.kind.startsWith('bijuu');
-      const mainCol = isPink ? '#ff5ca8' : isGold ? '#fbbf24' : isWarm ? '#ff5722' : '#38bdf8';
-      const subCol = isPink ? '#fbcfe8' : isGold ? '#fef08a' : isWarm ? '#fed7aa' : '#bae6fd';
-
-      // Subtle translucent center wash ONLY for major finishers (bijuu / rasengan / heart-burst), never blinding
-      if (isBijuu || bl.kind.startsWith('rasengan') || bl.kind === 'heart-burst') {
-        ctx.globalAlpha = (1 - p) * (isBijuu ? 0.24 : 0.16);
-        ctx.fillStyle = mainCol;
-        ctx.beginPath();
-        ctx.arc(bl.x, bl.y, curR, 0, TAU);
-        ctx.fill();
-      }
-
-      // Crisp expanding outer shockwave ring
-      ctx.globalAlpha = (1 - p) * (isBijuu ? 0.92 : 0.75);
-      ctx.strokeStyle = mainCol;
-      ctx.lineWidth = isBijuu ? 6 * (1 - p * 0.5) : 3.2 * (1 - p * 0.4);
-      ctx.beginPath();
-      ctx.arc(bl.x, bl.y, curR, 0, TAU);
-      ctx.stroke();
-
-      // Inner spinning chakra / wind accent arcs so every skill reads clearly
-      ctx.globalAlpha = (1 - p) * 0.82;
-      ctx.strokeStyle = subCol;
-      ctx.lineWidth = isBijuu ? 3.5 : 2;
-      const arcs = isBijuu ? 6 : 3;
-      for (let k = 0; k < arcs; k++) {
-        const a = bl.age * 9 + k * TAU / arcs;
-        ctx.beginPath();
-        ctx.arc(bl.x, bl.y, curR * 0.62, a, a + 0.95);
-        ctx.stroke();
-      }
-
-      if (bl.label && bl.age < 0.05 && G.FX?.dmgText) {
-        G.FX.dmgText(bl.x, bl.y - 60, bl.label, isPink ? '#ff77b8' : isGold ? '#fde047' : isWarm ? '#ff8a2a' : '#7dd3fc');
-      }
-      ctx.restore();
+    // 6. Lv.7 Flying Colossal Bijuu / Wind Rasenshuriken (Authored Prop!)
+    for (const b of s.bijuuShots) {
+      const p = clamp(b.age / b.flyDur, 0, 1);
+      const propKey = b.stage >= 2 ? 'bijuuShuriken' : 'rasenshuriken';
+      G.NarutoArt?.drawProp(ctx, propKey, b.x, b.y, { size: 78 + p * 56, rotation: b.age * 18 });
     }
 
-    // Draw Particles
+    // 7. Lv.7 Towering Manga-Style Skyward Chakra Pillar (Authored Prop anchored to ground!)
+    for (const pl of s.pillars) {
+      const p = clamp(pl.age / pl.life, 0, 1);
+      const grow = Math.min(1, p * 5.5);
+      const fade = p > 0.55 ? (1 - (p - 0.55) / 0.45) : 1;
+      G.NarutoArt?.drawProp(ctx, 'chakraPillar', pl.x, pl.y + 12, {
+        size: 260,
+        scaleX: (0.7 + grow * 0.55) * (0.85 + (1 - fade) * 0.25),
+        scaleY: 0.4 + grow * 1.45,
+        alpha: fade * 0.96,
+      });
+    }
+
+    // 8. Crisp Particles (Puffy white smoke, hearts, crimson jets, sparks)
     for (const pt of s.particles) {
       const p = clamp(pt.age / pt.life, 0, 1);
       ctx.save();
@@ -1223,14 +944,14 @@
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.r * (pt.kind === 'smoke' ? (0.7 + p * 0.8) : 1), 0, TAU);
+        ctx.arc(pt.x, pt.y, pt.r * (pt.kind === 'smoke' ? (0.7 + p * 0.75) : 1), 0, TAU);
         ctx.fill();
       }
       ctx.restore();
     }
   }
 
-  // --- Combat Hooks (matching Deidara's exact G.Combat contract) ---
+  // --- Combat Hooks ---
   const prevTick = C.tick;
   C.tick = function (dt, owner, ...args) {
     const res = prevTick.call(this, dt, owner, ...args);
@@ -1255,39 +976,16 @@
   const prevDrawAir = C.drawAirFields;
   C.drawAirFields = function (ctx) {
     const res = prevDrawAir.call(this, ctx);
-    for (const s of states.values()) {
-      if (!stateLegal(s)) continue;
-      drawActorsAndVfx(ctx, s);
-      // Keep screenFlash ultra-subtle (max 0.11 alpha) so the screen never strobes/blinds
-      if (s.screenFlash) {
-        const p = clamp(s.screenFlash.age / s.screenFlash.life, 0, 1);
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = (1 - p) * 0.11;
-        ctx.fillStyle = s.screenFlash.color;
-        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-        ctx.restore();
-      }
-    }
+    for (const s of states.values()) if (stateLegal(s)) drawActorsAndVfx(ctx, s);
     return res;
   };
 
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('naruto-clone-squad', (player, move) => {
-      const sp = profile(player, move);
-      return { 影分身上限: sp.maxClones };
-    });
-    G.JujutsuGrowth.registerQuantityConsumer('naruto-rasengan-rush', (player, move) => {
-      const sp = profile(player, move);
-      return { 螺旋丸連發: sp.bursts };
-    });
-    G.JujutsuGrowth.registerQuantityConsumer('naruto-rasenshuriken-v2', (player, move) => {
-      const sp = profile(player, move);
-      return { 螺旋手裏劍數: sp.count };
-    });
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-clone-squad', (player, move) => ({ 影分身上限: profile(player, move).maxClones }));
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-shuriken-clone', (player, move) => ({ 分裂手裏劍數: profile(player, move).splitCount }));
+    G.JujutsuGrowth.registerQuantityConsumer('naruto-rasengan-rush', (player, move) => ({ 螺旋丸連發: profile(player, move).bursts }));
   }
 
-  // Damage mitigation & Kyuubi Lv.3 once-per-run lethal save
   if (G.Player?.prototype?.hurt) {
     const origHurt = G.Player.prototype.hurt;
     G.Player.prototype.hurt = function (dmg, ...rest) {
