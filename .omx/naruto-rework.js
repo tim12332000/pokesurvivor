@@ -630,13 +630,13 @@
       } else {
         c.moving = false;
       }
-      // Clone punch (56px small AOE + knockback + gem magnet nearby!)
+      // Clone punch (52px small AOE + knockback + gem magnet nearby!)
       magnetGems(s, c.x, c.y, 76);
       c.punchCd -= dt;
-      if (c.punchCd <= 0 && near && dist(c.x, c.y, near.x, near.y) <= 56) {
+      if (c.punchCd <= 0 && near && dist(c.x, c.y, near.x, near.y) <= 52) {
         c.punchCd = c.punchRate;
         const aim = Math.atan2(near.y - c.y, near.x - c.x);
-        c.pose = { kind: 'punch', phase: 'release', age: 0, phaseAge: 0, duration: 0.26, phaseDuration: 0.26, aim };
+        c.pose = { kind: 'punch', phase: 'punch', age: 0, phaseAge: 0, duration: 0.24, phaseDuration: 0.24, aim, moving: c.moving };
         for (const e of enemiesIn(near.x, near.y, 52)) {
           deal(s, e, c.dmg, 'fighting', 32, c.x, c.y, mClones?.id || 'naruto-shadow-clones', s.cloak.active ? '#ff7a32' : '#7dd3fc');
         }
@@ -916,10 +916,11 @@
         ctx.drawImage(narukoImg, Math.round(c.x - w / 2), Math.round(c.y - h), Math.round(w), Math.round(h));
         ctx.restore();
       } else if (G.NarutoArt?.loaded) {
-        const stName = c.pose ? 'cast' : (c.moving ? 'walk' : 'idle');
+        const stName = c.moving ? 'walk' : (c.pose ? 'cast' : 'idle');
+        const cPose = c.pose ? { ...c.pose, moving: c.moving } : null;
         G.NarutoArt.draw(ctx, { x: c.x, y: c.y, anim: { dir: c.dir } }, {
           x: c.x, y: c.y, height: 60, state: stName, time: s.clock + c.id * 0.21,
-          dir: c.dir, pose: c.pose, alpha: 0.90, kyuubi: s.cloak.active, cloakAge: s.cloak.age, isClone: true,
+          dir: c.dir, pose: cPose, alpha: 0.90, kyuubi: s.cloak.active, cloakAge: s.cloak.age, isClone: true,
         });
       }
     }

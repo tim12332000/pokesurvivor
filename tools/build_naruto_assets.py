@@ -119,9 +119,9 @@ def build_body_atlas(common: list[list[np.ndarray]], skills: list[list[np.ndarra
         'run1': common[3][0],
         'run2': common[3][2],
         'seal': skills[0][1],         # Shadow clone cross-finger seal
-        'charge': skills[1][1],       # Forming glowing blue Rasengan
-        'release': skills[1][2],      # Thrusting Rasengan forward
-        'recover': skills[2][2],      # Extended throw / release follow-through
+        'charge': skills[1][1],       # Forming glowing blue Rasengan (upright centered)
+        'release': skills[1][1],      # Centered Rasengan thrust without forward lunge slide
+        'recover': common[7][1],      # Crisp upright ninja punch (for shadow clones & melee)
         'shout': skills[3][1],        # Power stance / battle cry
         'summon': skills[3][2],       # Summoning palm slam / ultimate
         'hurt': common[1][2],         # Recoil hurt
@@ -134,8 +134,8 @@ def build_body_atlas(common: list[list[np.ndarray]], skills: list[list[np.ndarra
         'frontRun2': common[2][2],
         'frontSeal': common[5][0],    # Front hand-seal stance
         'frontCharge': skills[1][1],  # Holding glowing Rasengan
-        'frontRelease': skills[1][2], # Thrusting Rasengan
-        'frontRecover': skills[2][3], # Follow-through recover
+        'frontRelease': skills[1][1], # Centered Rasengan without lunge slide
+        'frontRecover': common[7][1], # Upright punch
         'frontShout': skills[3][1],   # Power stance
         'frontSummon': skills[3][2],  # Summoning palm slam
 
@@ -158,8 +158,8 @@ def build_body_atlas(common: list[list[np.ndarray]], skills: list[list[np.ndarra
     common_scale = body_height / common_ref_h
     skills_scale = body_height / skills_ref_h
     from_skills = {
-        'seal', 'charge', 'release', 'recover', 'shout', 'summon',
-        'frontCharge', 'frontRelease', 'frontRecover', 'frontShout', 'frontSummon',
+        'seal', 'charge', 'release', 'shout', 'summon',
+        'frontCharge', 'frontRelease', 'frontShout', 'frontSummon',
     }
 
     cell_w, cell_h = 128, 104
