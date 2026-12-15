@@ -1,7 +1,7 @@
 // Each ninja learns signature choices at their explicit or default milestones.
 (() => {
   const sandShieldId='naruto-sand-shield', sandGuardId='naruto-sand-guard', basicId='naruto-gaara';
-  const narutoAutomatic=new Set(['naruto-shadow-clones','naruto-sexy-jutsu','naruto-naruto','naruto-rasenshuriken','naruto-toad-summon','naruto-nine-tails-cloak','naruto-bijuu-rasengan']);
+  const narutoAutomatic=new Set(['naruto-shadow-clones','naruto-sexy-jutsu','naruto-naruto','naruto-rasenshuriken','naruto-nine-tails-cloak','naruto-bijuu-rasengan']);
   function migrateNarutoAutomatic(player){
     if(player.mon?.dex!==30001)return;
     for(const move of player.moves)if(narutoAutomatic.has(move.id)){

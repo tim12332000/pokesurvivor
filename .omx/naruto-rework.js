@@ -139,10 +139,10 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'naruto-clone-squad');
 
     if (mode === 'naruto-clone-squad') {
-      const maxClones = Math.min(10, 2 + L + Math.floor((Q + 1) / 2)); // Lv.1..5 => 3..7 (+Q up to 10)
+      const maxClones = Math.min(16, 2 + L + Q); // Lv.1..5 => 3..7, 數量卡每選 1 次直接 +1（最高 16）
       return {
         kind: 'clones', L, Q, maxClones,
-        spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 3 ? 1 : 0)),
+        spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 2 ? 1 : 0)),
         cd: Math.max(2.0, (3.6 - (L - 1) * 0.15) * cdMul),
         dmg: [38, 48, 58, 70, 84][L - 1] * atk,
         punchCd: Math.max(0.65, 0.90 - (L - 1) * 0.04),
@@ -152,7 +152,7 @@
       };
     }
     if (mode === 'naruto-shuriken-clone') {
-      const splitCount = Math.min(15, [5, 7, 9, 11, 13][L - 1] + Math.floor(Q / 2) * 2);
+      const splitCount = Math.min(20, [5, 7, 9, 11, 13][L - 1] + Q); // 數量卡每選 1 次直接 +1（最高 20）
       return {
         kind: 'fuma', L, Q, splitCount,
         cd: Math.max(2.6, (5.0 - (L - 1) * 0.25) * cdMul),
@@ -163,7 +163,7 @@
       };
     }
     if (mode === 'naruto-rasengan-rush') {
-      const bursts = Math.min(5, [1, 2, 2, 3, 3][L - 1] + Math.floor(Q / 2));
+      const bursts = Math.min(8, [1, 2, 2, 3, 3][L - 1] + Q); // 數量卡每選 1 次直接 +1（最高 8）
       const tierNames = ['螺旋丸', '雙連螺旋丸', '大玉螺旋丸', '超大玉連彈', '行星螺旋丸'];
       return {
         kind: 'rasengan', L, Q, bursts,
@@ -533,13 +533,6 @@
       const p = profile(owner, mSexy);
       if (castSexy(s, mSexy)) { s.cooldowns.sexy = p.cd; mSexy.t = p.cd; }
       else s.cooldowns.sexy = 0.4;
-    }
-
-    const mToad = moveByMode(owner, 'naruto-toad-gamabunta');
-    if (mToad && s.cooldowns.toad <= 0) {
-      const p = profile(owner, mToad);
-      if (castToad(s, mToad)) { s.cooldowns.toad = p.cd; mToad.t = p.cd; }
-      else s.cooldowns.toad = 0.55;
     }
 
     const mCloak = moveByMode(owner, 'naruto-kyuubi-cloak');
