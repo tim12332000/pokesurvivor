@@ -38,7 +38,7 @@
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
     const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v4':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];

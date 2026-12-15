@@ -82,15 +82,14 @@ def extract_grid(path: Path, cols: int, rows: int) -> list[list[np.ndarray]]:
     return grid
 
 
-def build_portrait(skills: list[list[np.ndarray]]) -> dict:
-    # Use Row 1 Col 1 (confident Naruto holding glowing Rasengan in front of chest)
-    crop_arr = skills[1][1]
+def build_portrait(common: list[list[np.ndarray]]) -> dict:
+    # Standard standing front idle pose (matching other heroes without special showcase pose)
+    crop_arr = common[0][0]
     crop = Image.fromarray(crop_arr)
     target_w, target_h = 96, 112
     scale = min((target_w - 6) / crop.width, (target_h - 6) / crop.height)
     nw, nh = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
     resized = crop.resize((nw, nh), Image.Resampling.LANCZOS)
-    # Sharpen alpha edges to stay crisp on pixel-art UI
     arr = np.array(resized, dtype=np.uint8)
     arr[arr[:, :, 3] < 96] = 0
     arr[arr[:, :, 3] >= 96, 3] = 255
@@ -104,7 +103,7 @@ def build_portrait(skills: list[list[np.ndarray]]) -> dict:
     canvas.save(PORTRAIT_OUT, optimize=True)
     return {
         'source': '.omx/naruto/portraits/naruto.png',
-        'sourceSha256': hashlib.sha256(SKILLS_SRC.read_bytes()).hexdigest(),
+        'sourceSha256': hashlib.sha256(COMMON_SRC.read_bytes()).hexdigest(),
         'sha256': hashlib.sha256(PORTRAIT_OUT.read_bytes()).hexdigest(),
         'size': [target_w, target_h],
         'anchor': [48, 110],
@@ -219,7 +218,7 @@ def main():
     common = extract_grid(COMMON_SRC, 4, 8)
     skills = extract_grid(SKILLS_SRC, 4, 4)
 
-    portrait_meta = build_portrait(skills)
+    portrait_meta = build_portrait(common)
     body_sheet = build_body_atlas(common, skills)
 
     meta = {
