@@ -27,11 +27,11 @@
   const states = new Map();
   let serial = 0;
 
-  // Dedicated Naruko pixel sprite for Sexy/Harem Jutsu
+  // Dedicated cute chibi Naruko pixel sprite for Sexy Jutsu (owner-only)
   const narukoImg = new Image();
   let narukoReady = false;
   narukoImg.onload = () => { narukoReady = narukoImg.naturalWidth > 0 && narukoImg.naturalHeight > 0; };
-  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261213pose';
+  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215cute';
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -351,26 +351,19 @@
     return false;
   }
 
-  // --- Skill 2: Sexy / Harem Jutsu ---
+  // --- Skill 2: Sexy Jutsu (Owner-only) ---
   function castSexy(s, m) {
     if (s.sexy) return false;
     const p = profile(s.owner, m);
     const target = densestCluster(s.owner, p.range, 160);
     if (!target) return false;
-    const participating = Math.min(p.haremCap, s.clones.length);
     s.sexy = {
       m, p, age: 0, ttl: p.duration, pulseT: 0.15,
-      haremCount: participating,
-      haremBonus: Math.min(1.2, participating * 0.15),
     };
     spawnPoof(s, s.owner.x, s.owner.y, true);
-    spawnHearts(s, s.owner.x, s.owner.y, 6);
-    for (let i = 0; i < participating; i++) {
-      spawnPoof(s, s.clones[i].x, s.clones[i].y, false);
-      spawnHearts(s, s.clones[i].x, s.clones[i].y, 3);
-    }
+    spawnHearts(s, s.owner.x, s.owner.y, 7);
     if (G.FX?.dmgText) {
-      G.FX.dmgText(s.owner.x, s.owner.y - 68, participating > 0 ? '後宮之術！' : '色誘之術！', '#ff77b8');
+      G.FX.dmgText(s.owner.x, s.owner.y - 68, '色誘之術！', '#ff77b8');
     }
     playSfxThrottled(s, 'level', 0.5);
     return true;
@@ -643,38 +636,32 @@
       }
     }
 
-    // Update Sexy / Harem Jutsu
+    // Update Sexy Jutsu (Owner-only)
     if (s.sexy) {
       const sx = s.sexy;
       sx.age += dt;
       sx.pulseT -= dt;
       if (sx.pulseT <= 0) {
         sx.pulseT = 0.65;
-        const sources = [{ x: owner.x, y: owner.y }, ...s.clones.slice(0, sx.haremCount).map(c => ({ x: c.x, y: c.y }))];
-        const hitSet = new Set();
-        for (const src of sources) {
-          spawnHearts(s, src.x, src.y, 2);
-          for (const e of enemiesIn(src.x, src.y, sx.p.radius * (src === sources[0] ? 1 : 0.72))) {
-            if (hitSet.has(e) || !clearPath(src.x, src.y, e.x, e.y, 1, e)) continue;
-            hitSet.add(e);
-            s.vulns.set(e, { bonus: sx.p.vulnBonus, until: s.clock + 5.0 });
-            if (e.applySlow) e.applySlow(strong(e) ? 0.35 : 0.82, 1.0);
-            deal(s, e, sx.p.pulseDmg, 'fairy', 14, src.x, src.y, sx.m.id, '#ff69b4');
-          }
+        spawnHearts(s, owner.x, owner.y, 4);
+        for (const e of enemiesIn(owner.x, owner.y, sx.p.radius)) {
+          if (!clearPath(owner.x, owner.y, e.x, e.y, 1, e)) continue;
+          s.vulns.set(e, { bonus: sx.p.vulnBonus, until: s.clock + 5.0 });
+          if (e.applySlow) e.applySlow(strong(e) ? 0.35 : 0.82, 1.0);
+          deal(s, e, sx.p.pulseDmg, 'fairy', 14, owner.x, owner.y, sx.m.id, '#ff69b4');
         }
         s.blasts.push({ x: owner.x, y: owner.y, r: sx.p.radius, age: 0, life: 0.4, kind: 'heart' });
       }
       if (sx.age >= sx.ttl) {
         // Nosebleed finale!
-        const finalDmg = sx.p.burstDmg * (1 + sx.haremBonus);
-        for (const e of enemiesIn(owner.x, owner.y, sx.p.radius * 1.08)) {
+        for (const e of enemiesIn(owner.x, owner.y, sx.p.radius * 1.1)) {
           if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
-            deal(s, e, finalDmg, 'fairy', 210, owner.x, owner.y, sx.m.id, '#ff3366');
+            deal(s, e, sx.p.burstDmg * 1.3, 'fairy', 210, owner.x, owner.y, sx.m.id, '#ff3366');
             spawnBloodGeyser(s, e.x, e.y);
           }
         }
         spawnPoof(s, owner.x, owner.y, true);
-        s.blasts.push({ x: owner.x, y: owner.y, r: sx.p.radius * 1.08, age: 0, life: 0.45, kind: 'heart-burst', label: '鼻血大噴發！' });
+        s.blasts.push({ x: owner.x, y: owner.y, r: sx.p.radius * 1.1, age: 0, life: 0.45, kind: 'heart-burst', label: '鼻血大噴發！' });
         playSfxThrottled(s, 'boom', 0.25);
         s.sexy = null;
       }
@@ -908,14 +895,7 @@
       ctx.ellipse(c.x, c.y, 16, 8, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
-      if (s.sexy && narukoReady) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        const h = 58, w = h * (narukoImg.naturalWidth / narukoImg.naturalHeight);
-        ctx.globalAlpha = 0.92;
-        ctx.drawImage(narukoImg, Math.round(c.x - w / 2), Math.round(c.y - h), Math.round(w), Math.round(h));
-        ctx.restore();
-      } else if (G.NarutoArt?.loaded) {
+      if (G.NarutoArt?.loaded) {
         const stName = c.moving ? 'walk' : (c.pose ? 'cast' : 'idle');
         const cPose = c.pose ? { ...c.pose, moving: c.moving } : null;
         G.NarutoArt.draw(ctx, { x: c.x, y: c.y, anim: { dir: c.dir } }, {
