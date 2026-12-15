@@ -21,7 +21,7 @@
     "body": {
       "source": "naruto/atlas-v1.png",
       "bodyHeight": 90,
-      "sha256": "288a33968d6749c0fd21009b9672050221cb1a93983bbf4f40883d21b60a9548",
+      "sha256": "e2a241c0fc5fb867a9f7e54b32da9f7748155a50e47069fbe4a434e6643fa9a4",
       "frames": {
         "idle": {
           "rect": [
@@ -130,8 +130,8 @@
             100
           ],
           "bodyHeight": 90,
-          "visibleHeight": 86,
-          "visibleWidth": 105,
+          "visibleHeight": 90,
+          "visibleWidth": 72,
           "handSocket": [
             32,
             -48
@@ -149,8 +149,8 @@
             100
           ],
           "bodyHeight": 90,
-          "visibleHeight": 88,
-          "visibleWidth": 102,
+          "visibleHeight": 91,
+          "visibleWidth": 79,
           "handSocket": [
             32,
             -48
@@ -358,8 +358,8 @@
             100
           ],
           "bodyHeight": 90,
-          "visibleHeight": 86,
-          "visibleWidth": 105,
+          "visibleHeight": 90,
+          "visibleWidth": 72,
           "handSocket": [
             14,
             -46
@@ -377,8 +377,8 @@
             100
           ],
           "bodyHeight": 90,
-          "visibleHeight": 87,
-          "visibleWidth": 70,
+          "visibleHeight": 91,
+          "visibleWidth": 79,
           "handSocket": [
             14,
             -46

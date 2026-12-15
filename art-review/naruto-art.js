@@ -102,6 +102,7 @@
       key = age < 0.22 ? 'exhausted' : 'faint';
     } else if (phase) {
       if (phase === 'seal') key = named('seal');
+      else if (phase === 'punch') key = named('recover');
       else if (phase === 'charge') key = named('charge');
       else if (phase === 'release') key = named('release');
       else if (phase === 'recover') key = named('recover');

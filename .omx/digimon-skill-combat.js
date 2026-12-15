@@ -334,6 +334,7 @@
     if(m.narutoSkill&&m.dmg>0&&!G.NarutoSupport?.supports(m.digiMode))m.dmg*=G.NarutoSupport?.takeAttackBonus(pl)||1;
     if(m.id==='naruto-lee')return startWhirlwind(pl,m);
     if(m.id==='naruto-naruto') {
+      if(G.NarutoRework)return false;
       if(rasenganFor(pl))return false;
       field(pl,m,'rasengan',{phase:'charge',phaseAge:0,aim:pl.aim,hits:new Set(),stationary:pl===G.Game.player});
       if(pl===G.Game.player&&G.FX?.dmgText)G.FX.dmgText(pl.x,pl.y-68,'超大玉・螺旋丸…！','#7ce2ff');
