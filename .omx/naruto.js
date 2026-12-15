@@ -38,7 +38,7 @@
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
     const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v4':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
@@ -354,7 +354,7 @@
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
   const kitLabels={30022:['漫步蜘蛛','蹦跳小兔','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
   const kitShortById={
-    'naruto-shadow-clones':'影分身','naruto-sexy-jutsu':'色誘之術','naruto-naruto':'螺旋丸','naruto-rasenshuriken':'螺旋手裏劍','naruto-toad-summon':'蛤蟆文太','naruto-nine-tails-cloak':'九尾外衣',
+    'naruto-shadow-clones':'影分身','naruto-rasenshuriken':'手裏劍分身','naruto-naruto':'螺旋丸','naruto-sexy-jutsu':'色誘之術','naruto-toad-summon':'蛤蟆文太','naruto-nine-tails-cloak':'九尾三階','naruto-bijuu-rasengan':'尾獸手裏劍',
     'naruto-sasuke':'千鳥','naruto-kusanagi':'草薙劍','naruto-fireball':'豪火球','naruto-sharingan':'寫輪眼','naruto-fuma-shuriken':'風魔手裏劍',
     'naruto-lee':'木葉旋風','naruto-lee-pursuit':'疾速追身','naruto-lotus':'表蓮華','naruto-lee-drunken':'醉拳','naruto-gates':'八門遁甲','naruto-reverse-lotus':'裏蓮華',
     'naruto-gaara':'砂時雨','naruto-sand-shield':'砂之盾','naruto-sand-coffin':'砂縛柩','naruto-sand-tsunami':'流砂瀑流','naruto-sand-prison':'流砂牢',

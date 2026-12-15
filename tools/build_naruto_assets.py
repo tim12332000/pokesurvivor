@@ -1,213 +1,241 @@
-"""Build unified high-clarity Naruto Uzumaki (dex 30001) atlas and portrait.
+"""Build Naruto Uzumaki v3 unified chibi pixel-art atlases (matching Deidara's quality).
 
-Packs 30 consistent poses from the authored redrawn sheets
-(`naruto-common-v1.png` & `naruto-skills-v2.png`) into Deidara's exact
-6x5 (768x520, cell 128x104, bodyHeight=92, anchor=[64,100]) atlas contract,
-and generates a crisp 96x112 Rasengan-holding portrait for character selection.
+Packs:
+  - .omx/naruto/portraits/naruto.png (96x112 standing portrait)
+  - art-review/naruto/atlas-v1.png (4x3 base Shippuden Naruto poses)
+  - art-review/naruto/forms-v1.png (4x3 Stage 1 One-Tail / Stage 2 Gold KCM2 / Stage 3 Six Paths Sage Mode)
+  - art-review/naruto/props-v1.png (4x2 crisp jutsu props: Fuma Shuriken, Kunai, Rasengan, Gold Rasengan,
+      Rasenshuriken, Bijuu Shuriken, Truth-Seeking Ball, Skyward Chakra Pillar)
+  - art-review/naruto-sexy-jutsu/naruko-sprite.png (matching-style Naruko)
+  - art-review/naruto-frames.json (metadata + SHA256 for build_digimon_site.py)
 """
 from __future__ import annotations
 
+from collections import deque
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import numpy as np
 from PIL import Image
 from scipy.ndimage import label, find_objects
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMON_SRC = ROOT / 'art-review' / 'redrawn' / 'naruto-common-v1.png'
-SKILLS_SRC = ROOT / 'art-review' / 'redrawn' / 'naruto-skills-v2.png'
+BRAIN = Path(r'C:\Users\Tim\.gemini\antigravity\brain\510c346e-9678-4f30-beb3-f2b0b420a631')
+SRC_DIR = ROOT / 'art-review' / 'naruto' / 'source'
 OUT_DIR = ROOT / 'art-review' / 'naruto'
 PORTRAIT_OUT = ROOT / '.omx' / 'naruto' / 'portraits' / 'naruto.png'
+NARUKO_OUT = ROOT / 'art-review' / 'naruto-sexy-jutsu' / 'naruko-sprite.png'
 
-BODY_KEYS = [
-    # Row 0 (Side-Right)
-    'idle', 'run1', 'run2', 'seal', 'charge', 'release',
-    # Row 1 (Side-Right actions + Damage/Faint)
-    'recover', 'shout', 'summon', 'hurt', 'exhausted', 'faint',
-    # Row 2 (Front)
-    'frontIdle', 'frontRun1', 'frontRun2', 'frontSeal', 'frontCharge', 'frontRelease',
-    # Row 3 (Front actions + Back base)
-    'frontRecover', 'frontShout', 'frontSummon', 'backIdle', 'backRun1', 'backRun2',
-    # Row 4 (Back actions)
-    'backSeal', 'backCharge', 'backRelease', 'backRecover', 'backShout', 'backSummon',
+SOURCES = {
+    'portrait': ('portrait-v3.jpg', BRAIN / 'portrait_base_v2_1797350162008.jpg'),
+    'body': ('body-v3.jpg', BRAIN / 'sheet_base_v2_1797350227568.jpg'),
+    'forms': ('forms-v3.jpg', BRAIN / 'naruto_transformations_sheet_v2_1797350181763.jpg'),
+    'props': ('props-v3.jpg', BRAIN / 'vfx_props_1797350121152.jpg'),
+    'naruko': ('naruko-v3.jpg', BRAIN / 'naruko_sexy_jutsu_1797350143227.jpg'),
+}
+
+BASE_KEYS = [
+    'idle', 'run1', 'run2', 'cast',
+    'frontIdle', 'frontRun1', 'frontRun2', 'frontCast',
+    'backIdle', 'backRun1', 'backRun2', 'hurt',
+]
+
+FORM_KEYS = [
+    's1_idle', 's1_run1', 's1_run2', 's1_frontIdle',
+    's2_idle', 's2_run1', 's2_run2', 's2_frontIdle',
+    's3_idle', 's3_run1', 's3_run2', 's3_frontIdle',
+]
+
+PROP_KEYS = [
+    'fumaShuriken', 'kunai', 'rasengan', 'goldRasengan',
+    'rasenshuriken', 'bijuuShuriken', 'truthOrb', 'chakraPillar',
 ]
 
 
-def extract_grid(path: Path, cols: int, rows: int) -> list[list[np.ndarray]]:
-    im = Image.open(path).convert('RGBA')
-    rgba = np.array(im, dtype=np.uint8)
+def remove_magenta_bg(im: Image.Image, aggressive_holes: bool = False) -> np.ndarray:
+    rgba = np.array(im.convert('RGBA'), dtype=np.uint8)
+    h, w, _ = rgba.shape
+    r = rgba[:, :, 0].astype(np.int16)
+    g = rgba[:, :, 1].astype(np.int16)
+    b = rgba[:, :, 2].astype(np.int16)
+    m = np.minimum(r, b) - g
+    cand = (m > 65) & (r > 130) & (b > 130) & (g < 145)
+
+    vis = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not vis[ny, nx] and cand[ny, nx]:
+                vis[ny, nx] = True
+                q.append((ny, nx))
+
+    if aggressive_holes:
+        strict_hole = (m > 48) & (r > 125) & (b > 125) & (g < 150)
+    else:
+        strict_hole = (m > 135) & (r > 180) & (b > 180) & (g < 85)
+    bg = vis | strict_hole
+    dil = bg.copy()
+    dil[1:, :] |= bg[:-1, :]
+    dil[:-1, :] |= bg[1:, :]
+    dil[:, 1:] |= bg[:, :-1]
+    dil[:, :-1] |= bg[:, 1:]
+    bg |= (dil & (~bg) & (m > 35) & (g < 150))
+    rgba[bg] = 0
+
+    dil2 = bg.copy()
+    dil2[1:, :] |= bg[:-1, :]
+    dil2[:-1, :] |= bg[1:, :]
+    dil2[:, 1:] |= bg[:, :-1]
+    dil2[:, :-1] |= bg[:, 1:]
+    edge = dil2 & (~bg) & (m > 20) & (r > 110) & (b > 110)
+    if np.any(edge):
+        rgba[edge, 0] = np.minimum(rgba[edge, 0], np.clip(g[edge] + 25, 0, 255).astype(np.uint8))
+        rgba[edge, 2] = np.minimum(rgba[edge, 2], np.clip(g[edge] + 25, 0, 255).astype(np.uint8))
+    return rgba
+
+
+def extract_grid(rgba: np.ndarray, cols: int, rows: int, min_area: int = 35) -> list[np.ndarray]:
     h, w, _ = rgba.shape
     cw, ch = w / cols, h / rows
-    grid: list[list[np.ndarray]] = []
+    cells = []
     for r in range(rows):
-        row_cells: list[np.ndarray] = []
         for c in range(cols):
             x0, y0 = int(round(c * cw)), int(round(r * ch))
             x1, y1 = int(round((c + 1) * cw)), int(round((r + 1) * ch))
             sub = rgba[y0:y1, x0:x1].copy()
-            sub[sub[:, :, 3] < 48] = 0
-            lbl, n = label(sub[:, :, 3] > 48)
+            lbl, n = label(sub[:, :, 3] > 60)
             if n > 0:
-                # Keep only the main character component (largest near cell center) + any large attached aura
-                cy_c, cx_c = sub.shape[0] * 0.5, sub.shape[1] * 0.5
-                comps = []
-                for i, sl in enumerate(find_objects(lbl), 1):
-                    if sl is None:
-                        continue
-                    mask = (lbl[sl] == i)
-                    area = int(mask.sum())
-                    if area < 35:
-                        continue
-                    by0, by1 = sl[0].start, sl[0].stop
-                    bx0, bx1 = sl[1].start, sl[1].stop
-                    # Reject tiny fragments hugging the outer border (bleed from adjacent cell)
-                    touch_edge = (bx0 <= 2 or bx1 >= sub.shape[1] - 2 or by0 <= 2 or by1 >= sub.shape[0] - 2)
-                    if touch_edge and area < 1800:
-                        continue
-                    dist = np.hypot((by0 + by1) * 0.5 - cy_c, (bx0 + bx1) * 0.5 - cx_c)
-                    comps.append((area, dist, i, sl))
                 keep = np.zeros(sub.shape[:2], dtype=bool)
-                if comps:
-                    comps.sort(key=lambda t: (-t[0], t[1]))
-                    main_area = comps[0][0]
-                    for area, dist, i, sl in comps:
-                        if area >= main_area * 0.08:
-                            keep[sl] |= (lbl[sl] == i)
+                for i, sl in enumerate(find_objects(lbl), 1):
+                    if sl is not None and (lbl[sl] == i).sum() >= min_area:
+                        keep[sl] |= (lbl[sl] == i)
                 sub[~keep] = 0
-            ys, xs = np.where(sub[:, :, 3] > 48)
-            assert len(xs) > 0, f'Empty cell ({r},{c}) in {path.name}'
-            row_cells.append(sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy())
-        grid.append(row_cells)
-    return grid
+            ys, xs = np.where(sub[:, :, 3] > 60)
+            assert len(xs) > 0, f'Empty cell ({r},{c})'
+            cells.append(sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy())
+    return cells
 
 
-def build_portrait(common: list[list[np.ndarray]]) -> dict:
-    # Standard standing front idle pose (matching other heroes without special showcase pose)
-    crop_arr = common[0][0]
-    crop = Image.fromarray(crop_arr)
-    target_w, target_h = 96, 112
-    scale = min((target_w - 6) / crop.width, (target_h - 6) / crop.height)
+def ensure_sources() -> dict[str, Path]:
+    SRC_DIR.mkdir(parents=True, exist_ok=True)
+    paths: dict[str, Path] = {}
+    for k, (fname, brain_path) in SOURCES.items():
+        dst = SRC_DIR / fname
+        if brain_path.exists():
+            shutil.copy2(brain_path, dst)
+        assert dst.exists(), f'Missing source {dst}'
+        paths[k] = dst
+    return paths
+
+
+def pack_portrait(src: Path) -> dict:
+    rgba = remove_magenta_bg(Image.open(src))
+    ys, xs = np.where(rgba[:, :, 3] > 60)
+    crop = Image.fromarray(rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    tw, th = 96, 112
+    scale = min((tw - 6) / crop.width, (th - 6) / crop.height)
     nw, nh = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
-    resized = crop.resize((nw, nh), Image.Resampling.LANCZOS)
-    arr = np.array(resized, dtype=np.uint8)
-    arr[arr[:, :, 3] < 96] = 0
-    arr[arr[:, :, 3] >= 96, 3] = 255
-    resized = Image.fromarray(arr)
-
-    canvas = Image.new('RGBA', (target_w, target_h), (0, 0, 0, 0))
-    px = (target_w - nw) // 2
-    py = target_h - 2 - nh
-    canvas.alpha_composite(resized, (px, py))
+    resized = crop.resize((nw, nh), Image.Resampling.NEAREST)
+    canvas = Image.new('RGBA', (tw, th), (0, 0, 0, 0))
+    canvas.alpha_composite(resized, ((tw - nw) // 2, th - 2 - nh))
     PORTRAIT_OUT.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(PORTRAIT_OUT, optimize=True)
     return {
         'source': '.omx/naruto/portraits/naruto.png',
-        'sourceSha256': hashlib.sha256(COMMON_SRC.read_bytes()).hexdigest(),
+        'sourceSha256': hashlib.sha256(src.read_bytes()).hexdigest(),
         'sha256': hashlib.sha256(PORTRAIT_OUT.read_bytes()).hexdigest(),
-        'size': [target_w, target_h],
+        'size': [tw, th],
         'anchor': [48, 110],
     }
 
 
-def build_body_atlas(common: list[list[np.ndarray]], skills: list[list[np.ndarray]]) -> dict:
-    # Map each of the 30 keys to the crispest matching authored pose
-    pose_map: dict[str, np.ndarray] = {
-        # Side-Right (Row 0 & Row 1)
-        'idle': common[1][0],
-        'run1': common[3][0],
-        'run2': common[3][2],
-        'seal': skills[0][1],         # Shadow clone cross-finger seal
-        'charge': skills[1][1],       # Forming glowing blue Rasengan (upright centered)
-        'release': skills[1][1],      # Centered Rasengan thrust without forward lunge slide
-        'recover': common[7][1],      # Crisp upright ninja punch (for shadow clones & melee)
-        'shout': skills[3][1],        # Power stance / battle cry
-        'summon': skills[3][2],       # Summoning palm slam / ultimate
-        'hurt': common[1][2],         # Recoil hurt
-        'exhausted': common[6][1],    # Kneeling exhausted
-        'faint': common[6][3],        # Fainted flat
+def pack_naruko(src: Path) -> None:
+    rgba = remove_magenta_bg(Image.open(src))
+    ys, xs = np.where(rgba[:, :, 3] > 60)
+    crop = Image.fromarray(rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    th = 96
+    tw = max(1, round(crop.width * th / crop.height))
+    out = crop.resize((tw, th), Image.Resampling.NEAREST)
+    NARUKO_OUT.parent.mkdir(parents=True, exist_ok=True)
+    out.save(NARUKO_OUT, optimize=True)
 
-        # Front (Row 2 & Row 3)
-        'frontIdle': common[0][0],
-        'frontRun1': common[2][0],
-        'frontRun2': common[2][2],
-        'frontSeal': common[5][0],    # Front hand-seal stance
-        'frontCharge': skills[1][1],  # Holding glowing Rasengan
-        'frontRelease': skills[1][1], # Centered Rasengan without lunge slide
-        'frontRecover': common[7][1], # Upright punch
-        'frontShout': skills[3][1],   # Power stance
-        'frontSummon': skills[3][2],  # Summoning palm slam
 
-        # Back (Row 3 & Row 4)
-        'backIdle': common[0][2],
-        'backRun1': common[4][0],
-        'backRun2': common[4][2],
-        'backSeal': common[5][2],
-        'backCharge': common[5][2],
-        'backRelease': common[5][3],
-        'backRecover': common[0][3],
-        'backShout': common[5][3],
-        'backSummon': common[5][2],
-    }
-
-    # Normalize each source sheet independently by its own standing height so all 30 poses match identically
-    common_ref_h = float(np.median([common[0][0].shape[0], common[1][0].shape[0], common[0][2].shape[0]]))
-    skills_ref_h = float(np.median([skills[0][1].shape[0], skills[1][1].shape[0], skills[3][0].shape[0]]))
-    body_height = 90
-    common_scale = body_height / common_ref_h
-    skills_scale = body_height / skills_ref_h
-    from_skills = {
-        'seal', 'charge', 'release', 'shout', 'summon',
-        'frontCharge', 'frontRelease', 'frontShout', 'frontSummon',
-    }
-
-    cell_w, cell_h = 128, 104
-    atlas = Image.new('RGBA', (cell_w * 6, cell_h * 5), (0, 0, 0, 0))
+def pack_char_sheet(src: Path, keys: list[str], out_name: str, body_height: int = 90) -> dict:
+    rgba = remove_magenta_bg(Image.open(src))
+    cells = extract_grid(rgba, 4, 3, min_area=25)
+    assert len(cells) == len(keys) == 12
+    ref_h = float(np.median([cells[i].shape[0] for i in (0, 4, 8) if i < len(cells)]))
+    base_scale = body_height / ref_h
+    cw, ch = 128, 108
+    atlas = Image.new('RGBA', (cw * 4, ch * 3), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
-
-    for idx, key in enumerate(BODY_KEYS):
-        crop_arr = pose_map[key]
-        ch, cw, _ = crop_arr.shape
-        sheet_scale = skills_scale if key in from_skills else common_scale
-        local_scale = min(sheet_scale, (cell_w - 6) / cw, (cell_h - 6) / ch)
-        nw, nh = max(1, round(cw * local_scale)), max(1, round(ch * local_scale))
-        sprite = Image.fromarray(crop_arr).resize((nw, nh), Image.Resampling.LANCZOS)
-        # Keep crisp pixel edges (no muddy translucent halo)
-        arr = np.array(sprite, dtype=np.uint8)
-        arr[arr[:, :, 3] < 88] = 0
-        arr[arr[:, :, 3] >= 88, 3] = 255
-        sprite = Image.fromarray(arr)
-
-        gx, gy = (idx % 6) * cell_w, (idx // 6) * cell_h
-        dx = gx + (cell_w - nw) // 2
-        dy = gy + 100 - nh
-        atlas.alpha_composite(sprite, (dx, dy))
-
-        if 'front' in key:
-            socket = [14, -46]
-        elif 'back' in key:
-            socket = [10, -52]
-        elif key in ('release', 'recover'):
-            socket = [32, -48]
-        elif key in ('shout', 'summon'):
-            socket = [18, -54]
-        else:
-            socket = [22, -46]
-
+    for idx, (key, arr) in enumerate(zip(keys, cells)):
+        ah, aw, _ = arr.shape
+        local_scale = min(base_scale, (cw - 6) / aw, (ch - 6) / ah)
+        nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.NEAREST)
+        gx, gy = (idx % 4) * cw, (idx // 4) * ch
+        atlas.alpha_composite(sp, (gx + (cw - nw) // 2, gy + 104 - nh))
         frames[key] = {
-            'rect': [gx, gy, cell_w, cell_h],
-            'anchor': [64, 100],
+            'rect': [gx, gy, cw, ch],
+            'anchor': [64, 104],
             'bodyHeight': body_height,
-            'visibleHeight': nh,
             'visibleWidth': nw,
-            'handSocket': socket,
+            'visibleHeight': nh,
         }
-
-    out_path = OUT_DIR / 'atlas-v1.png'
+    out_path = OUT_DIR / out_name
     atlas.save(out_path, optimize=True)
     return {
-        'source': 'naruto/atlas-v1.png',
+        'source': f'naruto/{out_name}',
         'bodyHeight': body_height,
+        'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        'frames': frames,
+    }
+
+
+def pack_props(src: Path) -> dict:
+    rgba = remove_magenta_bg(Image.open(src), aggressive_holes=True)
+    cells = extract_grid(rgba, 4, 2, min_area=20)
+    assert len(cells) == len(PROP_KEYS) == 8
+    cw, ch = 128, 128
+    atlas = Image.new('RGBA', (cw * 4, ch * 2), (0, 0, 0, 0))
+    frames: dict[str, dict] = {}
+    for idx, (key, arr) in enumerate(zip(PROP_KEYS, cells)):
+        ah, aw, _ = arr.shape
+        fit = min((cw - 6) / aw, (ch - 6) / ah)
+        nw, nh = max(1, round(aw * fit)), max(1, round(ah * fit))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.NEAREST)
+        gx, gy = (idx % 4) * cw, (idx // 4) * ch
+        # Anchor pillar at bottom center; all others at center
+        if key == 'chakraPillar':
+            dy = gy + ch - 2 - nh
+            anchor = [64, 126]
+        else:
+            dy = gy + (ch - nh) // 2
+            anchor = [64, 64]
+        atlas.alpha_composite(sp, (gx + (cw - nw) // 2, dy))
+        frames[key] = {
+            'rect': [gx, gy, cw, ch],
+            'anchor': anchor,
+            'visibleWidth': nw,
+            'visibleHeight': nh,
+        }
+    out_path = OUT_DIR / 'props-v1.png'
+    atlas.save(out_path, optimize=True)
+    return {
+        'source': 'naruto/props-v1.png',
         'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
         'frames': frames,
     }
@@ -215,28 +243,27 @@ def build_body_atlas(common: list[list[np.ndarray]], skills: list[list[np.ndarra
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    common = extract_grid(COMMON_SRC, 4, 8)
-    skills = extract_grid(SKILLS_SRC, 4, 4)
-
-    portrait_meta = build_portrait(common)
-    body_sheet = build_body_atlas(common, skills)
+    paths = ensure_sources()
+    portrait_meta = pack_portrait(paths['portrait'])
+    pack_naruko(paths['naruko'])
+    body_sheet = pack_char_sheet(paths['body'], BASE_KEYS, 'atlas-v1.png', 90)
+    forms_sheet = pack_char_sheet(paths['forms'], FORM_KEYS, 'forms-v1.png', 92)
+    props_sheet = pack_props(paths['props'])
 
     meta = {
-        'version': 1,
+        'version': 3,
         'dex': 30001,
-        'provenance': 'Unified crisp 30-pose Naruto atlas & 96x112 Rasengan portrait packed from redrawn master sheets.',
-        'commonSourceSha256': hashlib.sha256(COMMON_SRC.read_bytes()).hexdigest(),
-        'skillsSourceSha256': hashlib.sha256(SKILLS_SRC.read_bytes()).hexdigest(),
+        'provenance': 'Naruto v3 unified chibi pixel-art: base body, 3-stage Kyuubi/KCM2/Six Paths forms, 8 jutsu VFX props, standing portrait & matching Naruko.',
         'portrait': portrait_meta,
         'sheets': {
             'body': body_sheet,
+            'forms': forms_sheet,
+            'props': props_sheet,
         },
     }
     frames_path = ROOT / 'art-review' / 'naruto-frames.json'
     frames_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-    print(f'Built portrait: {PORTRAIT_OUT}')
-    print(f'Built body atlas: {OUT_DIR / "atlas-v1.png"} ({len(body_sheet["frames"])} frames)')
-    print(f'Wrote metadata: {frames_path}')
+    print('Built v3 portrait, body atlas, 3-stage forms atlas, props atlas, and Naruko sprite.')
 
 
 if __name__ == '__main__':
