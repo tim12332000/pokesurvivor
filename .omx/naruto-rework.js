@@ -31,7 +31,7 @@
   const narukoImg = new Image();
   let narukoReady = false;
   narukoImg.onload = () => { narukoReady = narukoImg.naturalWidth > 0 && narukoImg.naturalHeight > 0; };
-  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215anime3';
+  narukoImg.src = 'art-review/naruto-sexy-jutsu/naruko-sprite.png?v=naruko20261215match';
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
