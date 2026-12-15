@@ -19,7 +19,7 @@
       ...(Number.isFinite(move.pierce)?{pierce:Math.max(0,move.pierce)+bonus(owner)}:{})};
   }
   G.Quantity={config,bonus,multiplier,count,countAtCast,snapshot};
-  G.LevelUp.STATS.push({id:'quantity',icon:'star',title:`數量 +${config.perPick}`,
+  G.LevelUp.STATS.push({id:'quantity',icon:'quantityPlus',title:`數量 +${config.perPick}`,
     desc:`每張使投射物、分身、護衛、環繞物與連擊等數量直接 +${config.perPick}（既有上限不變）；穿透每張 +1。最多選 ${config.maxPicks} 次。`,
     max:config.maxPicks,
     apply:owner=>{

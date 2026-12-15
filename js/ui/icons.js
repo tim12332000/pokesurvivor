@@ -209,6 +209,9 @@ G.Icons = (() => {
     star: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff4b0' }, rows: [
       '.....kk.....', '.....kk.....', '....kwyk....', '....kyyk....', 'kkkkwyyykkkk', 'kwyyyyyyyyok',
       '.kyyyyyyyok.', '..kyyyyyyk..', '..kyyyoyyk..', '.kyok..koyk.', '.kok....kok.', '.kk......kk.'] },
+    quantityPlus: { pal: { w: '#e0f2fe', b: '#38bdf8', g: '#fff7c2', y: '#ffd23f', o: '#d97706' }, rows: [
+      '.......kk...', '......kggk..', '....kkyyyyk.', '....kkyyyok.', '..kk..kyok..', '.kwwk..kk...',
+      '.kwbk.......', '..kk...kk...', '.kk...kwwk..', 'kwwk..kwbk..', 'kwbk...kk...', '.kk.........'] },
     // Marca de shiny: la estrella roja de la ficha de los juegos, con un destello.
     shiny: { pal: { y: '#ff4d5e', w: '#ffd0d6', o: '#b8283a', x: '#fff6b0' }, rows: [
       '.....kk...x.', '.....kk..xxx', '....kwyk..x.', '....kyyk....', 'kkkkwyyykkkk', 'kwyyyyyyyyok',

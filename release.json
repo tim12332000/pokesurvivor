@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.15-5348cbcb",
-  "sourceCommit": "2377cb63c53ff3c795eadbb9db0f6bce60216dab",
+  "version": "v2026.12.15-6259139b",
+  "sourceCommit": "9b5a682928b1d296fd736078233a156fa6b99c92",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "c4653fb8513d711d0f483ef2667f4ce00cce9cd7",
+  "previousStaticCommit": "82e28a4e7d3059bdf7bc8670032699098b1aac5c",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "3621a820b699b84ea568465d6573b8697dd41d9aede64d33eb35ccb50a8db351",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "fcf59ac59f941ca2eaab285148e91718a8fcabb0aa5b0da12ec166690b7d66ce",
+    ".omx/digimon.html": "9cdef152c5acbfae6046a417894a2c3176480b74c88771ba11e693a5ecbe7f9d",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -85,7 +85,7 @@
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
     ".omx/percent-health-damage.js": "5af1940604495c4b038d236451e0382f90677d1317d511766e491c8ec3bcbdbc",
     ".omx/portrait.html": "5a468f6ccfb20089bf7be4de988350e058840c9dd9e8d21edd930f9b6668f063",
-    ".omx/quantity.js": "1d57caba79ce8cefb367498da192af0e3b26e03903adbacc7bbe6249420ebde0",
+    ".omx/quantity.js": "76cda3606e258f44b11281a1699465d7ae42aa064e933847f800028af1b088d6",
     ".omx/redrawn-init.js": "d1c90f69e55ffda43a9d3d950670b6e942458141c5652c17d12ba049333e1cd2",
     ".omx/run-attributes.js": "c48d6f1b06f5884ac63a1b51bd0d9f55aa1d1094e0bf746a16dcdaaafe6d6704",
     ".omx/run-insights.js": "7dda0282fc3f200d2724bcc6176b5b1bf3fea0bd23321074dfaa18ec745339b0",
@@ -180,7 +180,7 @@
     "js/ui/gacha-ui.js": "39982a442bd6235e77ca7330018ca36fae53d233c6bc2deb11665c1c447cf974",
     "js/ui/goals-ui.js": "0f52abe07cb4cd2167c0de25e4203f0838715d4294de9d3b22c8f41203bf840d",
     "js/ui/hud.js": "749910545e10c845b6e66d2343c6202670646d864cbc0619a064b806c141e1f8",
-    "js/ui/icons.js": "926695ea6c1bb3636771d8be008fd7ff0ca0eba229f763edcb7389e2dc3ea1de",
+    "js/ui/icons.js": "f54012b66cabceff299ebc60e2bbc4ef3a6f6dca4d7cff7359a3f260d7715feb",
     "js/ui/layout-ui.js": "ab3e396625a3b5d9b654b3a916d06600abeaaed9d20fda23843f66738cefcea0",
     "js/ui/login.js": "2627157adf0fcdf703e802ea458077eb3a12816ad6668a64ffffed18a4ad24d6",
     "js/ui/menu.js": "b9d2731e20c88bb4346d11fbd928c265a3d7ee53298211076b45f095a72f4810",
@@ -196,6 +196,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "cff019c0f3d76116ee5ba4861c44db7e218d820ace64dbe4d13d1608e431c7ba"
+    "version.json": "2649769d7df25254f0852ff0bb877c70a860bf1518b6de497fc0135f8643f117"
   }
 }
