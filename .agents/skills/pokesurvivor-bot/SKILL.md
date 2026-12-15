@@ -72,6 +72,7 @@ python tools/bot/eval_all_heroes.py --heroes 30001,30022 --runs 3 --seconds 240 
 - 必須產出自包含互動式 HTML 報告（`output/bot-logs/report.html`），不得以純 Markdown 取代最終評估交付。
 - 核心健康指標：
   - 多巴胺分數、峰值爆發倍率、節奏 CV、成長膨脹、最高招佔比、最低血量、Walk 比率（須為 `100.0%`）、狀態 `[全部健康]` 與零 console 錯誤。
+  - **首王擊殺耗時（`firstBossTTK`）為強制調參參考值**：第一個 BOSS 登場到擊殺的理想區間為 **6s～25s**；若 `< 4.0s` 代表單體爆發過強（秒殺王異常），必須調整 BOSS 耐性或單體倍率。
 
 ---
 

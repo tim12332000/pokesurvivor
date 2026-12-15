@@ -143,9 +143,9 @@
       return {
         kind: 'clones', L, Q, maxClones,
         spawnBatch: Math.min(3, 2 + (L >= 4 || Q >= 2 ? 1 : 0)),
-        cd: Math.max(2.0, (3.6 - (L - 1) * 0.15) * cdMul),
-        dmg: [38, 48, 58, 70, 84][L - 1] * atk,
-        punchCd: Math.max(0.65, 0.90 - (L - 1) * 0.04),
+        cd: Math.max(2.2, (3.8 - (L - 1) * 0.15) * cdMul),
+        dmg: [30, 38, 46, 56, 68][L - 1] * atk,
+        punchCd: Math.max(0.70, 0.95 - (L - 1) * 0.04),
         duration: 20,
         hitsToDismiss: 6 + (L >= 4 ? 2 : 0),
         range: 265,
@@ -204,7 +204,7 @@
         cd: 0,
         dmgMul: [1.18, 1.28, 1.38, 1.50, 1.65][L - 1],
         speedBonus: [0.10, 0.13, 0.16, 0.20, 0.24][L - 1],
-        dr: [0.04, 0.06, 0.08, 0.10, 0.12][L - 1],
+        dr: [0.02, 0.04, 0.06, 0.08, 0.10][L - 1],
         roarDmg: [190, 240, 305, 385, 480][L - 1] * atk,
         orbDmg: [0, 0, 0, 0, 210][L - 1] * atk,
         roarRadius: [220, 250, 285, 315, 355][L - 1],
@@ -302,18 +302,21 @@
   function deal(s, enemy, rawDmg, type, knock, srcX, srcY, moveId, color = '#38bdf8') {
     if (!stateLegal(s) || !targetable(enemy)) return 0;
     const owner = s.owner;
-    const isBoss = strong(enemy);
+    const isBoss = !!(enemy.boss || enemy.legend || enemy.judge);
+    const isStrong = isBoss || !!enemy.elite;
     const cloakMul = s.cloak.active ? s.cloak.dmgMul : 1;
     const v = s.vulns.get(enemy);
-    const vulnMul = (v && v.until > s.clock) ? (1 + v.bonus * (isBoss ? 0.45 : 1)) : 1;
-    // Prevent one-shotting Stage 1 Boss while keeping full horde-clearing dopamine!
-    const bossScale = isBoss ? (moveId === 'naruto-bijuu-rasengan' ? 0.38 : moveId === 'naruto-naruto' ? 0.55 : 0.72) : 1;
+    const vulnMul = (v && v.until > s.clock) ? (1 + v.bonus * (isBoss ? 0.30 : isStrong ? 0.55 : 1)) : 1;
+    // Target standard 10s-14s first-boss TTK while keeping full 100% horde-clearing dopamine!
+    const bossScale = isBoss
+      ? (moveId === 'naruto-bijuu-rasengan' ? 0.13 : moveId === 'naruto-naruto' ? 0.16 : 0.18)
+      : (isStrong ? 0.55 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
     const dmg = rawDmg * bossScale * cloakMul * vulnMul * typeK * weatherK * (crit ? 1.5 : 1);
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
-    const k = isBoss ? Math.min(24, knock * 0.25) : knock;
+    const k = isStrong ? Math.min(24, knock * 0.25) : knock;
     enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
     owner.onDealt?.(dmg);
     owner.dmgDealt = (owner.dmgDealt || 0) + dmg;
