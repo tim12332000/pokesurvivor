@@ -205,7 +205,7 @@
     },
     "props": {
       "source": "neji/props-v1.png",
-      "sha256": "2ba835545dfd1da0f6c977a40c5b5b9d4f945a66ae703d826eef3d2500c240ec",
+      "sha256": "272321887388f6e88803aca5c00a5ccc3937613d7a701583f51c4012479914a0",
       "frames": {
         "baguaField": {
           "rect": [
@@ -233,7 +233,7 @@
             64
           ],
           "visibleWidth": 122,
-          "visibleHeight": 110
+          "visibleHeight": 83
         },
         "airPalm": {
           "rect": [
@@ -247,7 +247,7 @@
             64
           ],
           "visibleWidth": 122,
-          "visibleHeight": 121
+          "visibleHeight": 82
         },
         "gentlePalm": {
           "rect": [
@@ -261,7 +261,7 @@
             64
           ],
           "visibleWidth": 122,
-          "visibleHeight": 97
+          "visibleHeight": 53
         },
         "tenketsuNeedle": {
           "rect": [
@@ -274,7 +274,7 @@
             64,
             64
           ],
-          "visibleWidth": 64,
+          "visibleWidth": 79,
           "visibleHeight": 122
         },
         "vacuumWall": {
@@ -288,7 +288,7 @@
             64,
             64
           ],
-          "visibleWidth": 96,
+          "visibleWidth": 122,
           "visibleHeight": 122
         },
         "tenketsuMark": {
@@ -303,7 +303,7 @@
             64
           ],
           "visibleWidth": 122,
-          "visibleHeight": 121
+          "visibleHeight": 122
         },
         "finalBurst": {
           "rect": [

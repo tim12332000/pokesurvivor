@@ -26,7 +26,7 @@ PORTRAIT_OUT = ROOT / '.omx' / 'naruto' / 'portraits' / 'neji.png'
 SOURCES = {
     'portrait': ('portrait-v1.jpg', BRAIN / 'neji_hyuga_chibi_sprite_1797420684768.jpg'),
     'body': ('body-v1.jpg', BRAIN / 'neji_hyuga_spritesheet_v3_1797420744860.jpg'),
-    'props': ('props-v1.jpg', BRAIN / 'neji_vfx_sheet_1797420716256.jpg'),
+    'props': ('props-v2.jpg', BRAIN / 'neji_vfx_sheet_1797423772218.jpg'),
 }
 
 BASE_KEYS = [
