@@ -812,28 +812,30 @@
     ['naruto-neji','柔拳・掌底連打','gentle-fist',1,2.25,36,'【Lv.1 近身柔拳點穴】高速近身連打柔拳掌底（基礎 2～6 連掌，數量卡每次直接 +1，最高 12 掌），將查克拉直接灌入敵人經絡疊加「封穴印記」；疊滿 3 層觸發「封穴破脈」範圍爆破與定身！'],
     ['naruto-neji-air-palm','八卦空掌','air-palm',2,5.4,125,'【Lv.2 直線遠程真空砲】以白眼鎖定敵群，超高速壓縮空氣打出純透明三環真空彈（基礎 1～3 道，數量卡每次直接 +1，最高 8 道），長距離貫穿擊退並直接封鎖 2 處穴道！'],
     ['naruto-neji-rotation','八卦掌・回天','rotation',3,11.5,58,'【Lv.3 宗家絕對防禦・真彈反】全身 361 穴道釋放查克拉高速自轉，展開 3D 立體半球氣罩持續 1.55～2.3 秒：期間減傷 65%、將接觸到的敵方子彈直接 180° 反彈回去轟炸敵人，同時震飛連斬並磁吸經驗寶石！'],
-    ['naruto-neji-byakugan','白眼・經絡透視','byakugan',4,0,0,'【Lv.4 常駐開眼・破防暴擊】學會即永久開啟白眼（360° 透視偵測環），看穿敵人經絡弱點：暴擊率 +18%～42%、對已封穴敵人額外造成 +25%～65% 破防重擊，定期自動鎖定周遭威脅施加封穴減速（數量卡每次 +1 目標）；Lv.3 解鎖每局限 1 次瀕死觸發「極限回天」保命！'],
+    ['naruto-neji-byakugan','白眼・經絡透視','byakugan',4,0,0,'【Lv.4 常駐開眼・經絡連鎖】學會即永久開啟白眼（360° 銀紫透視聲納掃描環），看穿敵人穴道弱點：暴擊率 +18%～42%、對已封穴敵人額外造成 +25%～65% 破防重擊，且每當 3 層封穴爆裂時自動連鎖震盪鄰近敵人！定期鎖定周遭威脅施加封穴減速（數量卡 +1 目標）；Lv.3 解鎖每局限 1 次瀕死「極限回天」保命！'],
     ['naruto-neji-vacuum-wall','八卦・破山擊','vacuum-wall',5,9.4,255,'【Lv.5 柔拳重掌破陣】源自《終極風暴／火影手遊》招牌終結掌！凝聚全身查克拉轟出碎岩裂地的超壓縮氣浪重掌（數量卡每次 +1 波，最高 5 波），大範圍推飛敵潮並瞬間引爆路徑上所有封穴印記！'],
-    ['naruto-neji-64palms','八卦・六十四掌','64palms',6,21.5,1950,'【Lv.6 終結奧義 → Lv.5 進化一百二十八掌】腳下平貼地面展開巨大八卦太極陣封鎖敵群，寧次本體化作白色殘影高速瞬步穿梭敵陣連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），終結一掌震飛全場並拉取所有經驗寶石！']
+    ['naruto-neji-64palms','八卦・六十四掌','64palms',6,21.5,1950,'【Lv.6 終結奧義 → Lv.5 進化一百二十八掌】腳下展開正統翡翠綠八卦太極陣與八方卦象光柱封鎖敵群，寧次高速瞬步穿梭連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），蓄力後終結一掌震飛全場並拉取所有經驗寶石！'],
+    ['naruto-neji-air-wall','八卦・空壁掌','air-wall',7,12.8,340,'【Lv.7 第四次忍戰進階奧義・雙壁夾殺】雙掌併發超壓縮「八卦空壁掌」，於敵群兩側對稱展開巨大青白真空氣壁高速向中心夾擊對撞（數量卡 +1 對四面合圍）！夾碎沿途敵潮、直接粉碎敵方彈幕並於交會點引爆全員封穴破脈！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of nejiDesigns){
     const design={
       name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':'fighting',learnLevel,cd,dmg,
-      range:key==='64palms'?360:key==='air-palm'||key==='vacuum-wall'?430:270,
-      radius:key==='64palms'?275:key==='rotation'?110:key==='vacuum-wall'?116:92,
+      range:key==='64palms'?360:key==='air-palm'||key==='vacuum-wall'||key==='air-wall'?430:270,
+      radius:key==='64palms'?275:key==='air-wall'?155:key==='rotation'?110:key==='vacuum-wall'?116:92,
       passive:true,autoCast:key!=='byakugan',
       ups:nejiUps.map((u,idx)=>({...u,t:
         key==='gentle-fist'?'柔拳掌波 +1、點穴破脈傷害大幅提升':
         key==='air-palm'?'八卦空掌威力與擊退強化；Lv.2/4 增加掌波數':
-        key==='rotation'?'回天半徑、持續時間與迴轉斬擊傷害提升':
-        key==='byakugan'?(idx===1?'【Lv.3 覺醒】解鎖瀕死極限回天保命；暴擊率 +25%、破穴目標 +1':'白眼暴擊率、移速、全技能增傷與破穴針光強化'):
-        key==='vacuum-wall'?'空壁掌波寬與威力提升；Lv.3 雙重氣壓壁':
-        (idx===3?'【Lv.5 終極進化】解鎖「八卦一百二十八掌！！」終結清屏':'八卦太極陣半徑與連掌爆發傷害大幅提升'),
+        key==='rotation'?'回天半徑、持續時間與彈反斬擊傷害提升':
+        key==='byakugan'?(idx===1?'【Lv.3 覺醒】解鎖瀕死極限回天保命；暴擊率 +25%、經絡連鎖強化':'白眼暴擊率、移速、經絡連鎖與破穴掃描強化'):
+        key==='vacuum-wall'?'破山擊氣浪波寬與威力提升；Lv.3 雙重破山浪':
+        key==='air-wall'?'空壁掌夾擊範圍與對撞爆破大幅提升；Lv.3 追加四面合圍夾殺':
+        (idx===3?'【Lv.5 終極進化】解鎖「八卦一百二十八掌！！」終結清屏':'翡翠綠八卦陣半徑與連掌爆發傷害大幅提升'),
         m:key==='byakugan'?{}:{...u.m}
       })),
       source_url:nejiSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='64palms'?'aura':'projectile';
+    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='64palms'||key==='air-wall'?'aura':'projectile';
     if(key==='gentle-fist')profiles.push([30023,'neji',name,'Neji Hyuga','01_1668',{...design,count:2}]);
     else extra.push([id,[30023],design]);
     const nejiIcons={
@@ -842,9 +844,10 @@
       'rotation':['...kkkkkk...','.kkbbwwbbkk.','kbbwwbbwwbbk','kbwwbwwbwwbk','kbwbbwwbbwbk','kwwbwwwwbwwk','kwwbwwwwbwwk','kbwbbwwbbwbk','kbwwbwwbwwbk','kbbwwbbwwbbk','.kkbbwwbbkk.','...kkkkkk...'],
       'byakugan':['............','..kkkkkkkk..','.kwwwwwwwwk.','kwwppppppwwk','kwppwwwwppwk','kwpwwppwwpwk','kwppwwwwppwk','kwwppppppwwk','.kwwwwwwwwk.','..kkkkkkkk..','............','............'],
       'vacuum-wall':['.....kkk....','...kkwwwk...','..kwwbbbkk..','.kwbbwwwbbk.','kwbbwwwwwbbk','kwbbwwwwwbbk','kwbbwwwwwbbk','.kwbbwwwbbk.','..kwwbbbkk..','...kkwwwk...','.....kkk....','............'],
-      '64palms':['...kkkkkk...','.kkwwkkbbkk.','kwwbwwwwbwwk','kwkwwbbwwkwk','kwbwwbbwwbwk','kwwbbwwbbwwk','kwwbbwwbbwwk','kwbwwbbwwbwk','kwkwwbbwwkwk','kwwbwwwwbwwk','.kkbbkkwwkk.','...kkkkkk...']
+      '64palms':['...kkkkkk...','.kkggkkggkk.','kggwggggwggk','kgkggwwggkgk','kgwggwwggwgk','kggwwggwwggk','kggwwggwwggk','kgwggwwggwgk','kgkggwwggkgk','kggwggggwggk','.kkggkkggkk.','...kkkkkk...'],
+      'air-wall':['..kk....kk..','.kwwk..kwwk.','kbbwk..kwbbk','kbwwk..kwwbk','kbwwkbbkwwbk','kbwwkwwkwwbk','kbwwkwwkwwbk','kbwwkbbkwwbk','kbwwk..kwwbk','kbbwk..kwbbk','.kwwk..kwwk.','..kk....kk..']
     };
-    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8',p:'#c4b5fd'},outline:true,rows:nejiIcons[key]};
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8',p:'#c4b5fd',g:'#4ade80'},outline:true,rows:nejiIcons[key]};
   }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
