@@ -1,7 +1,7 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
   // Public beta roster. Keep all definitions so hidden characters can return later.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023]);
   const available=G.Catalog.isPlayable;
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
@@ -27,7 +27,8 @@
     ['firzen','Firzen','Firzen','經典 LF2 2.0a・冰火合體',['ice','fire'],5,180,124],
     ['julian','Julian','Julian','經典 LF2 2.0a・邪鬼',['psychic'],5,200,112],
     ['firen','Firen','Firen','經典 LF2 2.0a・火之鬥士',['fire'],4,160,124],
-    ['deidara','Deidara','迪達拉','曉・爆遁藝術',['fire'],5,148,124]
+    ['deidara','Deidara','迪達拉','曉・爆遁藝術',['fire'],5,148,124],
+    ['neji','Neji Hyuga','日向寧次','第三班・白眼八卦',['fighting','psychic'],5,146,126]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
@@ -37,12 +38,12 @@
     const starter={dex,start,traits:['valiente','leal']};
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
-    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':slug==='neji'?'?v=neji20261216v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
-      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara'].includes(slug);
+      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji'].includes(slug);
       const count=slug==='kimimaro'?({Idle:2,Walk:3,Hurt:2,Faint:2}[anim]||4):authored?4:anim==='Walk'?4:action?Math.max(...Object.values(action.frames).map(frames=>frames.length)):1;
       const duration=slug==='kimimaro'?({Idle:12,Walk:7,Hurt:6,Faint:9}[anim]||6):authored?(anim==='Idle'?12:anim==='Faint'?9:6):anim==='Walk'?8:action?(action.duration||7):24;
       return [anim,{...geometry,n:count,d:action?.durations||Array(count).fill(duration)}];
@@ -55,6 +56,7 @@
       if(slug==='firzen'||slug==='julian'||slug==='firen')return G.LF2BossArt.load(dex).then(()=>{record.ready=true;return true;});
       if(slug==='freeze')return G.LF2Art.load().then(()=>{record.ready=true;return true;});
       if(slug==='deidara')return G.DeidaraArt.load().then(()=>{record.ready=true;return true;});
+      if(slug==='neji')return G.NejiArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='shikamaru')return G.ShikamaruArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='madara')return G.MadaraArt.ready.then(()=>{record.ready=true;return true;});
       if(slug.startsWith('jjk-'))return G.JujutsuArt.load(dex).then(()=>{record.ready=true;return true;});
@@ -156,6 +158,16 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=state==='walk'?(ds?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.DeidaraArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+      }
+      if(this.dex===30023&&!ui){
+        if(!record.ready){void record.loaded;return;}
+        const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
+        const ns=actor?G.NarutoNeji?.stateFor?.(actor):null;
+        const pose=actor?G.NarutoNeji?.activeFor?.(actor):null;
+        const walking=!!(actor?.walking||this.cur==='Walk'||ns?.moving);
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
+        const sampleTime=state==='walk'?(ns?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.NejiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}
@@ -348,11 +360,12 @@
     30018:['經典 LF2・冰之鬥士','冰波凍住前方敵人，召出冰劍近戰；三連冰柱沿路升起，再以冰旋風捲走敵潮。採用舊版 LF2 2.0a 的像素動作，招式自動施放。'],
     30016:['穢土斑・須佐軍團','開局兩名常駐木分身，升階擴軍、全軍披上須佐；本體蓄勢展開完全體，雙隕石壓境。'],
     30015:['巨幅裂面・反擊連鎖','連續碎面與巨型裂區壓制敵潮，真反射接獨立反擊；十二級可學裂面殘響。'],
-    30022:['漫步蜘蛛・蹦跳小兔・騎鳥核爆','無手丟技！Lv.1 召小蜘蛛漫步撞怪爆、Lv.2 召蹦跳小兔隨機三跳自爆、Lv.3 召外圍白鳥繞飛空投炸彈；中後期解鎖 30 秒純白黏土分身、騎巨型白鳥沿路留雷、藝術昇華追加連爆，壓軸 C3 十八番核爆清場！']
+    30022:['漫步蜘蛛・蹦跳小兔・騎鳥核爆','無手丟技！Lv.1 召小蜘蛛漫步撞怪爆、Lv.2 召蹦跳小兔隨機三跳自爆、Lv.3 召外圍白鳥繞飛空投炸彈；中後期解鎖 30 秒純白黏土分身、騎巨型白鳥沿路留雷、藝術昇華追加連爆，壓軸 C3 十八番核爆清場！'],
+    30023:['白眼點穴・回天防禦・六十四掌','疾風傳日向天才上忍！柔拳與八卦空掌疊加經絡點穴印記，3 層自動引爆「點穴破脈」；八卦掌回天攔截敵彈絕對防禦；常駐白眼降下破穴針光；終結奧義展開巨大八卦太極陣連點六十四掌（Lv.5 進化一百二十八掌）清屏！']
   };
   const learning=document.createElement('div');learning.className='launch-kit';learning.hidden=true;
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
-  const kitLabels={30022:['漫步蜘蛛','蹦跳小兔','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
+  const kitLabels={30023:['柔拳點穴','八卦空掌','八卦回天','白眼破綻','空壁掌','六十四掌'],30022:['漫步蜘蛛','蹦跳小兔','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
   const kitShortById={
     'naruto-shadow-clones':'影分身','naruto-rasenshuriken':'手裏劍分身','naruto-naruto':'螺旋丸','naruto-sexy-jutsu':'色誘之術','naruto-toad-summon':'蛤蟆文太','naruto-nine-tails-cloak':'九尾三階','naruto-bijuu-rasengan':'尾獸手裏劍',
     'naruto-sasuke':'千鳥','naruto-kusanagi':'草薙劍','naruto-fireball':'豪火球','naruto-sharingan':'寫輪眼','naruto-fuma-shuriken':'風魔手裏劍',
@@ -421,7 +434,7 @@
   document.getElementById('btn-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').hidden=!G.Digimon.enabled;
-  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、乙骨憂太、石流龍、烏鷺亨子、宇智波斑、奈良鹿丸、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人、迪達拉。`;
+  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、乙骨憂太、石流龍、烏鷺亨子、宇智波斑、奈良鹿丸、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人、迪達拉、日向寧次。`;
   document.getElementById('naruto-close').onclick=()=>{hideOverlays();G.Flow.goMenu();};
   const nav=document.createElement('button');nav.id='btn-naruto';nav.className='btn small gold';nav.textContent='跨界角色';nav.translate=true;nav.onclick=openPicker;
   document.getElementById('btn-settings').before(nav);
