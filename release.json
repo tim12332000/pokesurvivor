@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.16-96d728cd",
-  "sourceCommit": "59d28290b5dd48e92fd308a5098fafb6870051ec",
+  "version": "v2026.12.16-05032508",
+  "sourceCommit": "3117852e95443fcbb78de0fe6705afa79f7d7bdc",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "ca497afd1651111567bee06d5a189c25d996553a",
+  "previousStaticCommit": "72b8e7e94814699a0c79ab0615a0e9172229f00b",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -12,7 +12,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "7d98d3071225b7edca02451869a0a484d95b2e678b78dbb663a1adee9c81b3a4",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "d247cc190c4521e5bf522ce516fe79d22e9b01ebdbe0e079d2cd1c90c007f0e9",
+    ".omx/digimon.html": "9caaaf11e2b206ecc89c443bd55551442d129554522613e7f62a343e03d73e66",
     ".omx/digimon.js": "c28f25d14815e0222c617dab79480b3977721fa3d9e86017a52d845cac6792f2",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
     ".omx/digimon/pixel-data.js": "8ad11f94bfa93e313fb9d1b7980c9d0b17f94bdee4cc4196cc1d438d631853a5",
@@ -55,7 +55,7 @@
     ".omx/naruto-lee.js": "8d4ab8d3ae1d525e9b66b67fd79e938b216863e9884ef5dd28e9abeba0ae65e3",
     ".omx/naruto-madara-camera.js": "953493e03d849c7bbc94dba04df5e7285de59648c7e7bb3b883a17155d2e078d",
     ".omx/naruto-madara.js": "66d419b7f421d372d4b85bfb4b952c021c864b7fdebedc11807ddd78dd936d1a",
-    ".omx/naruto-neji.js": "571357f9431a2f6a9eff2c62ca30fcb7174d1ddc60ab2d69e7d44f5e250378dd",
+    ".omx/naruto-neji.js": "c621e65923ba8c87d38f1a4d2a55a5cb0a8e83944e8ba18033d060b13e8c7ecc",
     ".omx/naruto-offense.js": "5b6af42bbbc81f248c48f9ac975a05b5bbc6dafbcdc25ee69c7670e09a65e6c4",
     ".omx/naruto-pain-ui.js": "d1b495f1e8e0508768f531b582c6373fbb621c436bba707eb4afeb2ce53c292c",
     ".omx/naruto-pain.js": "57120f0369f8bf9e191d048667683cbba7820a32c53364c8637d6774d9b61dd6",
@@ -198,6 +198,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "1698632503cd37b22f28cd66facbe3f28b43ea7edd8374b8b4a2e11297c65043"
+    "version.json": "4e2c146da61daf47732d30bbc2243cf29c763d29c046c44164f17588343dca38"
   }
 }

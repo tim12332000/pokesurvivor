@@ -506,6 +506,7 @@
       hitCount: 0,
       targetHits: p.is128 ? 128 : 64,
       subHits: [],
+      stackMap: new Map(), // MapleStory-style stacked rising damage tower per enemy!
       lastDashX: s.owner.x, lastDashY: s.owner.y,
       banner: { text: p.is128 ? '八卦・一百二十八掌' : '八卦・六十四掌', age: 0, isLast: false, step: 0, total: beats.length },
       pulseRing: 0,
@@ -831,16 +832,18 @@
         dom.hitCount = Math.min(dom.targetHits, dom.hitCount + 1);
         const targets = enemiesIn(dom.x, dom.y, dom.radius).filter(e => clearPath(dom.x, dom.y, e.x, e.y, 1, e));
         if (sh.isFinalPalm) {
-          // THE 64TH (OR 128TH) FINAL PALM: Colossal finisher shockwave, gold numbers, 8 trigram pillars & screen shake!
+          // THE 64TH (OR 128TH) FINAL PALM: Colossal finisher shockwave, crowning MapleStory crit burst at the top of the tower!
           for (const e of targets) {
             const dVal = deal(s, e, dom.p.finisherDmg, 'fighting', 330, dom.x, dom.y, dom.m.id, '#fde047');
             addTenketsu(s, e, 3, dom.m.id);
-            if (s.comboNums.length < 180) {
-              s.comboNums.push({
-                x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 32, vy: -78,
-                text: String(Math.max(1, Math.round(dVal))), age: 0, life: 0.78, gold: true,
-              });
-            }
+            const lv = dom.stackMap.get(e) || 0;
+            const topRow = Math.min(16, lv % 18);
+            if (s.comboNums.length >= 180) s.comboNums.shift();
+            s.comboNums.push({
+              x: e.x, y: e.y - 34 - topRow * 14, vx: 0, vy: -34,
+              text: String(Math.max(1, Math.round(dVal))), age: 0, life: 1.12,
+              gold: true, huge: true, crit: true, seed: Math.random() * 100,
+            });
           }
           s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.82, age: 0, life: 0.75, key: 'finalBurst' });
           spawnBaguaPillars(s, dom.x, dom.y, dom.radius, true);
@@ -872,17 +875,24 @@
               if (e.flash !== undefined) e.flash = 0.06;
             }
             s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.5 });
-            // Pop crisp lightweight floating damage numbers on top priority/focal enemies (every single palm up to 64/128!)
+            // Authentic MapleStory-style damage tower: vertical step + alternating zigzag + crit shake + per-digit wave!
             const showOnThis = idx < visualLimit || (idx === (dom.hitCount % Math.max(1, ordered.length)));
             if (showOnThis) {
-              if (s.comboNums.length >= 165) s.comboNums.shift();
+              const lv = dom.stackMap.get(e) || 0;
+              dom.stackMap.set(e, lv + 1);
+              const row = lv % 18;
+              const col = Math.floor(lv / 18);
+              const colX = col === 0 ? 0 : (col % 2 === 1 ? 1 : -1) * Math.ceil(col / 2) * 34;
+              const zig = (row % 2 === 0 ? -7 : 7) + (Math.random() - 0.5) * 5;
+              const isCritHit = sh.isLastPhase || (s.byakugan.active && (lv % 3 === 2));
+              if (s.comboNums.length >= 180) s.comboNums.shift();
               s.comboNums.push({
-                x: e.x + (Math.random() - 0.5) * 34,
-                y: e.y - 16 - (Math.random() * 14),
-                vx: (Math.random() - 0.5) * 48,
-                vy: -56 - Math.random() * 34,
+                x: e.x + colX + zig,
+                y: e.y - 22 - row * 14 + (Math.random() - 0.5) * 3,
+                vx: 0,
+                vy: -32,
                 text: String(Math.max(1, Math.round(raw * (s.byakugan.active ? s.byakugan.dmgMul : 1)))),
-                age: 0, life: 0.42, gold: sh.isLastPhase,
+                age: 0, life: 0.90, gold: sh.isLastPhase, huge: false, crit: isCritHit, seed: Math.random() * 100,
               });
             }
           }
@@ -987,9 +997,10 @@
     for (let i = s.comboNums.length - 1; i >= 0; i--) {
       const cn = s.comboNums[i];
       cn.age += dt;
+      // Ease-out upward float (fast initial lift, smooth slow drift — never falls down!)
+      const ease = Math.max(0.28, 1 - (cn.age / cn.life) * 0.72);
       cn.x += cn.vx * dt;
-      cn.y += cn.vy * dt;
-      cn.vy += 120 * dt;
+      cn.y += cn.vy * ease * dt;
       if (cn.age >= cn.life) s.comboNums.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
@@ -1371,7 +1382,8 @@
       ctx.restore();
     }
 
-    // 6b. True 64/128-Hit Rapid Damage Number Cascade!
+    // 6b. Authentic MapleStory Damage Number Engine:
+    // Stacked vertical tower + alternating zigzag + per-digit alternating Y wave & micro-tilt + overshoot bounce + crit shake & starburst!
     if (s.comboNums.length) {
       ctx.save();
       ctx.textAlign = 'center';
@@ -1379,14 +1391,67 @@
       ctx.lineJoin = 'round';
       for (const cn of s.comboNums) {
         const p = clamp(cn.age / cn.life, 0, 1);
-        const a = p > 0.65 ? (1 - p) / 0.35 : 1;
+        const a = p > 0.70 ? (1 - p) / 0.30 : 1;
+        // Overshoot punch-scale bounce: 1.45 -> 0.94 -> 1.00
+        let sc = 1.0;
+        if (cn.age < 0.06) sc = 1.45 - 0.51 * (cn.age / 0.06);
+        else if (cn.age < 0.12) sc = 0.94 + 0.06 * ((cn.age - 0.06) / 0.06);
+        // Critical hit trauma shake during first 0.14s
+        let sx = 0, sy = 0;
+        if (cn.crit && cn.age < 0.14) {
+          const mag = (cn.huge ? 6.5 : 4.0) * (1 - cn.age / 0.14);
+          sx = Math.sin(cn.age * 190 + cn.seed) * mag;
+          sy = Math.cos(cn.age * 230 + cn.seed * 1.7) * mag * 0.7;
+        }
+        const fSize = cn.huge ? 22 : cn.gold ? 15 : 13;
+        const stepX = fSize * 0.62;
+        const chars = cn.text;
+        const startX = -((chars.length - 1) * stepX) * 0.5;
+
+        ctx.save();
+        ctx.translate(cn.x + sx, cn.y + sy);
+        ctx.scale(sc, sc);
         ctx.globalAlpha = a;
-        ctx.font = cn.gold ? '900 17px "Microsoft JhengHei", sans-serif' : '800 13px "Microsoft JhengHei", sans-serif';
-        ctx.lineWidth = cn.gold ? 4 : 3;
-        ctx.strokeStyle = '#052e16';
-        ctx.strokeText(cn.text, cn.x, cn.y);
-        ctx.fillStyle = cn.gold ? '#fef08a' : '#a7f3d0';
-        ctx.fillText(cn.text, cn.x, cn.y);
+
+        // MapleStory Crit Starburst Icon tucked at top-left of crit numbers!
+        if (cn.crit) {
+          const starX = startX - fSize * 0.55;
+          const starY = -fSize * 0.22;
+          const sr = cn.huge ? 9.5 : 5.5;
+          ctx.fillStyle = cn.huge ? '#ef4444' : '#f97316';
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const r = k % 2 === 0 ? sr : sr * 0.42;
+            const ang = (k / 8) * TAU - 0.3;
+            const px = starX + Math.cos(ang) * r;
+            const py = starY + Math.sin(ang) * r;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Render each digit with MapleStory's iconic alternating vertical wave & slight playful tilt!
+        ctx.font = `900 ${fSize}px "Arial Black", "Microsoft JhengHei", sans-serif`;
+        ctx.lineWidth = cn.huge ? 5 : cn.gold ? 3.8 : 3.2;
+        ctx.strokeStyle = cn.huge ? '#451a03' : cn.crit ? '#7c2d12' : '#052e16';
+        const fillCol = cn.huge ? '#fde047' : cn.crit ? '#fb923c' : cn.gold ? '#fef08a' : '#86efac';
+        for (let di = 0; di < chars.length; di++) {
+          const dx = startX + di * stepX;
+          const dy = (di % 2 === 0 ? -1.6 : 1.6);
+          const rot = (di % 2 === 0 ? -0.065 : 0.065);
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.rotate(rot);
+          ctx.strokeText(chars[di], 0, 0);
+          ctx.fillStyle = fillCol;
+          ctx.fillText(chars[di], 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
       }
       ctx.restore();
     }
