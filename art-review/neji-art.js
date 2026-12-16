@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'neji-frames.json?v=neji20261216v1';
+  const META_URL = BASE + 'neji-frames.json?v=neji20261216v2';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
   const BACK_WALK = ['backIdle', 'backRun1', 'backIdle', 'backRun2'];
@@ -28,7 +28,7 @@
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(async meta => {
         metadata = meta;
-        const ver = '?v=neji20261216v1';
+        const ver = '?v=neji20261216v2';
         const [bodyImg, propsImg] = await Promise.all([
           loadImage(BASE + meta.sheets.body.source + ver),
           loadImage(BASE + meta.sheets.props.source + ver),
@@ -139,6 +139,8 @@
     const syMul = options.scaleY ?? 1;
     ctx.save();
     ctx.translate(x, y);
+    // Apply 2.5D ground-plane perspective BEFORE rotation so floor seals stay flat on the ground!
+    if (options.tiltY && options.tiltY !== 1) ctx.scale(1, options.tiltY);
     if (options.rotation) ctx.rotate(options.rotation);
     ctx.scale(k * sxMul * (options.flipX ? -1 : 1), k * syMul);
     ctx.globalAlpha *= options.alpha ?? 1;
