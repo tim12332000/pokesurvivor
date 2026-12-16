@@ -100,6 +100,7 @@
         pillars: [],      // 8-direction trigram light pillars during 64/128 Palms deploy & climax
         execFx: [],       // Instant Gentle Fist Execution slash/flash effects
         palmArcs: [],     // Crisp close-range melee Gentle Fist palm-slash arcs in front of Neji!
+        comboNums: [],    // Lightweight high-FPS rapid 64/128-hit damage number cascade!
         execCd: 1.5,
         lastHealAt: -99,
         marks: new Map(), // enemy -> { stacks, until }
@@ -297,10 +298,10 @@
         deal(s, e, popDmg, 'fighting', 65, enemy.x, enemy.y, moveId, '#38bdf8');
         if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.30 : 0.85, 1.0);
       }
-      // Close-combat sustain: bursting Tenketsu restores 2.5% max HP (throttled to 0.7s)
-      if (s.clock - s.lastHealAt >= 0.7 && s.owner && s.owner.hp > 0 && s.owner.hp < s.owner.maxHp) {
+      // Close-combat sustain: bursting Tenketsu restores 1.2% max HP (throttled to 1.5s for balanced tension)
+      if (s.clock - s.lastHealAt >= 1.5 && s.owner && s.owner.hp > 0 && s.owner.hp < s.owner.maxHp) {
         s.lastHealAt = s.clock;
-        s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + Math.max(2, s.owner.maxHp * 0.025));
+        s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + Math.max(1, s.owner.maxHp * 0.012));
       }
       // Byakugan Meridian Chain: rupture arcs to nearest neighbor within 155px!
       if (allowChain && s.byakugan.active) {
@@ -488,16 +489,23 @@
     const beats = p.is128
       ? ['二掌！', '四掌！', '八掌！', '十六掌！', '三十二掌！', '六十四掌！', '一百二十八掌！！']
       : ['二掌！', '四掌！', '八掌！', '十六掌！', '三十二掌！', '六十四掌！！'];
-    // Authentic anime pacing: clear seal deploy -> slow start -> accelerating rush -> dramatic charge pause -> colossal final palm!
+    // Exact canon palm hit counts summing to 64 (or 128 at Lv.5): 2+2+4+8+16+32 = 64!
+    const beatHits = p.is128
+      ? [2, 2, 4, 8, 16, 32, 64]
+      : [2, 2, 4, 8, 16, 32];
+    // Authentic anime pacing: clear seal deploy -> slow start -> accelerating rush -> dramatic charge pause -> 32/64 rapid flurry -> colossal final palm!
     const beatTimes = p.is128
-      ? [0.48, 0.86, 1.18, 1.46, 1.70, 1.92, 2.48]
-      : [0.52, 0.94, 1.30, 1.60, 1.84, 2.38];
+      ? [0.44, 0.80, 1.12, 1.40, 1.66, 1.94, 2.48]
+      : [0.46, 0.86, 1.22, 1.52, 1.80, 2.34];
     const finalAt = beatTimes[beatTimes.length - 1];
     s.domain = {
       m, p, x: cx, y: cy, radius: p.radius, age: 0,
-      beatIdx: 0, beats, beatTimes, finalAt,
-      chargeStart: beatTimes[beatTimes.length - 2] + 0.08,
-      life: finalAt + 0.85,
+      beatIdx: 0, beats, beatHits, beatTimes, finalAt,
+      chargeStart: beatTimes[beatTimes.length - 2] + 0.22,
+      life: finalAt + 1.05,
+      hitCount: 0,
+      targetHits: p.is128 ? 128 : 64,
+      subHits: [],
       lastDashX: s.owner.x, lastDashY: s.owner.y,
       banner: { text: p.is128 ? '八卦・一百二十八掌' : '八卦・六十四掌', age: 0, isLast: false, step: 0, total: beats.length },
       pulseRing: 0,
@@ -780,43 +788,23 @@
           if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
         }
       }
+      // Schedule exact canon rapid palm sub-hits (2->4->8->16->32->64 / 128) when each beat arrives!
       if (dom.beatIdx < dom.beats.length && dom.age >= dom.beatTimes[dom.beatIdx]) {
         const label = dom.beats[dom.beatIdx];
         const isLast = dom.beatIdx === dom.beats.length - 1;
+        const hitsInBeat = dom.beatHits[dom.beatIdx];
         const curStep = dom.beatIdx + 1;
         dom.beatIdx++;
         dom.pulseRing = 1;
         dom.banner = { text: label, age: 0, isLast, step: curStep, total: dom.beats.length };
-        const targets = enemiesIn(dom.x, dom.y, dom.radius);
-        for (const e of targets) {
-          if (!clearPath(dom.x, dom.y, e.x, e.y, 1, e)) continue;
-          if (isLast) {
-            deal(s, e, dom.p.finisherDmg, 'fighting', 320, dom.x, dom.y, dom.m.id, '#fde047');
-            addTenketsu(s, e, 3, dom.m.id);
-          } else {
-            // Prelude beats seal Tenketsu points without pre-killing mobs before the 64/128-Palm climax!
-            deal(s, e, dom.p.beatDmg, 'fighting', 14, dom.x, dom.y, dom.m.id, '#7dd3fc');
-            s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.5 });
-          }
+        const span = isLast ? 0.34 : Math.min(0.24, Math.max(0.14, hitsInBeat * 0.016));
+        for (let h = 0; h < hitsInBeat; h++) {
+          const isFinalPalm = isLast && h === hitsInBeat - 1;
+          const tAt = dom.age + (hitsInBeat === 1 ? 0 : (h / Math.max(1, hitsInBeat - 1)) * span);
+          dom.subHits.push({ at: tAt, isFinalPalm, isLastPhase: isLast, perHitDmg: dom.p.beatDmg / Math.max(1, hitsInBeat) });
         }
-        if (isLast) {
-          // Colossal 64/128-Palm Finisher: huge ground-plane shockwave + 8 trigram pillars + radial dash streaks + screen shake!
-          s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.78, age: 0, life: 0.72, key: 'finalBurst' });
-          spawnBaguaPillars(s, dom.x, dom.y, dom.radius, true);
-          for (let k = 0; k < 6; k++) {
-            const ang = (k / 6) * TAU + 0.2;
-            s.dashLines.push({
-              x1: dom.x, y1: dom.y,
-              x2: dom.x + Math.cos(ang) * dom.radius * 0.92,
-              y2: dom.y + Math.sin(ang) * dom.radius * 0.58,
-              age: 0, life: 0.42, gold: true,
-            });
-          }
-          magnetGems(s, dom.x, dom.y, dom.radius * 1.45);
-          spawnSpark(s, dom.x, dom.y, '#fef08a', 22);
-          if (G.FX?.shake) G.FX.shake(7, 0.28);
-          playSfxThrottled(s, 'boom', 0.12);
-        } else {
+        const targets = enemiesIn(dom.x, dom.y, dom.radius);
+        if (!isLast) {
           // Escalating high-speed Neji dash strikes with connected chakra dash trails so the eye tracks every palm!
           const dashCount = Math.min(curStep <= 2 ? 2 : 3, Math.max(1, targets.length || 2));
           for (let k = 0; k < dashCount; k++) {
@@ -831,9 +819,78 @@
             dom.lastDashY = ay;
             s.afterimages.push({ x: ax, y: ay, aim: Math.atan2(ty - ay, tx - ax), age: 0, life: 0.50 });
             s.bursts.push({ x: tx, y: ty - 10, size: 64 + curStep * 8, age: 0, life: 0.30, key: 'gentlePalm', rot: Math.atan2(ty - ay, tx - ax) });
-            spawnSpark(s, tx, ty - 8, '#e0f2fe', 5);
+            spawnSpark(s, tx, ty - 8, '#86efac', 5);
           }
-          playSfxThrottled(s, 'hit', 0.12);
+          playSfxThrottled(s, 'hit', 0.10);
+        }
+      }
+
+      // Execute every individual palm strike in the 64 / 128-hit cascade!
+      while (dom.subHits.length && dom.age >= dom.subHits[0].at) {
+        const sh = dom.subHits.shift();
+        dom.hitCount = Math.min(dom.targetHits, dom.hitCount + 1);
+        const targets = enemiesIn(dom.x, dom.y, dom.radius).filter(e => clearPath(dom.x, dom.y, e.x, e.y, 1, e));
+        if (sh.isFinalPalm) {
+          // THE 64TH (OR 128TH) FINAL PALM: Colossal finisher shockwave, gold numbers, 8 trigram pillars & screen shake!
+          for (const e of targets) {
+            const dVal = deal(s, e, dom.p.finisherDmg, 'fighting', 330, dom.x, dom.y, dom.m.id, '#fde047');
+            addTenketsu(s, e, 3, dom.m.id);
+            if (s.comboNums.length < 180) {
+              s.comboNums.push({
+                x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 32, vy: -78,
+                text: String(Math.max(1, Math.round(dVal))), age: 0, life: 0.78, gold: true,
+              });
+            }
+          }
+          s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.82, age: 0, life: 0.75, key: 'finalBurst' });
+          spawnBaguaPillars(s, dom.x, dom.y, dom.radius, true);
+          for (let k = 0; k < 6; k++) {
+            const ang = (k / 6) * TAU + 0.2;
+            s.dashLines.push({
+              x1: dom.x, y1: dom.y,
+              x2: dom.x + Math.cos(ang) * dom.radius * 0.92,
+              y2: dom.y + Math.sin(ang) * dom.radius * 0.58,
+              age: 0, life: 0.44, gold: true,
+            });
+          }
+          magnetGems(s, dom.x, dom.y, dom.radius * 1.45);
+          spawnSpark(s, dom.x, dom.y, '#fef08a', 24);
+          if (G.FX?.shake) G.FX.shake(7.5, 0.30);
+          playSfxThrottled(s, 'boom', 0.10);
+        } else {
+          // Rapid individual palm strike (1..63 / 1..127): pops rapid damage cascade on mobs while keeping non-bosses alive for the final 64th palm!
+          const visualLimit = Math.min(3, targets.length);
+          const ordered = targets.slice().sort((a, b) => (isStrongEnemy(b) ? 1 : 0) - (isStrongEnemy(a) ? 1 : 0));
+          for (let idx = 0; idx < ordered.length; idx++) {
+            const e = ordered[idx];
+            const raw = Math.max(4, sh.perHitDmg);
+            const applied = isStrongEnemy(e) ? raw : Math.min(raw, Math.max(0, e.hp - 1));
+            if (applied > 0.5) {
+              e.hp = Math.max(isStrongEnemy(e) ? 0 : 1, e.hp - applied);
+              owner.dmgDealt = (owner.dmgDealt || 0) + applied;
+              owner.onDealt?.(applied);
+              if (e.flash !== undefined) e.flash = 0.06;
+            }
+            s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.5 });
+            // Pop crisp lightweight floating damage numbers on top priority/focal enemies (every single palm up to 64/128!)
+            const showOnThis = idx < visualLimit || (idx === (dom.hitCount % Math.max(1, ordered.length)));
+            if (showOnThis) {
+              if (s.comboNums.length >= 165) s.comboNums.shift();
+              s.comboNums.push({
+                x: e.x + (Math.random() - 0.5) * 34,
+                y: e.y - 16 - (Math.random() * 14),
+                vx: (Math.random() - 0.5) * 48,
+                vy: -56 - Math.random() * 34,
+                text: String(Math.max(1, Math.round(raw * (s.byakugan.active ? s.byakugan.dmgMul : 1)))),
+                age: 0, life: 0.42, gold: sh.isLastPhase,
+              });
+            }
+          }
+          if (ordered.length && dom.hitCount % 3 === 0) {
+            const fe = ordered[dom.hitCount % ordered.length];
+            spawnSpark(s, fe.x, fe.y - 10, sh.isLastPhase ? '#fde047' : '#86efac', 2);
+            playSfxThrottled(s, 'hit', 0.055);
+          }
         }
       }
       if (dom.age >= dom.life) s.domain = null;
@@ -926,6 +983,14 @@
     for (let i = s.palmArcs.length - 1; i >= 0; i--) {
       s.palmArcs[i].age += dt;
       if (s.palmArcs[i].age >= s.palmArcs[i].life) s.palmArcs.splice(i, 1);
+    }
+    for (let i = s.comboNums.length - 1; i >= 0; i--) {
+      const cn = s.comboNums[i];
+      cn.age += dt;
+      cn.x += cn.vx * dt;
+      cn.y += cn.vy * dt;
+      cn.vy += 120 * dt;
+      if (cn.age >= cn.life) s.comboNums.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -1306,7 +1371,27 @@
       ctx.restore();
     }
 
-    // 7. Crystal-Clear 64/128-Palm Choreography Callout Banner + Step Dots above the Bagua Seal!
+    // 6b. True 64/128-Hit Rapid Damage Number Cascade!
+    if (s.comboNums.length) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      for (const cn of s.comboNums) {
+        const p = clamp(cn.age / cn.life, 0, 1);
+        const a = p > 0.65 ? (1 - p) / 0.35 : 1;
+        ctx.globalAlpha = a;
+        ctx.font = cn.gold ? '900 17px "Microsoft JhengHei", sans-serif' : '800 13px "Microsoft JhengHei", sans-serif';
+        ctx.lineWidth = cn.gold ? 4 : 3;
+        ctx.strokeStyle = '#052e16';
+        ctx.strokeText(cn.text, cn.x, cn.y);
+        ctx.fillStyle = cn.gold ? '#fef08a' : '#a7f3d0';
+        ctx.fillText(cn.text, cn.x, cn.y);
+      }
+      ctx.restore();
+    }
+
+    // 7. Crystal-Clear 64/128-Palm Choreography Callout Banner + Live Rolling HIT Counter + Step Dots!
     if (s.domain && s.domain.banner) {
       const dom = s.domain;
       const bn = dom.banner;
@@ -1321,6 +1406,18 @@
       ctx.globalAlpha = fade;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      if (dom.hitCount > 0) {
+        const hitStr = dom.hitCount >= dom.targetHits ? `${dom.hitCount} HIT!!` : `${dom.hitCount} HIT`;
+        ctx.font = dom.hitCount >= dom.targetHits
+          ? '900 22px "Arial Black", "Microsoft JhengHei", sans-serif'
+          : '900 18px "Arial Black", "Microsoft JhengHei", sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#052e16';
+        ctx.strokeText(hitStr, 0, -24);
+        ctx.fillStyle = dom.hitCount >= dom.targetHits ? '#fde047' : '#ecfdf5';
+        ctx.fillText(hitStr, 0, -24);
+      }
       ctx.font = bn.isLast
         ? '900 28px "Microsoft JhengHei", "PingFang TC", sans-serif'
         : '900 21px "Microsoft JhengHei", "PingFang TC", sans-serif';
