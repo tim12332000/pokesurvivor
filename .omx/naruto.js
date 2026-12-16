@@ -1,7 +1,7 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
   // Public beta roster. Keep all definitions so hidden characters can return later.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024]);
   const available=G.Catalog.isPlayable;
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
@@ -28,7 +28,8 @@
     ['julian','Julian','Julian','經典 LF2 2.0a・邪鬼',['psychic'],5,200,112],
     ['firen','Firen','Firen','經典 LF2 2.0a・火之鬥士',['fire'],4,160,124],
     ['deidara','Deidara','迪達拉','曉・爆遁藝術',['fire'],5,148,124],
-    ['neji','Neji Hyuga','日向寧次','第三班・白眼八卦',['fighting','psychic'],5,146,126]
+    ['neji','Neji Hyuga','日向寧次','第三班・白眼八卦',['fighting','psychic'],5,146,126],
+    ['konan','Konan','小南','曉・式紙天使',['flying','fire'],5,142,128]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
@@ -38,12 +39,12 @@
     const starter={dex,start,traits:['valiente','leal']};
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
-    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':slug==='neji'?'?v=neji20261216v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':slug==='neji'?'?v=neji20261216v1':slug==='konan'?'?v=konan20261217v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
-      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji'].includes(slug);
+      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan'].includes(slug);
       const count=slug==='kimimaro'?({Idle:2,Walk:3,Hurt:2,Faint:2}[anim]||4):authored?4:anim==='Walk'?4:action?Math.max(...Object.values(action.frames).map(frames=>frames.length)):1;
       const duration=slug==='kimimaro'?({Idle:12,Walk:7,Hurt:6,Faint:9}[anim]||6):authored?(anim==='Idle'?12:anim==='Faint'?9:6):anim==='Walk'?8:action?(action.duration||7):24;
       return [anim,{...geometry,n:count,d:action?.durations||Array(count).fill(duration)}];
@@ -57,6 +58,7 @@
       if(slug==='freeze')return G.LF2Art.load().then(()=>{record.ready=true;return true;});
       if(slug==='deidara')return G.DeidaraArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='neji')return G.NejiArt.load().then(()=>{record.ready=true;return true;});
+      if(slug==='konan')return G.KonanArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='shikamaru')return G.ShikamaruArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='madara')return G.MadaraArt.ready.then(()=>{record.ready=true;return true;});
       if(slug.startsWith('jjk-'))return G.JujutsuArt.load(dex).then(()=>{record.ready=true;return true;});
@@ -168,6 +170,17 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=state==='walk'?(ns?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.NejiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+      }
+      if(this.dex===30024&&!ui){
+        if(!record.ready){void record.loaded;return;}
+        const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
+        const ks=actor?G.NarutoKonan?.stateFor?.(actor):null;
+        const pose=actor?G.NarutoKonan?.activeFor?.(actor):null;
+        const angel=!!(actor&&G.NarutoKonan?.isAngel?.(actor));
+        const walking=!!(actor?.walking||this.cur==='Walk'||ks?.moving);
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
+        const sampleTime=state==='walk'?(ks?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.KonanArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,angel,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}

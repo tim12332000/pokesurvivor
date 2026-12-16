@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "dex": 30024,
+  "slug": "konan",
+  "portrait": {
+    "source": ".omx/naruto/portraits/konan.png",
+    "sourceSha256": "5278a68d8006bd15675e264816f5a945649a6f972acc242165043b354ed7df4f",
+    "sha256": "3d3a6f475a48260c9974a3b0ffdcb7754aba7d624e011d74ebc51be844dcf75a",
+    "size": [
+      96,
+      112
+    ],
+    "anchor": [
+      48,
+      110
+    ]
+  },
+  "sheets": {
+    "body": {
+      "source": "konan/atlas-v1.png",
+      "bodyHeight": 90,
+      "sha256": "a720ab47ebc7a26066ce4f286b2d12110f0b4ca1e7a873ad90e9b2c1c4f66260",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 40,
+          "visibleHeight": 90
+        },
+        "run1": {
+          "rect": [
+            128,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 60,
+          "visibleHeight": 84
+        },
+        "run2": {
+          "rect": [
+            256,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 62,
+          "visibleHeight": 85
+        },
+        "hurt": {
+          "rect": [
+            384,
+            0,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 56,
+          "visibleHeight": 83
+        },
+        "frontIdle": {
+          "rect": [
+            0,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 43,
+          "visibleHeight": 90
+        },
+        "frontRun1": {
+          "rect": [
+            128,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 48,
+          "visibleHeight": 88
+        },
+        "backIdle": {
+          "rect": [
+            256,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 44,
+          "visibleHeight": 89
+        },
+        "backRun1": {
+          "rect": [
+            384,
+            108,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 46,
+          "visibleHeight": 86
+        },
+        "castShuriken": {
+          "rect": [
+            0,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 86,
+          "visibleHeight": 86
+        },
+        "castSpear": {
+          "rect": [
+            128,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 94,
+          "visibleHeight": 86
+        },
+        "angelHover": {
+          "rect": [
+            256,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 103,
+          "visibleHeight": 94
+        },
+        "faint": {
+          "rect": [
+            384,
+            216,
+            128,
+            108
+          ],
+          "anchor": [
+            64,
+            104
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 94,
+          "visibleHeight": 49
+        }
+      }
+    },
+    "props": {
+      "source": "konan/props-v1.png",
+      "sha256": "d5040a4d6a5e341a503a93bae8f8ccffb9292991142169b77aa86bd2dbb257d4",
+      "frames": {
+        "paperShuriken": {
+          "rect": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 122
+        },
+        "paperButterfly": {
+          "rect": [
+            128,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 101
+        },
+        "paperSpear": {
+          "rect": [
+            256,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 51
+        },
+        "paperWings": {
+          "rect": [
+            384,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 64
+        },
+        "paperTag": {
+          "rect": [
+            0,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 98,
+          "visibleHeight": 122
+        },
+        "paperSea": {
+          "rect": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 121,
+          "visibleHeight": 122
+        },
+        "paperExplosion": {
+          "rect": [
+            256,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 122
+        },
+        "paperVortex": {
+          "rect": [
+            384,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 121
+        }
+      }
+    }
+  }
+}

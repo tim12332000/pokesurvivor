@@ -78,6 +78,17 @@ for sheet in neji['sheets'].values():
     assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Neji atlas differs from metadata: {neji_atlas}'
     assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Neji PNG: {neji_atlas}'
     review_runtime.append(neji_atlas.as_posix())
+
+konan = json.loads((ROOT / 'art-review/konan-frames.json').read_text('utf-8'))
+review_runtime.extend(['.omx/naruto-konan.js', 'art-review/konan-art.js', 'art-review/konan-frames.json',
+                       '.omx/naruto/portraits/konan.png'])
+for sheet in konan['sheets'].values():
+    konan_atlas = Path('art-review') / sheet['source']
+    assert konan_atlas.suffix == '.png' and (ROOT / konan_atlas).resolve().is_relative_to((ROOT / 'art-review/konan').resolve())
+    atlas_bytes = (ROOT / konan_atlas).read_bytes()
+    assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Konan atlas differs from metadata: {konan_atlas}'
+    assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Konan PNG: {konan_atlas}'
+    review_runtime.append(konan_atlas.as_posix())
 review_runtime.extend(['.omx/naruto-summoning.js', 'art-review/redrawn/gamabunta-summon-v2.png', 'art-review/redrawn/gamabunta-water-v1.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-sword-v1.png','gamabunta-oil-v1.png','gamabunta-combo-fox-v2.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-breath-actor-v1.png','gamabunta-oil-flame-v1.png'])
