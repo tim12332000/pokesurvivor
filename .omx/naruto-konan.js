@@ -314,6 +314,7 @@
     setPose(s, 'shuriken', 0.32, baseAim);
     const n = p.count;
     const spread = Math.min(0.95, (n - 1) * 0.16);
+    const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
     for (let i = 0; i < n; i++) {
       const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
       s.shots.push({
@@ -321,7 +322,7 @@
         x: s.owner.x + Math.cos(a) * 18, y: s.owner.y - 16 + Math.sin(a) * 12,
         vx: Math.cos(a) * 370, vy: Math.sin(a) * 370,
         angle: a, spin: 0, age: 0, maxAge: 1.05, radius: 26, size: 42, pierce: 3, knock: 50,
-        tagAdd: 1, hitSet: new Set(),
+        tagAdd: 1, bounces, hitSet: new Set(),
       });
     }
     spawnPaperFlakes(s, s.owner.x, s.owner.y, 3, false);
@@ -398,6 +399,7 @@
     setPose(s, 'spear', 0.38, baseAim);
     const n = p.count;
     const arc = Math.min(0.85, (n - 1) * 0.22);
+    const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
     for (let i = 0; i < n; i++) {
       const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * arc);
       s.shots.push({
@@ -405,7 +407,7 @@
         x: s.owner.x + Math.cos(a) * 20, y: s.owner.y - 18 + Math.sin(a) * 14,
         vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
         angle: a, spin: 0, age: 0, maxAge: 1.15, radius: 34, size: 96, pierce: 14, knock: 155,
-        tagAdd: 3, hitSet: new Set(),
+        tagAdd: 3, bounces, hitSet: new Set(),
       });
     }
     if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '式紙・長矛齊射！', '#f8fafc');
@@ -587,6 +589,19 @@
         deal(s, e, sh.dmg, sh.kind === 'spear' ? 'flying' : 'fire', sh.knock, sh.x, sh.y, sh.m.id, sh.kind === 'spear' ? '#f8fafc' : '#fb923c');
         addPaperTag(s, e, sh.tagAdd, sh.m.id);
         spawnPaperFlakes(s, e.x, e.y, 3, false);
+        // Broad Ninja Tool Ricochet: bounce paper shuriken / spears to next unhit enemy!
+        if (sh.bounces > 0) {
+          const nextE = G.NinjaToolBounce?.nearest?.(e, sh.hitSet, 185);
+          if (nextE) {
+            sh.bounces--;
+            const spd = Math.hypot(sh.vx, sh.vy) || 380;
+            const ang = Math.atan2(nextE.y - e.y, nextE.x - e.x);
+            sh.x = e.x; sh.y = e.y;
+            sh.vx = Math.cos(ang) * spd; sh.vy = Math.sin(ang) * spd;
+            sh.angle = ang; sh.age = Math.max(0, sh.age - 0.35);
+            break;
+          }
+        }
         if (sh.hitSet.size >= sh.pierce) { sh.age = sh.maxAge; break; }
       }
       if (sh.age >= sh.maxAge || G.World?.projectileBlock?.(sh.x, sh.y, 4)) {

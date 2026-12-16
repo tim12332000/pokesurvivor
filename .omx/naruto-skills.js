@@ -1064,4 +1064,19 @@
     @media(max-width:480px){.naruto-skill-heading h2{font-size:19px}.naruto-skill-entry{padding:12px 0}}
   `;
   document.head.append(style);
+  // Permanent rule: passive/auto-cast skills for newer Naruto heroes (Konan 30024, Neji 30023, Deidara 30022, Naruto 30001, etc.)
+  // NEVER occupy selectable active slots and NEVER require manual switching.
+  if (G.Player?.prototype?.addMove) {
+    const origAddMove = G.Player.prototype.addMove;
+    G.Player.prototype.addMove = function (id, ...args) {
+      const def = G.Moves.BY_ID[id];
+      if (def?.passive && (this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
+        if (this.hasMove(id)) return false;
+        this.moves.push(G.Moves.instance(id, 1));
+        this.arrange();
+        return true;
+      }
+      return origAddMove.call(this, id, ...args);
+    };
+  }
 })();
