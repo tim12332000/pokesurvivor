@@ -21,6 +21,7 @@
     'neji-byakugan',
     'neji-vacuum-wall',
     'neji-64palms',
+    'neji-air-wall',
   ]);
 
   const states = new Map();
@@ -86,13 +87,17 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, vacuum: 3.6, palms64: 5.0 },
+        cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, vacuum: 3.6, palms64: 5.0, airWall: 4.5 },
         pose: null,
         gentleQueue: [],  // Rapid close-range Gentle Fist palm combo beats!
         shots: [],        // Air Palm & Hazan Strike 2.5D shockwaves + reflected enemy bullets
         bursts: [],       // Tenketsu Seal Burst & 64-Palm Finisher ground-plane shockwaves
         afterimages: [],  // High-speed Neji white-kimono dash afterimages during 64/128 Palms!
         dashLines: [],    // High-speed chakra dash trails connecting Neji's 64-Palm strikes!
+        airWalls: [],     // Lv.7 Eight Trigrams Vacuum Wall Palm (symmetrical crushing chakra walls!)
+        scanRings: [],    // Byakugan 360-degree emerald/lavender sonar scan rings
+        chainArcs: [],    // Byakugan Tenketsu chain rupture arcs between sealed enemies
+        pillars: [],      // 8-direction trigram light pillars during 64/128 Palms deploy & climax
         marks: new Map(), // enemy -> { stacks, until }
         rotation: null,   // Active 3D Kaiten hemispherical dome
         domain: null,     // Active 64/128 Palms flat 2.5D Bagua domain
@@ -177,6 +182,18 @@
         range: 420,
       };
     }
+    if (mode === 'neji-air-wall') {
+      // Lv.7 Eight Trigrams Vacuum Wall Palm (八卦・空壁掌 — Symmetrical Dual/Quad Crushing Chakra Walls!)
+      const pairs = Math.min(3, (L >= 3 ? 2 : 1) + Q);
+      return {
+        kind: 'airWall', L, Q, pairs,
+        cd: Math.max(7.2, (12.8 - (L - 1) * 0.60) * cdMul),
+        wallDmg: [135, 175, 225, 285, 360][L - 1] * atk,
+        crushDmg: [340, 440, 560, 710, 890][L - 1] * atk,
+        radius: [155, 168, 182, 195, 210][L - 1],
+        range: 430,
+      };
+    }
     // Lv.6 Finisher: Eight Trigrams 64 Palms -> Lv.5 128 Palms!
     return {
       kind: 'palms64', L, Q,
@@ -259,8 +276,8 @@
     return dmg;
   }
 
-  // Tenketsu Resonance: 3 stacks -> Tenketsu Seal Burst (internal chakra rupture + paralysis!)
-  function addTenketsu(s, enemy, stacks = 1, moveId = 'naruto-neji') {
+  // Tenketsu Resonance: 3 stacks -> Tenketsu Seal Burst (internal chakra rupture + Byakugan meridian chain!)
+  function addTenketsu(s, enemy, stacks = 1, moveId = 'naruto-neji', allowChain = true) {
     if (!targetable(enemy)) return;
     const cur = s.marks.get(enemy) || { stacks: 0, until: 0 };
     const nextStacks = (cur.until > s.clock ? cur.stacks : 0) + stacks;
@@ -269,9 +286,21 @@
       const mGentle = moveByMode(s.owner, 'neji-gentle-fist');
       const popDmg = mGentle ? profile(s.owner, mGentle).popDmg : 100 * (s.owner.atk || 1);
       s.bursts.push({ x: enemy.x, y: enemy.y, size: 84, age: 0, life: 0.30, key: 'finalBurst' });
-      for (const e of enemiesIn(enemy.x, enemy.y, 92)) {
+      const around = enemiesIn(enemy.x, enemy.y, 92);
+      for (const e of around) {
         deal(s, e, popDmg, 'fighting', 65, enemy.x, enemy.y, moveId, '#38bdf8');
         if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.30 : 0.85, 1.0);
+      }
+      // Byakugan Meridian Chain: rupture arcs to nearest neighbor within 155px!
+      if (allowChain && s.byakugan.active) {
+        const nextTgt = enemiesIn(enemy.x, enemy.y, 155)
+          .filter(e => e !== enemy && targetable(e))
+          .sort((a, b) => dist(enemy.x, enemy.y, a.x, a.y) - dist(enemy.x, enemy.y, b.x, b.y))[0];
+        if (nextTgt) {
+          s.chainArcs.push({ x1: enemy.x, y1: enemy.y - 12, x2: nextTgt.x, y2: nextTgt.y - 12, age: 0, life: 0.34 });
+          deal(s, nextTgt, popDmg * 0.58, 'psychic', 45, enemy.x, enemy.y, moveId, '#c4b5fd');
+          addTenketsu(s, nextTgt, 2, moveId, false);
+        }
       }
       spawnSpark(s, enemy.x, enemy.y, '#e0f2fe', 7);
       playSfxThrottled(s, 'hit', 0.14);
@@ -380,6 +409,37 @@
     return true;
   }
 
+  // --- Skill 7: Eight Trigrams Vacuum Wall Palm (八卦・空壁掌 — Symmetrical Dual/Quad Crushing Chakra Walls!) ---
+  function castAirWall(s, m) {
+    const p = profile(s.owner, m);
+    const tgt = densestCluster(s.owner, p.range, 160);
+    if (!tgt) return false;
+    const baseAim = Math.atan2(tgt.y - s.owner.y, tgt.x - s.owner.x);
+    setPose(s, 'vacuum', 0.42, baseAim);
+    for (let k = 0; k < p.pairs; k++) {
+      const axis = baseAim + (k * Math.PI) / p.pairs;
+      s.airWalls.push({
+        m, p, cx: tgt.x, cy: tgt.y, axis, radius: p.radius,
+        age: 0, clashAt: 0.52, life: 0.88, clashed: false,
+        sweepHit: new Set(),
+      });
+    }
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 68, '八卦・空壁掌！', '#bae6fd');
+    playSfxThrottled(s, 'shoot', 0.2);
+    return true;
+  }
+
+  function spawnBaguaPillars(s, cx, cy, radius, gold = false) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * TAU;
+      s.pillars.push({
+        x: cx + Math.cos(ang) * radius * 0.88,
+        y: cy + Math.sin(ang) * radius * 0.88 * 0.62,
+        age: 0, life: gold ? 0.62 : 0.48, gold,
+      });
+    }
+  }
+
   // --- Skill 6: Finisher — Eight Trigrams 64 Palms / 128 Palms (Clear Anime Pacing: Deploy -> Accelerating Strikes -> Charge Pause -> Finisher!) ---
   function cast64Palms(s, m) {
     if (s.domain) return false;
@@ -406,6 +466,7 @@
       banner: { text: p.is128 ? '八卦・一百二十八掌' : '八卦・六十四掌', age: 0, isLast: false, step: 0, total: beats.length },
       pulseRing: 0,
     };
+    spawnBaguaPillars(s, cx, cy, p.radius, false);
     s.darkSky = { age: 0, life: s.domain.life * 0.90 };
     setPose(s, 'palms64', s.domain.life * 0.88, 0);
     playSfxThrottled(s, 'level', 0.3);
@@ -413,8 +474,9 @@
   }
 
   // True Anime Kaiten: Reflects enemy projectiles 180 degrees BACK at enemies!
-  function reflectEnemyBulletsIn(s, cx, cy, r, mRot) {
+  function reflectEnemyBulletsIn(s, cx, cy, r, mRot, destroyOnly = false) {
     const pools = [G.Combat?.projs, G.Combat?.enemyProjs, G.EnemyMgr?.projs];
+    let reflected = 0;
     for (const arr of pools) {
       if (!Array.isArray(arr)) continue;
       for (let i = arr.length - 1; i >= 0; i--) {
@@ -422,19 +484,25 @@
         if (!b || b.friendly || b.owner === G.Game.player) continue;
         if (b.enemy || b.fromEnemy || b.hostile) {
           if (dist(cx, cy, b.x, b.y) <= r) {
-            const ang = Math.atan2(b.y - cy, b.x - cx);
-            const spd = Math.max(320, Math.hypot(b.vx || 0, b.vy || 0) * 1.4);
-            s.shots.push({
-              kind: 'reflected', m: mRot, dmg: 120 * (s.owner.atk || 1),
-              x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-              angle: ang, age: 0, maxAge: 1.0, radius: 24, size: 42, pierce: 2, knock: 90,
-              tenketsuAdd: 1, hitSet: new Set(),
-            });
-            spawnSpark(s, b.x, b.y, '#ffffff', 4);
+            if (!destroyOnly) {
+              const ang = Math.atan2(b.y - cy, b.x - cx);
+              const spd = Math.max(320, Math.hypot(b.vx || 0, b.vy || 0) * 1.4);
+              s.shots.push({
+                kind: 'reflected', m: mRot, dmg: 120 * (s.owner.atk || 1),
+                x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                angle: ang, age: 0, maxAge: 1.0, radius: 24, size: 42, pierce: 2, knock: 90,
+                tenketsuAdd: 1, hitSet: new Set(),
+              });
+              reflected++;
+            }
+            spawnSpark(s, b.x, b.y, '#fef08a', 5);
             arr.splice(i, 1);
           }
         }
       }
+    }
+    if (reflected > 0 && G.FX?.dmgText) {
+      G.FX.dmgText(cx, cy - 58, '彈反！', '#fde047');
     }
   }
 
@@ -501,6 +569,8 @@
           .slice(0, p.targets);
         if (tgts.length) {
           s.byakugan.scanT = p.scanCd;
+          // Emit visible 360-degree Byakugan sonar scan ring!
+          s.scanRings.push({ x: owner.x, y: owner.y, maxR: 320, age: 0, life: 0.58 });
           for (const e of tgts) {
             const cur = s.marks.get(e) || { stacks: 0, until: 0 };
             s.marks.set(e, { stacks: Math.min(2, (cur.until > s.clock ? cur.stacks : 0) + 1), until: s.clock + 6.5 });
@@ -525,6 +595,13 @@
       const p = profile(owner, m64);
       if (cast64Palms(s, m64)) { s.cooldowns.palms64 = p.cd; m64.t = p.cd; }
       else s.cooldowns.palms64 = 0.55;
+    }
+
+    const mWall = moveByMode(owner, 'neji-air-wall');
+    if (mWall && s.cooldowns.airWall <= 0) {
+      const p = profile(owner, mWall);
+      if (castAirWall(s, mWall)) { s.cooldowns.airWall = p.cd; mWall.t = p.cd; }
+      else s.cooldowns.airWall = 0.55;
     }
 
     // Process Close-Range Gentle Fist Combo Strikes (fast short-range palm-force bursts!)
@@ -611,8 +688,9 @@
           }
         }
         if (isLast) {
-          // Colossal 64/128-Palm Finisher: huge ground-plane shockwave + radial dash streaks + screen shake!
+          // Colossal 64/128-Palm Finisher: huge ground-plane shockwave + 8 trigram pillars + radial dash streaks + screen shake!
           s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.78, age: 0, life: 0.72, key: 'finalBurst' });
+          spawnBaguaPillars(s, dom.x, dom.y, dom.radius, true);
           for (let k = 0; k < 6; k++) {
             const ang = (k / 6) * TAU + 0.2;
             s.dashLines.push({
@@ -666,6 +744,49 @@
       if (sh.age >= sh.maxAge || G.World?.projectileBlock?.(sh.x, sh.y, 4)) s.shots.splice(i, 1);
     }
 
+    // Update Lv.7 Eight Trigrams Vacuum Wall Palm (symmetrical walls rushing inward to crush enemies & bullets!)
+    for (let i = s.airWalls.length - 1; i >= 0; i--) {
+      const w = s.airWalls[i];
+      w.age += dt;
+      if (!w.clashed) {
+        const prog = clamp(w.age / w.clashAt, 0, 1);
+        const curDist = w.radius * (1 - prog * 0.92);
+        const nx = Math.cos(w.axis), ny = Math.sin(w.axis);
+        for (const side of [-1, 1]) {
+          const wx = w.cx + nx * curDist * side;
+          const wy = w.cy + ny * curDist * side;
+          reflectEnemyBulletsIn(s, wx, wy, 56, w.m, true);
+          for (const e of enemiesIn(wx, wy, 64)) {
+            if (!isStrongEnemy(e)) {
+              const px = e.x - nx * side * 260 * dt;
+              const py = e.y - ny * side * 260 * dt;
+              if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
+            }
+            if (!w.sweepHit.has(e)) {
+              w.sweepHit.add(e);
+              deal(s, e, w.p.wallDmg, 'fighting', 40, wx, wy, w.m.id, '#7dd3fc');
+              addTenketsu(s, e, 1, w.m.id);
+            }
+          }
+        }
+        if (w.age >= w.clashAt) {
+          w.clashed = true;
+          reflectEnemyBulletsIn(s, w.cx, w.cy, w.radius * 0.85, w.m, true);
+          for (const e of enemiesIn(w.cx, w.cy, w.radius * 0.78)) {
+            if (clearPath(w.cx, w.cy, e.x, e.y, 1, e)) {
+              deal(s, e, w.p.crushDmg, 'fighting', 180, w.cx, w.cy, w.m.id, '#e0f2fe');
+              addTenketsu(s, e, 3, w.m.id);
+            }
+          }
+          s.bursts.push({ x: w.cx, y: w.cy, size: w.radius * 1.25, age: 0, life: 0.42, key: 'finalBurst' });
+          spawnSpark(s, w.cx, w.cy, '#bae6fd', 14);
+          if (G.FX?.shake) G.FX.shake(5, 0.20);
+          playSfxThrottled(s, 'boom', 0.16);
+        }
+      }
+      if (w.age >= w.life) s.airWalls.splice(i, 1);
+    }
+
     for (let i = s.afterimages.length - 1; i >= 0; i--) {
       s.afterimages[i].age += dt;
       if (s.afterimages[i].age >= s.afterimages[i].life) s.afterimages.splice(i, 1);
@@ -673,6 +794,18 @@
     for (let i = s.dashLines.length - 1; i >= 0; i--) {
       s.dashLines[i].age += dt;
       if (s.dashLines[i].age >= s.dashLines[i].life) s.dashLines.splice(i, 1);
+    }
+    for (let i = s.scanRings.length - 1; i >= 0; i--) {
+      s.scanRings[i].age += dt;
+      if (s.scanRings[i].age >= s.scanRings[i].life) s.scanRings.splice(i, 1);
+    }
+    for (let i = s.chainArcs.length - 1; i >= 0; i--) {
+      s.chainArcs[i].age += dt;
+      if (s.chainArcs[i].age >= s.chainArcs[i].life) s.chainArcs.splice(i, 1);
+    }
+    for (let i = s.pillars.length - 1; i >= 0; i--) {
+      s.pillars[i].age += dt;
+      if (s.pillars[i].age >= s.pillars[i].life) s.pillars.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -699,15 +832,27 @@
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     }
-    // Subtle permanent Byakugan 360-degree vision ring (flat 2.5D ground plane)
+    // Subtle permanent Byakugan 360-degree vision ring + active sonar scan rings (flat 2.5D ground plane)
     if (s.byakugan.active) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.26)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([8, 12]);
-      ctx.lineDashOffset = -s.clock * 28;
+      ctx.strokeStyle = 'rgba(196, 181, 253, 0.30)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([8, 10]);
+      ctx.lineDashOffset = -s.clock * 32;
       ctx.beginPath();
-      ctx.ellipse(s.owner.x, s.owner.y, 128, 80, 0, 0, TAU);
+      ctx.ellipse(s.owner.x, s.owner.y, 134, 83, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const sr of s.scanRings) {
+      const p = clamp(sr.age / sr.life, 0, 1);
+      const r = 24 + p * sr.maxR;
+      ctx.save();
+      ctx.strokeStyle = p < 0.45 ? '#e0f2fe' : '#c4b5fd';
+      ctx.lineWidth = 3.2 * (1 - p) + 0.8;
+      ctx.globalAlpha = (1 - p) * 0.72;
+      ctx.beginPath();
+      ctx.ellipse(sr.x, sr.y, r, r * 0.62, 0, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
@@ -769,7 +914,7 @@
   }
 
   function drawAir(ctx, s) {
-    // 1. Tenketsu Marks on marked enemies (flat 2.5D ground-plane reticle under enemy!)
+    // 1. Tenketsu Marks + Visible Glowing Chest Chakra Points on marked enemies (Byakugan Meridian Sight!)
     for (const [e, mk] of s.marks.entries()) {
       if (!targetable(e)) continue;
       G.NejiArt?.drawProp(ctx, 'tenketsuMark', e.x, e.y, {
@@ -779,6 +924,61 @@
         alpha: 0.82,
         smooth: true,
       });
+      if (s.byakugan.active) {
+        const pulse = 0.75 + Math.sin(s.clock * 14) * 0.25;
+        ctx.save();
+        ctx.fillStyle = mk.stacks >= 2 ? '#fde047' : '#e0f2fe';
+        ctx.globalAlpha = 0.85 * pulse;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y - 16, 2.8 + mk.stacks * 0.9, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(e.x - 6, e.y - 16);
+        ctx.lineTo(e.x + 6, e.y - 16);
+        ctx.moveTo(e.x, e.y - 22);
+        ctx.lineTo(e.x, e.y - 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 1b. Byakugan Meridian Chain Rupture Arcs
+    for (const arc of s.chainArcs) {
+      const p = clamp(arc.age / arc.life, 0, 1);
+      const mx = (arc.x1 + arc.x2) * 0.5 + (arc.y2 - arc.y1) * 0.14;
+      const my = (arc.y1 + arc.y2) * 0.5 - (arc.x2 - arc.x1) * 0.14;
+      ctx.save();
+      ctx.strokeStyle = '#c4b5fd';
+      ctx.lineWidth = 5 * (1 - p) + 1;
+      ctx.globalAlpha = (1 - p) * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(arc.x1, arc.y1);
+      ctx.quadraticCurveTo(mx, my, arc.x2, arc.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * (1 - p) + 0.5;
+      ctx.globalAlpha = (1 - p) * 0.95;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1c. 8-Direction Emerald/Gold Trigram Light Pillars during 64/128 Palms!
+    for (const pl of s.pillars) {
+      const p = clamp(pl.age / pl.life, 0, 1);
+      const a = Math.sin(p * Math.PI);
+      const h = (pl.gold ? 165 : 120) * (0.45 + 0.55 * a);
+      const w = (pl.gold ? 16 : 11) * (1 - p * 0.35);
+      ctx.save();
+      const grad = ctx.createLinearGradient(pl.x, pl.y, pl.x, pl.y - h);
+      grad.addColorStop(0, pl.gold ? 'rgba(253, 224, 71, 0.85)' : 'rgba(74, 222, 128, 0.82)');
+      grad.addColorStop(0.5, pl.gold ? 'rgba(134, 239, 172, 0.55)' : 'rgba(167, 243, 208, 0.45)');
+      grad.addColorStop(1, 'rgba(236, 253, 245, 0)');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = a * 0.9;
+      ctx.fillRect(pl.x - w * 0.5, pl.y - h, w, h);
+      ctx.restore();
     }
 
     // 2a. Connected Emerald Chakra Dash Trails showing Neji's exact 64-Palm movement path!
@@ -813,7 +1013,7 @@
       });
     }
 
-    // 3. Active 3D Hemispherical Kaiten Rotation Dome around Neji!
+    // 3. Active 3D Hemispherical Kaiten Rotation Dome + Dual Spinning Spiral Wind Ribbons around Neji!
     if (s.rotation) {
       const rot = s.rotation;
       const p = clamp(rot.age / rot.ttl, 0, 1);
@@ -832,6 +1032,49 @@
         alpha: 0.90 * fade,
         smooth: true,
       });
+      // Dual high-speed 2.5D chakra spiral ribbons orbiting the Kaiten dome
+      ctx.save();
+      ctx.globalAlpha = 0.72 * fade;
+      for (let k = 0; k < 2; k++) {
+        const startA = rot.age * 13 + k * Math.PI;
+        ctx.strokeStyle = k === 0 ? '#e0f2fe' : '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(s.owner.x, s.owner.y - 16 - k * 14, rot.radius * 0.96, rot.radius * 0.42, 0, startA, startA + 1.85);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3b. Lv.7 Eight Trigrams Vacuum Wall Palm (Symmetrical Crushing Chakra Walls!)
+    for (const w of s.airWalls) {
+      const prog = clamp(w.age / w.clashAt, 0, 1);
+      const curDist = w.radius * (1 - prog * 0.92);
+      const fade = w.clashed ? clamp(1 - (w.age - w.clashAt) / Math.max(0.05, w.life - w.clashAt), 0, 1) : 1;
+      const nx = Math.cos(w.axis), ny = Math.sin(w.axis);
+      // Subtle clash target line on ground
+      if (!w.clashed) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(w.cx - nx * curDist, w.cy - ny * curDist);
+        ctx.lineTo(w.cx + nx * curDist, w.cy + ny * curDist);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const side of [-1, 1]) {
+        const wx = w.cx + nx * curDist * side;
+        const wy = w.cy + ny * curDist * side;
+        const faceAng = Math.atan2(-ny * side, -nx * side);
+        G.NejiArt?.drawProp(ctx, 'vacuumWall', wx, wy - 10, {
+          size: 118 + prog * 28,
+          rotation: faceAng,
+          alpha: 0.92 * fade,
+          smooth: true,
+        });
+      }
     }
 
     // 4. Flying Pure 2.5D Air Palms, Hazan Strikes, Close Gentle Fist Thrusts & Reflected Bullets
@@ -957,6 +1200,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('neji-rotation', (player, move) => ({ 回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-byakugan', (player, move) => ({ 白眼鎖定目標: profile(player, move).targets }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-vacuum-wall', (player, move) => ({ 破山擊波數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-air-wall', (player, move) => ({ 空壁掌合圍組數: profile(player, move).pairs }));
   }
 
   // Kaiten 65% DR + Lv.3 Byakugan lethal-save Extreme Rotation!
