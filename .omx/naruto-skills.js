@@ -806,6 +806,46 @@
     };
     G.Icons.UI[id]={pal:{k:'#1e293b',w:'#ffffff',s:'#bae6fd',p:'#fda4af',y:'#fbbf24'},outline:true,rows:iconRows[key]};
   }
+  const nejiSource='https://naruto.fandom.com/wiki/Neji_Hy%C5%ABga';
+  const nejiUps=Array.from({length:4},(_,i)=>({t:'柔拳傷害與點穴威力提升',m:{dmg:[1.26,1.58/1.26,1.98/1.58,2.48/1.98][i]}}));
+  const nejiDesigns=[
+    ['naruto-neji','柔拳・點穴連掌','gentle-fist',1,2.15,42,'【Lv.1 經絡點穴起手】自動射出高速青白柔拳掌波（基礎 2～6 掌，數量卡每次直接 +1，最高 12 掌），命中附加「點穴印記」；疊滿 3 層自動觸發「點穴破脈」範圍爆破與短暫麻痺！'],
+    ['naruto-neji-air-palm','八卦空掌','air-palm',2,4.8,115,'【Lv.2 遠程壓縮氣砲】以白眼鎖定敵群推出高速透明青白氣壓掌波（基礎 1～3 道，數量卡每次直接 +1，最高 8 道），貫穿整排敵人、強力擊退並直接疊加 2 層點穴印記！'],
+    ['naruto-neji-rotation','八卦掌・回天','rotation',3,10.5,62,'【Lv.3 宗家絕對防禦】全身穴道釋放查克拉高速旋轉，展開藍白旋轉氣罩持續 1.6～2.35 秒：期間減傷 75%、完全摧毀接觸到的敵方飛行子彈、高速震退並連斬周遭敵潮，同時磁吸經驗寶石！'],
+    ['naruto-neji-byakugan','白眼・透視破綻','byakugan',4,0,135,'【Lv.4 常駐開眼＋破穴針光】學會即永久開啟白眼（暴擊率 +15%～35%、移速與全技能查克拉威力提升），定期以白眼鎖定視野內多隻敵人降下「破穴針光」精準引爆點穴（數量卡每次直接 +1 目標）；Lv.3 解鎖每局限 1 次瀕死強制觸發「極限回天」保命！'],
+    ['naruto-neji-vacuum-wall','八卦空壁掌','vacuum-wall',5,9.2,210,'【Lv.5 寬幅重型氣壓壁】雙掌齊發轟出巨型雙層壓縮氣壓波（數量卡每次直接 +1 波，最高 5 波），大範圍橫掃擊飛敵潮並瞬間引爆路徑上所有點穴印記！'],
+    ['naruto-neji-64palms','八卦・六十四掌','64palms',6,25.0,980,'【Lv.6 終結奧義 → Lv.5 進化一百二十八掌】展開巨大實體八卦太極陣圖鎖定減速敵群，隨節拍連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），終結一掌引爆全場點穴並拉取所有經驗寶石！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of nejiDesigns){
+    const design={
+      name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':'fighting',learnLevel,cd,dmg,
+      range:key==='64palms'?360:key==='air-palm'||key==='vacuum-wall'?430:270,
+      radius:key==='64palms'?275:key==='rotation'?110:key==='vacuum-wall'?116:92,
+      passive:true,autoCast:key!=='byakugan',
+      ups:nejiUps.map((u,idx)=>({...u,t:
+        key==='gentle-fist'?'柔拳掌波 +1、點穴破脈傷害大幅提升':
+        key==='air-palm'?'八卦空掌威力與擊退強化；Lv.2/4 增加掌波數':
+        key==='rotation'?'回天半徑、持續時間與迴轉斬擊傷害提升':
+        key==='byakugan'?(idx===1?'【Lv.3 覺醒】解鎖瀕死極限回天保命；暴擊率 +25%、破穴目標 +1':'白眼暴擊率、移速、全技能增傷與破穴針光強化'):
+        key==='vacuum-wall'?'空壁掌波寬與威力提升；Lv.3 雙重氣壓壁':
+        (idx===3?'【Lv.5 終極進化】解鎖「八卦一百二十八掌！！」終結清屏':'八卦太極陣半徑與連掌爆發傷害大幅提升'),
+        m:key==='byakugan'?{}:{...u.m}
+      })),
+      source_url:nejiSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='64palms'?'aura':'projectile';
+    if(key==='gentle-fist')profiles.push([30023,'neji',name,'Neji Hyuga','01_1668',{...design,count:2}]);
+    else extra.push([id,[30023],design]);
+    const nejiIcons={
+      'gentle-fist':['....kkkk....','..kkwwwwkk..','.kwbwwwwbwk.','kwwbwwwwbwwk','kwwwwbbwwwwk','kwwwbbbbwwwk','.kwbbbbbbwk.','..kbbbbbbk..','...kbbbbk...','....kkkk....','............','............'],
+      'air-palm':['......kk....','....kkwwk...','..kkwbbwwk..','.kwbbwwwwbk.','kwbwwwwwbbwk','kwbwwwwwbbwk','.kwbbwwwwbk.','..kkwbbwwk..','....kkwwk...','......kk....','............','............'],
+      'rotation':['...kkkkkk...','.kkbbwwbbkk.','kbbwwbbwwbbk','kbwwbwwbwwbk','kbwbbwwbbwbk','kwwbwwwwbwwk','kwwbwwwwbwwk','kbwbbwwbbwbk','kbwwbwwbwwbk','kbbwwbbwwbbk','.kkbbwwbbkk.','...kkkkkk...'],
+      'byakugan':['............','..kkkkkkkk..','.kwwwwwwwwk.','kwwppppppwwk','kwppwwwwppwk','kwpwwppwwpwk','kwppwwwwppwk','kwwppppppwwk','.kwwwwwwwwk.','..kkkkkkkk..','............','............'],
+      'vacuum-wall':['.....kkk....','...kkwwwk...','..kwwbbbkk..','.kwbbwwwbbk.','kwbbwwwwwbbk','kwbbwwwwwbbk','kwbbwwwwwbbk','.kwbbwwwbbk.','..kwwbbbkk..','...kkwwwk...','.....kkk....','............'],
+      '64palms':['...kkkkkk...','.kkwwkkbbkk.','kwwbwwwwbwwk','kwkwwbbwwkwk','kwbwwbbwwbwk','kwwbbwwbbwwk','kwwbbwwbbwwk','kwbwwbbwwbwk','kwkwwbbwwkwk','kwwbwwwwbwwk','.kkbbkkwwkk.','...kkkkkk...']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8',p:'#c4b5fd'},outline:true,rows:nejiIcons[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 

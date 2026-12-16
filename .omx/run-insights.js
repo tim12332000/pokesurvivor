@@ -66,6 +66,7 @@
   G.RunUI.showOver=function(...args){const result=over.apply(this,args);document.getElementById('over-stats')?.insertAdjacentHTML('beforeend',summary());return result;};
   function skillState(player,move){
     if(player?.dex===30022&&G.NarutoDeidara?.supports(move))return G.NarutoDeidara.statusFor?.(player,move)||{label:'起爆黏土',fraction:0};
+    if(player?.dex===30023&&G.NarutoNeji?.supports(move))return G.NarutoNeji.statusFor?.(player,move)||{label:'柔拳',fraction:0};
     if(player?.dex===30017&&G.NarutoShikamaru?.supports(move))return G.NarutoShikamaru.statusFor?.(player,move)||{label:'戰術連動',fraction:0};
     if(!move?.id?.startsWith('jjk-'))return null;
     const api=player.dex===30013?G.JujutsuYuta:player.dex===30014?G.JjkRyu:G.JjkUro;
