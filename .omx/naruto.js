@@ -171,8 +171,12 @@
         const sampleTime=state==='walk'?(ns?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.NejiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
-      if(this.dex===30024&&!ui){
+      if(this.dex===30024){
         if(!record.ready){void record.loaded;return;}
+        if(ui){
+          G.KonanArt?.draw(ctx,{},{x,y,height:Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75),state:'idle',time:(this.frame*6+this.t)/60,dir:6,alpha:opts.alpha??1});
+          return;
+        }
         const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
         const ks=actor?G.NarutoKonan?.stateFor?.(actor):null;
         const pose=actor?G.NarutoKonan?.activeFor?.(actor):null;
@@ -180,7 +184,7 @@
         const walking=!!(actor?.walking||this.cur==='Walk'||ks?.moving);
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=state==='walk'?(ks?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
-        G.KonanArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,angel,flash:opts.flash,alpha:opts.alpha??1});return;
+        G.KonanArt.draw(ctx,actor||{},{x,y,height:78*this.scale,state,time:sampleTime,dir:this.dir,pose,angel,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}

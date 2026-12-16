@@ -1,8 +1,8 @@
-/* Konan (dex 30024) unified pixel-art runtime — Akatsuki Paper Angel body + 2.5D Paper VFX props. */
+/* Konan (dex 30024) Pain-style high-res cel-shaded runtime — Akatsuki Paper Angel (no-feet) + 2.5D Paper VFX props. */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'konan-frames.json?v=konan20261217v1';
+  const META_URL = BASE + 'konan-frames.json?v=konan20261217v5';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1'];
   const BACK_WALK = ['backIdle', 'backRun1'];
@@ -67,15 +67,30 @@
 
     if (state === 'faint') return { key: 'faint', flip: false };
     if (state === 'hurt') return { key: 'hurt', flip: dir === 2 || dir === 3 };
+
+    // Canon Paper Angel Mode: Konan ALWAYS floats with NO legs/feet & layered rectangular paper-sheet wings!
+    if (angelActive) {
+      if (pose) {
+        const aim = pose.aim ?? 0;
+        const flip = Math.cos(aim) < -0.15;
+        if (pose.kind === 'angel' || pose.kind === 'rain' || pose.kind === '600b') {
+          return { key: 'angelHover', flip: false };
+        }
+        return { key: 'angelCast', flip };
+      }
+      if (state === 'walk') {
+        const flip = dir === 2 || dir === 1 || dir === 3;
+        return { key: 'angelCast', flip };
+      }
+      return { key: 'angelHover', flip: false };
+    }
+
     if (pose) {
       const aim = pose.aim ?? 0;
       const flip = Math.cos(aim) < -0.15;
       if (pose.kind === 'angel' || pose.kind === 'rain' || pose.kind === '600b') return { key: 'angelHover', flip: false };
       if (pose.kind === 'spear' || pose.kind === 'clone') return { key: 'castSpear', flip };
       if (pose.kind === 'shuriken' || pose.kind === 'butterfly') return { key: 'castShuriken', flip };
-    }
-    if (angelActive && (opts.hovering || state === 'idle')) {
-      return { key: 'angelHover', flip: false };
     }
     const isWalk = state === 'walk';
     if (dir === 0) {
@@ -96,30 +111,20 @@
     const frame = sheet.frames[picked.key] || sheet.frames.idle;
     if (!frame) return false;
 
-    const targetH = options.height || 64;
-    const scale = targetH / (sheet.bodyHeight || 90);
+    const targetH = options.height || 78;
+    const scale = targetH / (sheet.bodyHeight || 172);
     const [sx, sy, sw, sh] = frame.rect;
     const [ax, ay] = frame.anchor;
     const img = options.flash ? whiteImage(images.body) : images.body;
 
-    // Gentle floating bob when Paper Angel Awakening is active!
-    const hoverBob = options.angel ? (-6 - Math.sin((options.time || 0) * 5.2) * 3.5) : 0;
-
-    // If Paper Angel is active and not already using angelHover frame, layer flapping white paper wings behind Konan!
-    if (options.angel && picked.key !== 'angelHover' && images.props && !options.flash) {
-      const wingScale = 1 + Math.sin((options.time || 0) * 6.5) * 0.08;
-      drawProp(ctx, 'paperWings', options.x, options.y - targetH * 0.56 + hoverBob, {
-        size: targetH * 1.48 * wingScale,
-        alpha: (options.alpha ?? 1) * 0.92,
-        smooth: true,
-      });
-    }
+    // Gentle floating bob when Paper Angel Awakening (no-feet hover) is active!
+    const hoverBob = options.angel ? (-7 - Math.sin((options.time || 0) * 5.0) * 3.8) : 0;
 
     ctx.save();
     ctx.translate(options.x || 0, (options.y || 0) + hoverBob);
     if (picked.flip) ctx.scale(-1, 1);
     if (options.alpha != null) ctx.globalAlpha *= options.alpha;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(img, sx, sy, sw, sh, -ax * scale, -ay * scale, sw * scale, sh * scale);
     ctx.restore();
     return true;
