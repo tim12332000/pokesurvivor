@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'neji-frames.json?v=neji20261216v2';
+  const META_URL = BASE + 'neji-frames.json?v=neji20261216v3';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
   const BACK_WALK = ['backIdle', 'backRun1', 'backIdle', 'backRun2'];

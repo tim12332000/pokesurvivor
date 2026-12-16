@@ -182,6 +182,27 @@ def pack_char_sheet(src: Path, keys: list[str], out_name: str, body_height: int 
     }
 
 
+def recolor_bagua_emerald(arr: np.ndarray) -> np.ndarray:
+    """Shift cyan/blue chakra pixels to authentic Naruto anime emerald/jade green for 64 Palms Bagua seal."""
+    out = arr.copy()
+    mask = out[:, :, 3] > 10
+    if not np.any(mask):
+        return out
+    r = out[mask, 0].astype(np.float32) / 255.0
+    g = out[mask, 1].astype(np.float32) / 255.0
+    b = out[mask, 2].astype(np.float32) / 255.0
+    lum = np.maximum(np.maximum(r, g), b)
+    sat = lum - np.minimum(np.minimum(r, g), b)
+    # Preserve near-white highlights; shift blue/cyan chakra into vivid anime jade/emerald green (#22c55e -> #86efac)
+    nr = np.clip(lum * 0.30 + (1.0 - sat) * lum * 0.62, 0.0, 1.0)
+    ng = np.clip(lum * 1.02 + sat * 0.14, 0.0, 1.0)
+    nb = np.clip(lum * 0.56 + (1.0 - sat) * lum * 0.34, 0.0, 1.0)
+    out[mask, 0] = np.round(nr * 255.0).astype(np.uint8)
+    out[mask, 1] = np.round(ng * 255.0).astype(np.uint8)
+    out[mask, 2] = np.round(nb * 255.0).astype(np.uint8)
+    return out
+
+
 def pack_props(src: Path) -> dict:
     rgba = remove_magenta_bg(Image.open(src), aggressive_holes=True)
     cells = extract_grid(rgba, 4, 2, min_area=18)
@@ -190,6 +211,8 @@ def pack_props(src: Path) -> dict:
     atlas = Image.new('RGBA', (cw * 4, ch * 2), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
     for idx, (key, arr) in enumerate(zip(PROP_KEYS, cells)):
+        if key in ('baguaField', 'finalBurst'):
+            arr = recolor_bagua_emerald(arr)
         ah, aw, _ = arr.shape
         fit = min((cw - 6) / aw, (ch - 6) / ah)
         nw, nh = max(1, round(aw * fit)), max(1, round(ah * fit))

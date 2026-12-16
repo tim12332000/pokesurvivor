@@ -92,6 +92,7 @@
         shots: [],        // Air Palm & Hazan Strike 2.5D shockwaves + reflected enemy bullets
         bursts: [],       // Tenketsu Seal Burst & 64-Palm Finisher ground-plane shockwaves
         afterimages: [],  // High-speed Neji white-kimono dash afterimages during 64/128 Palms!
+        dashLines: [],    // High-speed chakra dash trails connecting Neji's 64-Palm strikes!
         marks: new Map(), // enemy -> { stacks, until }
         rotation: null,   // Active 3D Kaiten hemispherical dome
         domain: null,     // Active 64/128 Palms flat 2.5D Bagua domain
@@ -379,25 +380,34 @@
     return true;
   }
 
-  // --- Skill 6: Finisher — Eight Trigrams 64 Palms / 128 Palms (Flat Bagua Seal + High-Speed Afterimage Strikes!) ---
+  // --- Skill 6: Finisher — Eight Trigrams 64 Palms / 128 Palms (Clear Anime Pacing: Deploy -> Accelerating Strikes -> Charge Pause -> Finisher!) ---
   function cast64Palms(s, m) {
     if (s.domain) return false;
     const p = profile(s.owner, m);
     const tgt = densestCluster(s.owner, p.range, 180);
     if (!tgt) return false;
-    const cx = (s.owner.x + tgt.x) * 0.5;
-    const cy = (s.owner.y + tgt.y) * 0.5;
+    // Anchor the Bagua domain around Neji (shifted 30% toward the horde) so Neji stands clearly inside his own seal!
+    const cx = s.owner.x + (tgt.x - s.owner.x) * 0.30;
+    const cy = s.owner.y + (tgt.y - s.owner.y) * 0.30;
     const beats = p.is128
       ? ['二掌！', '四掌！', '八掌！', '十六掌！', '三十二掌！', '六十四掌！', '一百二十八掌！！']
       : ['二掌！', '四掌！', '八掌！', '十六掌！', '三十二掌！', '六十四掌！！'];
+    // Authentic anime pacing: clear seal deploy -> slow start -> accelerating rush -> dramatic charge pause -> colossal final palm!
+    const beatTimes = p.is128
+      ? [0.48, 0.86, 1.18, 1.46, 1.70, 1.92, 2.48]
+      : [0.52, 0.94, 1.30, 1.60, 1.84, 2.38];
+    const finalAt = beatTimes[beatTimes.length - 1];
     s.domain = {
       m, p, x: cx, y: cy, radius: p.radius, age: 0,
-      beatIdx: 0, beats, nextBeatAt: 0.22, beatStep: 0.20,
-      life: 0.22 + beats.length * 0.20 + 0.55,
+      beatIdx: 0, beats, beatTimes, finalAt,
+      chargeStart: beatTimes[beatTimes.length - 2] + 0.08,
+      life: finalAt + 0.85,
+      lastDashX: s.owner.x, lastDashY: s.owner.y,
+      banner: { text: p.is128 ? '八卦・一百二十八掌' : '八卦・六十四掌', age: 0, isLast: false, step: 0, total: beats.length },
+      pulseRing: 0,
     };
-    s.darkSky = { age: 0, life: s.domain.life * 0.85 };
-    setPose(s, 'palms64', s.domain.life * 0.8, 0);
-    if (G.FX?.dmgText) G.FX.dmgText(cx, cy - 76, p.is128 ? '八卦・一百二十八掌！' : '八卦・六十四掌！', '#e0f2fe');
+    s.darkSky = { age: 0, life: s.domain.life * 0.90 };
+    setPose(s, 'palms64', s.domain.life * 0.88, 0);
     playSfxThrottled(s, 'level', 0.3);
     return true;
   }
@@ -563,58 +573,78 @@
       if (rot.age >= rot.ttl) s.rotation = null;
     }
 
-    // Update Active 64 / 128 Palms Bagua Domain (High-Speed Neji Afterimage Dash Strikes!)
+    // Update Active 64 / 128 Palms Bagua Domain (Clear Accelerating Choreography + Dash Trails + Charge Pause!)
     if (s.domain) {
       const dom = s.domain;
       dom.age += dt;
+      if (dom.banner) dom.banner.age += dt;
+      if (dom.pulseRing > 0) dom.pulseRing = Math.max(0, dom.pulseRing - dt * 3.2);
       // Seal & slow enemies inside the flat 2.5D Bagua seal
       for (const e of enemiesIn(dom.x, dom.y, dom.radius)) {
         if (isStrongEnemy(e)) continue;
-        if (e.applySlow) e.applySlow(0.84, 0.3);
+        if (e.applySlow) e.applySlow(0.88, 0.35);
         const d = dist(dom.x, dom.y, e.x, e.y);
-        if (d > 36) {
-          const pull = 195 * dt;
+        if (d > 34) {
+          const pull = 205 * dt;
           const px = e.x + ((dom.x - e.x) / d) * pull;
           const py = e.y + ((dom.y - e.y) / d) * pull;
           if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
         }
       }
-      if (dom.beatIdx < dom.beats.length && dom.age >= dom.nextBeatAt) {
+      if (dom.beatIdx < dom.beats.length && dom.age >= dom.beatTimes[dom.beatIdx]) {
         const label = dom.beats[dom.beatIdx];
         const isLast = dom.beatIdx === dom.beats.length - 1;
+        const curStep = dom.beatIdx + 1;
         dom.beatIdx++;
-        dom.nextBeatAt += dom.beatStep;
+        dom.pulseRing = 1;
+        dom.banner = { text: label, age: 0, isLast, step: curStep, total: dom.beats.length };
         const targets = enemiesIn(dom.x, dom.y, dom.radius);
         for (const e of targets) {
           if (!clearPath(dom.x, dom.y, e.x, e.y, 1, e)) continue;
           if (isLast) {
-            deal(s, e, dom.p.finisherDmg, 'fighting', 290, dom.x, dom.y, dom.m.id, '#e0f2fe');
+            deal(s, e, dom.p.finisherDmg, 'fighting', 320, dom.x, dom.y, dom.m.id, '#fde047');
             addTenketsu(s, e, 3, dom.m.id);
           } else {
             // Prelude beats seal Tenketsu points without pre-killing mobs before the 64/128-Palm climax!
-            deal(s, e, dom.p.beatDmg, 'fighting', 16, dom.x, dom.y, dom.m.id, '#7dd3fc');
-            s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.0 });
+            deal(s, e, dom.p.beatDmg, 'fighting', 14, dom.x, dom.y, dom.m.id, '#7dd3fc');
+            s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.5 });
           }
         }
         if (isLast) {
-          s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.55, age: 0, life: 0.55, key: 'finalBurst' });
-          magnetGems(s, dom.x, dom.y, dom.radius * 1.4);
-          spawnSpark(s, dom.x, dom.y, '#ffffff', 16);
+          // Colossal 64/128-Palm Finisher: huge ground-plane shockwave + radial dash streaks + screen shake!
+          s.bursts.push({ x: dom.x, y: dom.y, size: dom.radius * 1.78, age: 0, life: 0.72, key: 'finalBurst' });
+          for (let k = 0; k < 6; k++) {
+            const ang = (k / 6) * TAU + 0.2;
+            s.dashLines.push({
+              x1: dom.x, y1: dom.y,
+              x2: dom.x + Math.cos(ang) * dom.radius * 0.92,
+              y2: dom.y + Math.sin(ang) * dom.radius * 0.58,
+              age: 0, life: 0.42, gold: true,
+            });
+          }
+          magnetGems(s, dom.x, dom.y, dom.radius * 1.45);
+          spawnSpark(s, dom.x, dom.y, '#fef08a', 22);
+          if (G.FX?.shake) G.FX.shake(7, 0.28);
           playSfxThrottled(s, 'boom', 0.12);
         } else {
-          // Spawn 2 authentic Neji high-speed afterimage dash strikes right next to enemies inside the Bagua seal!
-          const dashCount = Math.min(2, Math.max(1, targets.length));
+          // Escalating high-speed Neji dash strikes with connected chakra dash trails so the eye tracks every palm!
+          const dashCount = Math.min(curStep <= 2 ? 2 : 3, Math.max(1, targets.length || 2));
           for (let k = 0; k < dashCount; k++) {
-            const sampleE = targets[(dom.beatIdx * 2 + k) % Math.max(1, targets.length)];
-            const ang = (dom.beatIdx * 1.9 + k * Math.PI);
-            const ax = sampleE ? sampleE.x - Math.cos(ang) * 28 : dom.x + Math.cos(ang) * 80;
-            const ay = sampleE ? sampleE.y - Math.sin(ang) * 20 : dom.y + Math.sin(ang) * 55;
-            s.afterimages.push({ x: ax, y: ay, aim: ang, age: 0, life: 0.28 });
-            s.bursts.push({ x: sampleE ? sampleE.x : ax, y: (sampleE ? sampleE.y : ay) - 12, size: 58 + dom.beatIdx * 6, age: 0, life: 0.22, key: 'gentlePalm', rot: ang });
+            const sampleE = targets[(curStep * 2 + k) % Math.max(1, targets.length)];
+            const ang = (curStep * 1.75 + k * (TAU / dashCount));
+            const tx = sampleE ? sampleE.x : dom.x + Math.cos(ang) * (dom.radius * 0.52);
+            const ty = sampleE ? sampleE.y : dom.y + Math.sin(ang) * (dom.radius * 0.34);
+            const ax = tx - Math.cos(ang) * 30;
+            const ay = ty - Math.sin(ang) * 20;
+            s.dashLines.push({ x1: dom.lastDashX, y1: dom.lastDashY - 14, x2: ax, y2: ay - 14, age: 0, life: 0.44, gold: false });
+            dom.lastDashX = ax;
+            dom.lastDashY = ay;
+            s.afterimages.push({ x: ax, y: ay, aim: Math.atan2(ty - ay, tx - ax), age: 0, life: 0.50 });
+            s.bursts.push({ x: tx, y: ty - 10, size: 64 + curStep * 8, age: 0, life: 0.30, key: 'gentlePalm', rot: Math.atan2(ty - ay, tx - ax) });
+            spawnSpark(s, tx, ty - 8, '#e0f2fe', 5);
           }
           playSfxThrottled(s, 'hit', 0.12);
         }
-        if (G.FX?.dmgText) G.FX.dmgText(dom.x, dom.y - 46 - dom.beatIdx * 5, label, isLast ? '#fde047' : '#bae6fd');
       }
       if (dom.age >= dom.life) s.domain = null;
     }
@@ -639,6 +669,10 @@
     for (let i = s.afterimages.length - 1; i >= 0; i--) {
       s.afterimages[i].age += dt;
       if (s.afterimages[i].age >= s.afterimages[i].life) s.afterimages.splice(i, 1);
+    }
+    for (let i = s.dashLines.length - 1; i >= 0; i--) {
+      s.dashLines[i].age += dt;
+      if (s.dashLines[i].age >= s.dashLines[i].life) s.dashLines.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -677,18 +711,60 @@
       ctx.stroke();
       ctx.restore();
     }
-    // Flat 2.5D Ground Bagua Tai Chi Seal (tiltY BEFORE rotation so it never warps!)
+    // Flat 2.5D Emerald-Green Ground Bagua Tai Chi Seal (authentic anime green, crisp deploy & charge pause!)
     if (s.domain) {
       const dom = s.domain;
       const p = clamp(dom.age / dom.life, 0, 1);
-      const fade = p < 0.12 ? p / 0.12 : (p > 0.80 ? (1 - p) / 0.20 : 1);
+      const deploy = clamp(dom.age / 0.34, 0, 1);
+      const easeOut = 1 - Math.pow(1 - deploy, 3);
+      const fade = p < 0.08 ? p / 0.08 : (p > 0.84 ? (1 - p) / 0.16 : 1);
+      // Soft emerald ground glow halo beneath the flat Bagua seal
+      ctx.save();
+      ctx.globalAlpha = fade * 0.28;
+      const gr = ctx.createRadialGradient(dom.x, dom.y, dom.radius * 0.12, dom.x, dom.y, dom.radius * 1.05 * easeOut);
+      gr.addColorStop(0, '#4ade80');
+      gr.addColorStop(0.65, '#10b981');
+      gr.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(dom.x, dom.y, dom.radius * 1.05 * easeOut, dom.radius * 1.05 * easeOut * 0.62, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
       G.NejiArt?.drawProp(ctx, 'baguaField', dom.x, dom.y, {
-        size: dom.radius * 1.95,
+        size: dom.radius * 1.98 * (0.42 + 0.58 * easeOut),
         tiltY: 0.62,
-        rotation: dom.age * 0.55,
-        alpha: fade * 0.86,
+        rotation: dom.age * 0.42,
+        alpha: fade * 0.94,
         smooth: true,
       });
+
+      // Beat impact emerald shock ring
+      if (dom.pulseRing > 0) {
+        ctx.save();
+        ctx.strokeStyle = dom.beatIdx >= dom.beats.length ? '#fde047' : '#86efac';
+        ctx.lineWidth = dom.beatIdx >= dom.beats.length ? 4.5 : 2.8;
+        ctx.globalAlpha = dom.pulseRing * 0.78;
+        const rr = dom.radius * (0.35 + (1 - dom.pulseRing) * 0.72);
+        ctx.beginPath();
+        ctx.ellipse(dom.x, dom.y, rr, rr * 0.62, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dramatic charge-up contracting ring right before the final 64/128-Palm finisher!
+      if (dom.age >= dom.chargeStart && dom.age < dom.finalAt) {
+        const cp = clamp((dom.age - dom.chargeStart) / Math.max(0.05, dom.finalAt - dom.chargeStart), 0, 1);
+        const cr = dom.radius * (1.02 - cp * 0.84);
+        ctx.save();
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 3.5 + cp * 3.5;
+        ctx.globalAlpha = 0.45 + cp * 0.50;
+        ctx.beginPath();
+        ctx.ellipse(dom.x, dom.y, cr, cr * 0.62, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -705,12 +781,35 @@
       });
     }
 
-    // 2. High-Speed Neji Afterimages dashing inside the 64/128-Palm Bagua seal!
+    // 2a. Connected Emerald Chakra Dash Trails showing Neji's exact 64-Palm movement path!
+    for (const dl of s.dashLines) {
+      const p = clamp(dl.age / dl.life, 0, 1);
+      const a = 1 - p;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = dl.gold ? '#fde047' : '#34d399';
+      ctx.lineWidth = (dl.gold ? 9 : 6) * a + 1.5;
+      ctx.globalAlpha = a * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(dl.x1, dl.y1);
+      ctx.lineTo(dl.x2, dl.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ecfdf5';
+      ctx.lineWidth = (dl.gold ? 3.5 : 2.2) * a + 0.8;
+      ctx.globalAlpha = a * 0.90;
+      ctx.beginPath();
+      ctx.moveTo(dl.x1, dl.y1);
+      ctx.lineTo(dl.x2, dl.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2b. High-Speed Neji Afterimages dashing inside the 64/128-Palm Bagua seal!
     for (const af of s.afterimages) {
       const p = clamp(af.age / af.life, 0, 1);
       G.NejiArt?.draw(ctx, s.owner, {
         x: af.x, y: af.y, height: 64, state: 'cast', time: 0.1,
-        pose: { kind: 'gentle', aim: af.aim }, alpha: (1 - p) * 0.68,
+        pose: { kind: 'gentle', aim: af.aim }, alpha: (1 - p) * 0.78,
       });
     }
 
@@ -774,6 +873,50 @@
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.r * (1 - p * 0.4), 0, TAU);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // 7. Crystal-Clear 64/128-Palm Choreography Callout Banner + Step Dots above the Bagua Seal!
+    if (s.domain && s.domain.banner) {
+      const dom = s.domain;
+      const bn = dom.banner;
+      const pDom = clamp(dom.age / dom.life, 0, 1);
+      const fade = pDom > 0.86 ? (1 - pDom) / 0.14 : 1;
+      const pop = bn.age < 0.12 ? (1.35 - 0.35 * (bn.age / 0.12)) : 1.0;
+      const bx = dom.x;
+      const by = dom.y - Math.min(108, dom.radius * 0.62) - 18;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(pop, pop);
+      ctx.globalAlpha = fade;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = bn.isLast
+        ? '900 28px "Microsoft JhengHei", "PingFang TC", sans-serif'
+        : '900 21px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = bn.isLast ? 7 : 5.5;
+      ctx.strokeStyle = '#052e16';
+      ctx.strokeText(bn.text, 0, 0);
+      ctx.fillStyle = bn.isLast ? '#fef08a' : '#86efac';
+      ctx.fillText(bn.text, 0, 0);
+
+      // Step progress pips (2 -> 4 -> 8 -> 16 -> 32 -> 64 / 128) so player reads the combo escalation instantly!
+      const total = bn.total || 6;
+      const spacing = 12;
+      const startX = -((total - 1) * spacing) * 0.5;
+      for (let i = 0; i < total; i++) {
+        const lit = i < bn.step;
+        ctx.beginPath();
+        ctx.arc(startX + i * spacing, 20, lit ? 4 : 2.6, 0, TAU);
+        ctx.fillStyle = lit ? (i === total - 1 ? '#fde047' : '#4ade80') : 'rgba(220, 252, 231, 0.32)';
+        ctx.fill();
+        if (lit) {
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#052e16';
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
   }
