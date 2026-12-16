@@ -1,0 +1,1215 @@
+/* Konan (dex 30024) — Authentic Shippuden "Angel of Amegakure" Paper Ninjutsu & 600 Billion Paper Bombs Combat System.
+ *
+ * 7-Skill Canon Kit (6 active Quantity +1 consumers + permanent Paper Angel Awakening):
+ *   Lv.1 naruto-konan             (konan-shuriken)    : Origami Paper Shuriken Barrage — sticks glowing explosive tags (3 stacks -> Paper Flower Chain Detonation!)
+ *   Lv.2 naruto-konan-butterflies (konan-butterflies) : Shikigami Paper Butterflies — graceful homing origami butterflies that ignite on contact!
+ *   Lv.3 naruto-konan-clone       (konan-clone)       : Paper Clone Decoy — taunts & pulls nearby enemies into a whirling paper vortex, then erupts in a huge tag explosion!
+ *   Lv.4 naruto-konan-angel       (konan-angel)       : Paper Angel Awakening — permanent flapping white paper wings hover, protective paper vortex aura, +crit/speed/dmg, Lv.3 Paper Scatter lethal save!
+ *   Lv.5 naruto-konan-spears      (konan-spears)      : Shikigami Paper Spears — massive piercing origami lances that detonate every explosive tag along their path!
+ *   Lv.6 naruto-konan-rain        (konan-rain)        : Angel's Paper Rain — rains vertical hardened paper spears & explosive tags from above across the densest horde!
+ *   Lv.7 naruto-konan-600b        (konan-600b)        : Paper Person of God (600 Billion Paper Bombs!) — splits open a flat 2.5D Paper Sea Abyss, igniting a 36/64-hit MapleStory-style rising crimson-gold detonation tower culminating in a colossal 600-Billion Blast!
+ */
+(() => {
+  'use strict';
+  if (!window.G || !G.Combat || G.NarutoKonan) return;
+
+  const DEX = 30024;
+  const TAU = Math.PI * 2;
+  const MODES = new Set([
+    'konan-shuriken',
+    'konan-butterflies',
+    'konan-clone',
+    'konan-angel',
+    'konan-spears',
+    'konan-rain',
+    'konan-600b',
+  ]);
+
+  const states = new Map();
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+  const alive = a => !!a && !a.dead && a.hp > 0;
+  const valid = a => alive(a) && (a === G.Game.player || !!G.SelfClones?.isActor?.(a)) && (a.mon?.dex ?? a.dex) === DEX;
+  const rank = m => clamp(Math.floor(m?.lvl || 1), 1, 5);
+  const isBossEnemy = e => !!(e && (e.boss || e.legend || e.judge));
+  const isStrongEnemy = e => !!(e && (e.boss || e.legend || e.judge || e.elite));
+  const targetable = e => alive(e) && !e.friendly && e.behavior !== 'thief';
+  const moveByMode = (a, mode) => a?.moves?.find(m => m.digiMode === mode) || null;
+  const supports = m => MODES.has(typeof m === 'string' ? m : m?.digiMode);
+  const epoch = () => G.CombatPulse?.epoch;
+
+  function clearPath(ax, ay, bx, by, r = 1, target = null) {
+    if (G.World?.projectilePathClear) {
+      return G.World.projectilePathClear(ax, ay, bx, by, target, { radius: r, spacing: 6, includeStart: false });
+    }
+    return !G.World?.isWall?.(bx, by);
+  }
+
+  function stateLegal(s) {
+    const gs = G.Game?.state;
+    return !!s && states.get(s.owner) === s && valid(s.owner) &&
+      s.world === G.World && s.epoch === epoch() && gs !== 'over' && gs !== 'ui';
+  }
+
+  function removeAngelBuffs(s) {
+    if (!s) return;
+    if (s.spdApplied && s.owner && Number.isFinite(s.owner.spdMul)) {
+      s.owner.spdMul = Math.max(0.2, s.owner.spdMul - s.spdApplied);
+      s.spdApplied = 0;
+    }
+    if (s.critApplied && s.owner && Number.isFinite(s.owner.critChance)) {
+      s.owner.critChance = Math.max(0, s.owner.critChance - s.critApplied);
+      s.critApplied = 0;
+    }
+  }
+
+  function clear() {
+    for (const s of states.values()) removeAngelBuffs(s);
+    states.clear();
+  }
+
+  function stateFor(owner) {
+    if (!valid(owner)) return null;
+    let s = states.get(owner);
+    if (s && (s.world !== G.World || s.epoch !== epoch())) {
+      removeAngelBuffs(s);
+      states.delete(owner);
+      s = null;
+    }
+    if (!s) {
+      s = {
+        owner, world: G.World, epoch: epoch(), clock: 0,
+        prevX: owner.x, prevY: owner.y, moving: false,
+        cooldowns: { shuriken: 0.25, butterflies: 1.1, clone: 2.6, spears: 3.4, rain: 4.6, sea600b: 6.0 },
+        pose: null,
+        shots: [],        // Paper shurikens & piercing paper spears
+        butterflies: [],  // Homing origami paper butterflies
+        clones: [],       // Taunting explosive paper clones
+        rains: [],        // Falling vertical paper rain spears
+        sea: null,        // Active 600-Billion Paper Bombs Abyss domain
+        bursts: [],       // Paper explosion & vortex bursts
+        pillars: [],      // 8-direction fiery tag blast pillars
+        comboNums: [],    // MapleStory-style rising stacked crimson-gold detonation towers
+        particles: [],    // Drifting white origami paper sheets & fiery embers
+        tags: new Map(),  // enemy -> { stacks, until }
+        angel: { active: false, lastLvl: 0, dmgMul: 1, auraT: 0.4, saveUsed: false },
+        spdApplied: 0,
+        critApplied: 0,
+        invulnUntil: 0,
+        paperDrUntil: 0,
+        lastHealAt: -99,
+        darkSky: null,
+        lastSfxAt: new Map(),
+      };
+      states.set(owner, s);
+    }
+    return s;
+  }
+
+  function playSfxThrottled(s, name, minGap = 0.20) {
+    const last = s.lastSfxAt.get(name) ?? -99;
+    if (s.clock - last < minGap) return;
+    s.lastSfxAt.set(name, s.clock);
+    if (G.SFX?.[name]) G.SFX[name]();
+  }
+
+  function profile(a, m) {
+    const L = rank(m);
+    const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
+    const atk = a?.atk ?? 1;
+    const cdMul = a?.cdMul ?? 1;
+    const mode = typeof m === 'string' ? m : (m?.digiMode || 'konan-shuriken');
+
+    if (mode === 'konan-shuriken') {
+      const count = Math.min(12, 1 + L + Q); // Lv.1..5 => 2..6 shurikens (+Q +1 up to 12)
+      return {
+        kind: 'shuriken', L, Q, count,
+        cd: Math.max(0.95, (1.78 - (L - 1) * 0.10) * cdMul),
+        dmg: [30, 38, 48, 60, 75][L - 1] * atk,
+        popDmg: [130, 170, 220, 285, 365][L - 1] * atk,
+        range: 360,
+      };
+    }
+    if (mode === 'konan-butterflies') {
+      const count = Math.min(12, [2, 3, 3, 4, 5][L - 1] + Q);
+      return {
+        kind: 'butterflies', L, Q, count,
+        cd: Math.max(2.6, (4.8 - (L - 1) * 0.28) * cdMul),
+        dmg: [78, 102, 132, 168, 215][L - 1] * atk,
+        blastR: [68, 76, 84, 92, 102][L - 1],
+        range: 420,
+      };
+    }
+    if (mode === 'konan-clone') {
+      const count = Math.min(4, (L >= 4 ? 2 : 1) + Q);
+      return {
+        kind: 'clone', L, Q, count,
+        cd: Math.max(7.2, (12.8 - (L - 1) * 0.55) * cdMul),
+        dmg: [580, 760, 980, 1260, 1620][L - 1] * atk,
+        radius: [200, 218, 236, 256, 278][L - 1],
+        dur: 1.40,
+        range: 350,
+      };
+    }
+    if (mode === 'konan-angel') {
+      return {
+        kind: 'angel', L, Q,
+        cd: 0,
+        dmgMul: [1.15, 1.24, 1.34, 1.44, 1.56][L - 1],
+        critBonus: [0.16, 0.21, 0.26, 0.31, 0.36][L - 1],
+        speedBonus: [0.12, 0.15, 0.18, 0.21, 0.24][L - 1],
+        auraDmg: [36, 48, 62, 78, 98][L - 1] * atk,
+        auraR: [108, 118, 128, 138, 150][L - 1],
+        unlocksSave: L >= 3,
+      };
+    }
+    if (mode === 'konan-spears') {
+      const count = Math.min(7, [1, 1, 2, 2, 3][L - 1] + Q);
+      return {
+        kind: 'spears', L, Q, count,
+        cd: Math.max(4.4, (7.8 - (L - 1) * 0.42) * cdMul),
+        dmg: [185, 240, 305, 385, 485][L - 1] * atk,
+        range: 460,
+      };
+    }
+    if (mode === 'konan-rain') {
+      const count = Math.min(20, [7, 9, 11, 13, 15][L - 1] + Q * 2);
+      return {
+        kind: 'rain', L, Q, count,
+        cd: Math.max(6.2, (11.2 - (L - 1) * 0.55) * cdMul),
+        dmg: [115, 150, 192, 245, 310][L - 1] * atk,
+        radius: [160, 175, 192, 210, 230][L - 1],
+        range: 420,
+      };
+    }
+    // Lv.5 Finisher: Paper Person of God (600 Billion Paper Bombs!)
+    return {
+      kind: 'sea600b', L, Q,
+      isMax: L >= 5,
+      cd: Math.max(13.8, (19.5 - (L - 1) * 0.75) * cdMul),
+      radius: [400, 435, 470, 510, 555][L - 1],
+      barrageDmg: [260, 340, 440, 560, 720][L - 1] * atk,
+      finisherDmg: [3300, 4250, 5500, 7050, 9000][L - 1] * atk,
+      range: 450,
+    };
+  }
+
+  function enemiesIn(x, y, r) {
+    return [...new Set(G.EnemyMgr.queryCircle(x, y, r))]
+      .filter(e => targetable(e) && dist(x, y, e.x, e.y) <= r + (e.r || 12));
+  }
+
+  function densestCluster(owner, range, clusterR = 145) {
+    const list = enemiesIn(owner.x, owner.y, range).filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e));
+    if (!list.length) return null;
+    let best = list[0], bestScore = -1;
+    for (const e of list) {
+      let sc = isStrongEnemy(e) ? 3 : 1;
+      for (const o of list) if (dist(e.x, e.y, o.x, o.y) <= clusterR) sc += 1;
+      if (sc > bestScore) { bestScore = sc; best = e; }
+    }
+    return best;
+  }
+
+  function pushParticle(s, p) {
+    const cap = (G.Settings?.fx ?? 1) <= 0 ? 80 : 240;
+    if (s.particles.length >= cap) s.particles.shift();
+    s.particles.push(p);
+  }
+
+  function spawnPaperFlakes(s, x, y, n = 6, fiery = false) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, spd = 40 + Math.random() * 95;
+      pushParticle(s, {
+        x: x + (Math.random() - 0.5) * 18,
+        y: y - 12 + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 20,
+        rot: Math.random() * TAU,
+        vrot: (Math.random() - 0.5) * 10,
+        w: 5 + Math.random() * 3.5,
+        h: 3.5 + Math.random() * 2.5,
+        age: 0, life: 0.42 + Math.random() * 0.28,
+        color: fiery ? (Math.random() < 0.55 ? '#fb923c' : '#fef08a') : '#f8fafc',
+        border: fiery ? '#9a3412' : '#94a3b8',
+      });
+    }
+  }
+
+  function setPose(s, kind, duration, aim) {
+    s.pose = { kind, age: 0, duration, aim };
+  }
+
+  function magnetGems(s, cx, cy, r) {
+    const gems = G.Drops?.all?.() || G.Game?.drops || G.Game?.gems || [];
+    for (const g of gems) {
+      if (!g || g.collected) continue;
+      if (dist(cx, cy, g.x, g.y) <= r) {
+        g.magnet = true;
+        if (typeof g.pull === 'number') g.pull = Math.max(g.pull, 1);
+      }
+    }
+  }
+
+  function deal(s, enemy, rawDmg, type = 'fire', knock = 55, srcX = s.owner.x, srcY = s.owner.y, moveId = 'naruto-konan', color = '#fb923c') {
+    if (!targetable(enemy)) return 0;
+    const owner = s.owner;
+    const boss = isBossEnemy(enemy);
+    const strong = isStrongEnemy(enemy);
+    // Keep first-boss TTK cleanly in the golden 10s-20s window
+    const bossScale = boss
+      ? (moveId === 'naruto-konan-600b' ? 0.16 : (moveId === 'naruto-konan-spears' || moveId === 'naruto-konan-clone') ? 0.24 : 0.30)
+      : (enemy.elite ? 0.84 : 1);
+    const angelMul = s.angel.active ? s.angel.dmgMul : 1;
+    const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types || ['normal']) : 1;
+    const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
+    const crit = owner.critChance > 0 && Math.random() < owner.critChance;
+    const dmg = rawDmg * bossScale * angelMul * typeK * weatherK * (crit ? 1.5 : 1);
+    const dx = enemy.x - srcX, dy = enemy.y - srcY;
+    const k = strong ? Math.min(20, knock * 0.25) : knock;
+    enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
+    owner.onDealt?.(dmg);
+    owner.dmgDealt = (owner.dmgDealt || 0) + dmg;
+    G.DamageSplash?.hit?.(owner, enemy, dmg, color, moveId);
+    return dmg;
+  }
+
+  // Core Konan Mechanic: Stick Explosive Paper Tags -> 3 stacks detonate in a Paper Flower Blast with chain reaction!
+  function addPaperTag(s, enemy, stacks = 1, moveId = 'naruto-konan', allowChain = true) {
+    if (!targetable(enemy)) return;
+    const cur = s.tags.get(enemy) || { stacks: 0, until: 0 };
+    const nextStacks = (cur.until > s.clock ? cur.stacks : 0) + stacks;
+    if (nextStacks >= 3) {
+      s.tags.delete(enemy);
+      const mBase = moveByMode(s.owner, 'konan-shuriken');
+      const popDmg = mBase ? profile(s.owner, mBase).popDmg : 110 * (s.owner.atk || 1);
+      s.bursts.push({ x: enemy.x, y: enemy.y - 8, size: 92, age: 0, life: 0.34, key: 'paperExplosion' });
+      const around = enemiesIn(enemy.x, enemy.y, 98);
+      for (const e of around) {
+        deal(s, e, popDmg, 'fire', 80, enemy.x, enemy.y, moveId, '#fb923c');
+        if (allowChain && e !== enemy && targetable(e)) {
+          addPaperTag(s, e, 1, moveId, false);
+        }
+      }
+      // Subtle paper-reconstitution sustain on 3-stack tag detonations (1.5% HP / 1.8s)
+      if (s.clock - s.lastHealAt >= 1.8 && s.owner && s.owner.hp > 0 && s.owner.hp < s.owner.maxHp) {
+        s.lastHealAt = s.clock;
+        s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + Math.max(2, s.owner.maxHp * 0.015));
+      }
+      spawnPaperFlakes(s, enemy.x, enemy.y, 6, true);
+      playSfxThrottled(s, 'boom', 0.16);
+    } else {
+      s.tags.set(enemy, { stacks: nextStacks, until: s.clock + 6.5 });
+    }
+  }
+
+  // --- Skill 1: Origami Paper Shuriken Barrage ---
+  function castShuriken(s, m) {
+    const p = profile(s.owner, m);
+    const list = enemiesIn(s.owner.x, s.owner.y, p.range)
+      .filter(e => clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e))
+      .sort((a, b) => dist(s.owner.x, s.owner.y, a.x, a.y) - dist(s.owner.x, s.owner.y, b.x, b.y));
+    if (!list.length) return false;
+    const baseAim = Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x);
+    setPose(s, 'shuriken', 0.32, baseAim);
+    const n = p.count;
+    const spread = Math.min(0.95, (n - 1) * 0.16);
+    for (let i = 0; i < n; i++) {
+      const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
+      s.shots.push({
+        kind: 'shuriken', m, dmg: p.dmg,
+        x: s.owner.x + Math.cos(a) * 18, y: s.owner.y - 16 + Math.sin(a) * 12,
+        vx: Math.cos(a) * 370, vy: Math.sin(a) * 370,
+        angle: a, spin: 0, age: 0, maxAge: 1.05, radius: 26, size: 42, pierce: 3, knock: 50,
+        tagAdd: 1, hitSet: new Set(),
+      });
+    }
+    spawnPaperFlakes(s, s.owner.x, s.owner.y, 3, false);
+    playSfxThrottled(s, 'shoot', 0.16);
+    return true;
+  }
+
+  // --- Skill 2: Shikigami Paper Butterflies (Homing Explosive Origami!) ---
+  function castButterflies(s, m) {
+    const p = profile(s.owner, m);
+    const list = enemiesIn(s.owner.x, s.owner.y, p.range);
+    if (!list.length) return false;
+    const baseAim = Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x);
+    setPose(s, 'butterfly', 0.34, baseAim);
+    for (let i = 0; i < p.count; i++) {
+      const launchA = baseAim + ((i - (p.count - 1) * 0.5) * 0.42);
+      s.butterflies.push({
+        m, p, x: s.owner.x + Math.cos(launchA) * 16, y: s.owner.y - 20 + Math.sin(launchA) * 12,
+        vx: Math.cos(launchA) * 240, vy: Math.sin(launchA) * 240,
+        angle: launchA, age: 0, maxAge: 2.3, phase: Math.random() * TAU,
+      });
+    }
+    spawnPaperFlakes(s, s.owner.x, s.owner.y, 5, false);
+    playSfxThrottled(s, 'shoot', 0.22);
+    return true;
+  }
+
+  // --- Skill 3: Paper Clone Decoy (Taunts & Pulls Horde -> Massive Tag Explosion!) ---
+  function castClone(s, m) {
+    const p = profile(s.owner, m);
+    const tgt = densestCluster(s.owner, p.range, 140);
+    if (!tgt) return false;
+    const aim = Math.atan2(tgt.y - s.owner.y, tgt.x - s.owner.x);
+    setPose(s, 'clone', 0.36, aim);
+    s.paperDrUntil = Math.max(s.paperDrUntil, s.clock + p.dur);
+    for (let i = 0; i < p.count; i++) {
+      const ang = aim + (i * TAU) / Math.max(1, p.count);
+      const cx = i === 0 ? (s.owner.x + tgt.x) * 0.5 : tgt.x + Math.cos(ang) * 75;
+      const cy = i === 0 ? (s.owner.y + tgt.y) * 0.5 : tgt.y + Math.sin(ang) * 52;
+      s.clones.push({ m, p, x: cx, y: cy, age: 0, ttl: p.dur, radius: p.radius });
+      spawnPaperFlakes(s, cx, cy, 8, false);
+    }
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '紙分身・起爆！', '#fef08a');
+    playSfxThrottled(s, 'level', 0.25);
+    return true;
+  }
+
+  // --- Skill 4: Paper Angel Awakening (Permanent Flapping Paper Wings + Vortex Aura + Lv.3 Lethal Save!) ---
+  function syncAngel(s, m) {
+    const p = profile(s.owner, m);
+    const firstLearn = s.angel.lastLvl === 0;
+    s.angel.active = true;
+    s.angel.lastLvl = p.L;
+    s.angel.dmgMul = p.dmgMul;
+    if (s.spdApplied !== p.speedBonus || s.critApplied !== p.critBonus) {
+      removeAngelBuffs(s);
+      if (Number.isFinite(s.owner.spdMul)) { s.owner.spdMul += p.speedBonus; s.spdApplied = p.speedBonus; }
+      if (Number.isFinite(s.owner.critChance)) { s.owner.critChance += p.critBonus; s.critApplied = p.critBonus; }
+    }
+    if (firstLearn) {
+      setPose(s, 'angel', 0.55, 0);
+      spawnPaperFlakes(s, s.owner.x, s.owner.y, 16, false);
+      if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 74, '式紙之舞・天使降臨！！', '#f8fafc');
+      playSfxThrottled(s, 'level', 0.35);
+    }
+  }
+
+  // --- Skill 5: Shikigami Paper Spears (Massive Piercing Origami Lances!) ---
+  function castSpears(s, m) {
+    const p = profile(s.owner, m);
+    const tgt = densestCluster(s.owner, p.range, 150);
+    if (!tgt) return false;
+    const baseAim = Math.atan2(tgt.y - s.owner.y, tgt.x - s.owner.x);
+    setPose(s, 'spear', 0.38, baseAim);
+    const n = p.count;
+    const arc = Math.min(0.85, (n - 1) * 0.22);
+    for (let i = 0; i < n; i++) {
+      const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * arc);
+      s.shots.push({
+        kind: 'spear', m, dmg: p.dmg,
+        x: s.owner.x + Math.cos(a) * 20, y: s.owner.y - 18 + Math.sin(a) * 14,
+        vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
+        angle: a, spin: 0, age: 0, maxAge: 1.15, radius: 34, size: 96, pierce: 14, knock: 155,
+        tagAdd: 3, hitSet: new Set(),
+      });
+    }
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '式紙・長矛齊射！', '#f8fafc');
+    playSfxThrottled(s, 'shoot', 0.20);
+    return true;
+  }
+
+  // --- Skill 6: Angel's Paper Rain (Vertical Paper Lance & Explosive Tag Barrage!) ---
+  function castRain(s, m) {
+    const p = profile(s.owner, m);
+    const tgt = densestCluster(s.owner, p.range, 160);
+    if (!tgt) return false;
+    setPose(s, 'rain', 0.55, 0);
+    for (let i = 0; i < p.count; i++) {
+      const ang = Math.random() * TAU;
+      const rr = Math.sqrt(Math.random()) * p.radius;
+      s.rains.push({
+        m, p,
+        x: tgt.x + Math.cos(ang) * rr,
+        y: tgt.y + Math.sin(ang) * rr * 0.65,
+        delay: i * 0.055,
+        fallAge: 0, fallDur: 0.24, hit: false,
+      });
+    }
+    if (G.FX?.dmgText) G.FX.dmgText(tgt.x, tgt.y - 72, '雨隱・紙矛暴雨！', '#e2e8f0');
+    playSfxThrottled(s, 'shoot', 0.22);
+    return true;
+  }
+
+  function spawnFirePillars(s, cx, cy, radius, gold = false) {
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * TAU;
+      s.pillars.push({
+        x: cx + Math.cos(ang) * radius * 0.84,
+        y: cy + Math.sin(ang) * radius * 0.84 * 0.62,
+        age: 0, life: gold ? 0.68 : 0.48, gold,
+      });
+    }
+  }
+
+  // --- Skill 7: Ultimate — Paper Person of God (600 Billion Paper Bombs! MapleStory Rising Crimson-Gold Tower!) ---
+  function cast600Billion(s, m) {
+    if (s.sea) return false;
+    const p = profile(s.owner, m);
+    const tgt = densestCluster(s.owner, p.range, 180);
+    if (!tgt) return false;
+    const cx = s.owner.x + (tgt.x - s.owner.x) * 0.35;
+    const cy = s.owner.y + (tgt.y - s.owner.y) * 0.35;
+    const totalHits = p.isMax ? 64 : 36;
+    const phases = [
+      { at: 0.00, text: '神之紙者之術！', sub: '' },
+      { at: 0.55, text: '百億起爆符！', sub: '100 億' },
+      { at: 1.05, text: '千億起爆符！', sub: '1,000 億' },
+      { at: 1.55, text: '三千億起爆符！', sub: '3,000 億' },
+      { at: 2.15, text: '六千億起爆符！！', sub: '600,000,000,000', isLast: true },
+    ];
+    const subHits = [];
+    // Rapid chain detonations from 0.55s to 2.15s culminating in the 600-Billion climax!
+    for (let h = 0; h < totalHits; h++) {
+      const isFinal = h === totalHits - 1;
+      const tAt = isFinal ? 2.18 : 0.55 + (h / Math.max(1, totalHits - 2)) * 1.48;
+      subHits.push({ at: tAt, isFinal, perHitDmg: p.barrageDmg / Math.max(1, totalHits - 1) });
+    }
+    s.sea = {
+      m, p, x: cx, y: cy, radius: p.radius, age: 0, life: 3.10,
+      phases, phaseIdx: 0, subHits,
+      hitCount: 0, targetHits: totalHits,
+      stackMap: new Map(),
+      banner: { text: '神之紙者之術！', age: 0, isLast: false, step: 1, total: 5 },
+      pulseRing: 0,
+    };
+    spawnFirePillars(s, cx, cy, p.radius, false);
+    spawnPaperFlakes(s, cx, cy, 20, false);
+    s.darkSky = { age: 0, life: 2.85 };
+    setPose(s, '600b', 2.75, 0);
+    playSfxThrottled(s, 'level', 0.3);
+    return true;
+  }
+
+  function tickActor(owner, dt) {
+    const s = stateFor(owner);
+    if (!s || !stateLegal(s)) return;
+    s.clock += dt;
+
+    const moved = dist(owner.x, owner.y, s.prevX, s.prevY);
+    s.moving = moved > 0.35;
+    s.prevX = owner.x; s.prevY = owner.y;
+
+    if (s.pose) {
+      s.pose.age += dt;
+      if (s.pose.age >= s.pose.duration) s.pose = null;
+    }
+    if (s.darkSky) {
+      s.darkSky.age += dt;
+      if (s.darkSky.age >= s.darkSky.life) s.darkSky = null;
+    }
+
+    // Prune expired explosive paper tags
+    for (const [e, mk] of s.tags.entries()) {
+      if (!targetable(e) || mk.until <= s.clock) s.tags.delete(e);
+    }
+
+    for (const k of Object.keys(s.cooldowns)) {
+      if (s.cooldowns[k] > 0) s.cooldowns[k] = Math.max(0, s.cooldowns[k] - dt);
+    }
+
+    // Auto-cast Lv.1 -> Lv.7 skills
+    const mShur = moveByMode(owner, 'konan-shuriken');
+    if (mShur && s.cooldowns.shuriken <= 0) {
+      const p = profile(owner, mShur);
+      if (castShuriken(s, mShur)) { s.cooldowns.shuriken = p.cd; mShur.t = p.cd; }
+      else s.cooldowns.shuriken = 0.25;
+    }
+
+    const mBut = moveByMode(owner, 'konan-butterflies');
+    if (mBut && s.cooldowns.butterflies <= 0) {
+      const p = profile(owner, mBut);
+      if (castButterflies(s, mBut)) { s.cooldowns.butterflies = p.cd; mBut.t = p.cd; }
+      else s.cooldowns.butterflies = 0.35;
+    }
+
+    const mClone = moveByMode(owner, 'konan-clone');
+    if (mClone && s.cooldowns.clone <= 0) {
+      const p = profile(owner, mClone);
+      if (castClone(s, mClone)) { s.cooldowns.clone = p.cd; mClone.t = p.cd; }
+      else s.cooldowns.clone = 0.45;
+    }
+
+    const mAngel = moveByMode(owner, 'konan-angel');
+    if (mAngel) {
+      syncAngel(s, mAngel);
+      mAngel.t = 0;
+      const p = profile(owner, mAngel);
+      s.angel.auraT -= dt;
+      if (s.angel.auraT <= 0) {
+        s.angel.auraT = 0.55;
+        const near = enemiesIn(owner.x, owner.y, p.auraR);
+        for (const e of near) {
+          if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
+            deal(s, e, p.auraDmg, 'flying', 75, owner.x, owner.y, mAngel.id, '#f8fafc');
+            addPaperTag(s, e, 1, mAngel.id);
+          }
+        }
+        if (Math.random() < 0.65) spawnPaperFlakes(s, owner.x, owner.y, 2, false);
+      }
+    }
+
+    const mSpear = moveByMode(owner, 'konan-spears');
+    if (mSpear && s.cooldowns.spears <= 0) {
+      const p = profile(owner, mSpear);
+      if (castSpears(s, mSpear)) { s.cooldowns.spears = p.cd; mSpear.t = p.cd; }
+      else s.cooldowns.spears = 0.45;
+    }
+
+    const mRain = moveByMode(owner, 'konan-rain');
+    if (mRain && s.cooldowns.rain <= 0) {
+      const p = profile(owner, mRain);
+      if (castRain(s, mRain)) { s.cooldowns.rain = p.cd; mRain.t = p.cd; }
+      else s.cooldowns.rain = 0.50;
+    }
+
+    const m600 = moveByMode(owner, 'konan-600b');
+    if (m600 && s.cooldowns.sea600b <= 0) {
+      const p = profile(owner, m600);
+      if (cast600Billion(s, m600)) { s.cooldowns.sea600b = p.cd; m600.t = p.cd; }
+      else s.cooldowns.sea600b = 0.60;
+    }
+
+    // Update Paper Shurikens & Piercing Paper Spears
+    for (let i = s.shots.length - 1; i >= 0; i--) {
+      const sh = s.shots[i];
+      sh.age += dt;
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.spin += dt * 16;
+      for (const e of enemiesIn(sh.x, sh.y, sh.radius)) {
+        if (sh.hitSet.has(e)) continue;
+        sh.hitSet.add(e);
+        deal(s, e, sh.dmg, sh.kind === 'spear' ? 'flying' : 'fire', sh.knock, sh.x, sh.y, sh.m.id, sh.kind === 'spear' ? '#f8fafc' : '#fb923c');
+        addPaperTag(s, e, sh.tagAdd, sh.m.id);
+        spawnPaperFlakes(s, e.x, e.y, 3, false);
+        if (sh.hitSet.size >= sh.pierce) { sh.age = sh.maxAge; break; }
+      }
+      if (sh.age >= sh.maxAge || G.World?.projectileBlock?.(sh.x, sh.y, 4)) {
+        if (sh.kind === 'spear') {
+          s.bursts.push({ x: sh.x, y: sh.y, size: 78, age: 0, life: 0.28, key: 'paperExplosion' });
+          spawnPaperFlakes(s, sh.x, sh.y, 5, true);
+        }
+        s.shots.splice(i, 1);
+      }
+    }
+
+    // Update Homing Origami Paper Butterflies
+    for (let i = s.butterflies.length - 1; i >= 0; i--) {
+      const bf = s.butterflies[i];
+      bf.age += dt;
+      const near = enemiesIn(bf.x, bf.y, 340).sort((a, b) => dist(bf.x, bf.y, a.x, a.y) - dist(bf.x, bf.y, b.x, b.y));
+      if (near.length) {
+        const tgt = near[0];
+        const desA = Math.atan2(tgt.y - bf.y, tgt.x - bf.x);
+        const curA = Math.atan2(bf.vy, bf.vx);
+        const diff = Math.atan2(Math.sin(desA - curA), Math.cos(desA - curA));
+        const nextA = curA + clamp(diff, -5.2 * dt, 5.2 * dt) + Math.sin(bf.age * 11 + bf.phase) * 0.08;
+        const spd = 290;
+        bf.vx = Math.cos(nextA) * spd;
+        bf.vy = Math.sin(nextA) * spd;
+        bf.angle = nextA;
+      }
+      bf.x += bf.vx * dt;
+      bf.y += bf.vy * dt;
+      const hitE = enemiesIn(bf.x, bf.y, 28)[0];
+      if (hitE || bf.age >= bf.maxAge) {
+        if (hitE) {
+          for (const e of enemiesIn(bf.x, bf.y, bf.p.blastR)) {
+            deal(s, e, bf.p.dmg, 'fire', 95, bf.x, bf.y, bf.m.id, '#fb923c');
+            addPaperTag(s, e, 2, bf.m.id);
+          }
+          s.bursts.push({ x: bf.x, y: bf.y, size: bf.p.blastR * 1.35, age: 0, life: 0.32, key: 'paperExplosion' });
+          spawnPaperFlakes(s, bf.x, bf.y, 6, true);
+          playSfxThrottled(s, 'boom', 0.16);
+        }
+        s.butterflies.splice(i, 1);
+      }
+    }
+
+    // Update Taunting Explosive Paper Clones
+    for (let i = s.clones.length - 1; i >= 0; i--) {
+      const cl = s.clones[i];
+      cl.age += dt;
+      // Gently pull & slow nearby non-boss enemies toward the decoy paper clone!
+      for (const e of enemiesIn(cl.x, cl.y, cl.radius * 1.15)) {
+        if (isStrongEnemy(e)) continue;
+        if (e.applySlow) e.applySlow(0.55, 0.25);
+        const d = dist(cl.x, cl.y, e.x, e.y);
+        if (d > 24) {
+          const pull = 145 * dt;
+          const px = e.x + ((cl.x - e.x) / d) * pull;
+          const py = e.y + ((cl.y - e.y) / d) * pull;
+          if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
+        }
+      }
+      if (cl.age >= cl.ttl) {
+        for (const e of enemiesIn(cl.x, cl.y, cl.radius)) {
+          if (clearPath(cl.x, cl.y, e.x, e.y, 1, e)) {
+            deal(s, e, cl.p.dmg, 'fire', 180, cl.x, cl.y, cl.m.id, '#fb923c');
+            addPaperTag(s, e, 3, cl.m.id);
+          }
+        }
+        s.bursts.push({ x: cl.x, y: cl.y, size: cl.radius * 1.35, age: 0, life: 0.42, key: 'paperExplosion' });
+        spawnPaperFlakes(s, cl.x, cl.y, 12, true);
+        if (G.FX?.shake) G.FX.shake(4.5, 0.18);
+        playSfxThrottled(s, 'boom', 0.15);
+        s.clones.splice(i, 1);
+      }
+    }
+
+    // Update Falling Paper Rain Spears
+    for (let i = s.rains.length - 1; i >= 0; i--) {
+      const rn = s.rains[i];
+      if (rn.delay > 0) { rn.delay -= dt; continue; }
+      rn.fallAge += dt;
+      if (rn.fallAge >= rn.fallDur) {
+        for (const e of enemiesIn(rn.x, rn.y, 76)) {
+          deal(s, e, rn.p.dmg, 'fire', 65, rn.x, rn.y, rn.m.id, '#fb923c');
+          addPaperTag(s, e, 2, rn.m.id);
+          if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.20 : 0.65, 1.2);
+        }
+        s.bursts.push({ x: rn.x, y: rn.y, size: 78, age: 0, life: 0.30, key: 'paperExplosion' });
+        spawnPaperFlakes(s, rn.x, rn.y, 4, true);
+        playSfxThrottled(s, 'hit', 0.10);
+        s.rains.splice(i, 1);
+      }
+    }
+
+    // Update Active 600 Billion Paper Bombs Abyss (MapleStory Rising Crimson-Gold Detonation Towers!)
+    if (s.sea) {
+      const sea = s.sea;
+      sea.age += dt;
+      if (sea.banner) sea.banner.age += dt;
+      if (sea.pulseRing > 0) sea.pulseRing = Math.max(0, sea.pulseRing - dt * 3.0);
+
+      // Pull & trap non-boss enemies into the splitting paper abyss!
+      for (const e of enemiesIn(sea.x, sea.y, sea.radius)) {
+        if (isStrongEnemy(e)) continue;
+        if (e.applySlow) e.applySlow(0.86, 0.35);
+        const d = dist(sea.x, sea.y, e.x, e.y);
+        if (d > 38) {
+          const pull = 190 * dt;
+          const px = e.x + ((sea.x - e.x) / d) * pull;
+          const py = e.y + ((sea.y - e.y) / d) * pull;
+          if (!G.World?.isFree || G.World.isFree(px, py, e.r || 10, true)) { e.x = px; e.y = py; }
+        }
+      }
+
+      // Advance phase callouts (100億 -> 1,000億 -> 3,000億 -> 六千億起爆符！！)
+      while (sea.phaseIdx < sea.phases.length && sea.age >= sea.phases[sea.phaseIdx].at) {
+        const ph = sea.phases[sea.phaseIdx];
+        sea.phaseIdx++;
+        sea.pulseRing = 1;
+        sea.banner = { text: ph.text, age: 0, isLast: !!ph.isLast, step: sea.phaseIdx, total: sea.phases.length };
+      }
+
+      // Execute rapid chain detonations (36 / 64 hits) with MapleStory rising damage towers!
+      while (sea.subHits.length && sea.age >= sea.subHits[0].at) {
+        const sh = sea.subHits.shift();
+        sea.hitCount = Math.min(sea.targetHits, sea.hitCount + 1);
+        const targets = enemiesIn(sea.x, sea.y, sea.radius).filter(e => clearPath(sea.x, sea.y, e.x, e.y, 1, e));
+        if (sh.isFinal) {
+          for (const e of targets) {
+            const dVal = deal(s, e, sea.p.finisherDmg, 'fire', 340, sea.x, sea.y, sea.m.id, '#fde047');
+            const lv = sea.stackMap.get(e) || 0;
+            const topRow = Math.min(16, lv % 18);
+            if (s.comboNums.length >= 180) s.comboNums.shift();
+            s.comboNums.push({
+              x: e.x, y: e.y - 34 - topRow * 14, vx: 0, vy: -34,
+              text: String(Math.max(1, Math.round(dVal))), age: 0, life: 1.15,
+              gold: true, huge: true, crit: true, seed: Math.random() * 100,
+            });
+          }
+          s.bursts.push({ x: sea.x, y: sea.y, size: sea.radius * 1.90, age: 0, life: 0.78, key: 'paperExplosion' });
+          spawnFirePillars(s, sea.x, sea.y, sea.radius, true);
+          magnetGems(s, sea.x, sea.y, sea.radius * 1.50);
+          spawnPaperFlakes(s, sea.x, sea.y, 26, true);
+          if (G.FX?.shake) G.FX.shake(8, 0.34);
+          playSfxThrottled(s, 'boom', 0.10);
+        } else {
+          const visualLimit = Math.min(3, targets.length);
+          const ordered = targets.slice().sort((a, b) => (isStrongEnemy(b) ? 1 : 0) - (isStrongEnemy(a) ? 1 : 0));
+          for (let idx = 0; idx < ordered.length; idx++) {
+            const e = ordered[idx];
+            const raw = Math.max(8, sh.perHitDmg);
+            const applied = isStrongEnemy(e) ? raw : Math.min(raw, Math.max(0, e.hp - 1));
+            if (applied > 0.5) {
+              e.hp = Math.max(isStrongEnemy(e) ? 0 : 1, e.hp - applied);
+              owner.dmgDealt = (owner.dmgDealt || 0) + applied;
+              owner.onDealt?.(applied);
+              if (e.flash !== undefined) e.flash = 0.06;
+            }
+            const showOnThis = idx < visualLimit || (idx === (sea.hitCount % Math.max(1, ordered.length)));
+            if (showOnThis) {
+              const lv = sea.stackMap.get(e) || 0;
+              sea.stackMap.set(e, lv + 1);
+              const row = lv % 18;
+              const col = Math.floor(lv / 18);
+              const colX = col === 0 ? 0 : (col % 2 === 1 ? 1 : -1) * Math.ceil(col / 2) * 34;
+              const zig = (row % 2 === 0 ? -7 : 7) + (Math.random() - 0.5) * 5;
+              const isCritHit = sea.hitCount > sea.targetHits * 0.55 || (lv % 3 === 2);
+              if (s.comboNums.length >= 180) s.comboNums.shift();
+              s.comboNums.push({
+                x: e.x + colX + zig,
+                y: e.y - 22 - row * 14 + (Math.random() - 0.5) * 3,
+                vx: 0, vy: -32,
+                text: String(Math.max(1, Math.round(raw * (s.angel.active ? s.angel.dmgMul : 1)))),
+                age: 0, life: 0.90, gold: sea.hitCount > sea.targetHits * 0.65, huge: false, crit: isCritHit, seed: Math.random() * 100,
+              });
+            }
+          }
+          // Spawn chain explosion pops across the Paper Sea Abyss!
+          if (sea.hitCount % 3 === 0) {
+            const ang = Math.random() * TAU;
+            const rr = Math.random() * sea.radius * 0.72;
+            const bx = sea.x + Math.cos(ang) * rr;
+            const by = sea.y + Math.sin(ang) * rr * 0.62;
+            s.bursts.push({ x: bx, y: by, size: 84 + Math.random() * 44, age: 0, life: 0.28, key: 'paperExplosion' });
+            spawnPaperFlakes(s, bx, by, 3, true);
+            playSfxThrottled(s, 'boom', 0.08);
+          }
+        }
+      }
+      if (sea.age >= sea.life) s.sea = null;
+    }
+
+    // Update transient VFX pools
+    for (let i = s.bursts.length - 1; i >= 0; i--) {
+      s.bursts[i].age += dt;
+      if (s.bursts[i].age >= s.bursts[i].life) s.bursts.splice(i, 1);
+    }
+    for (let i = s.pillars.length - 1; i >= 0; i--) {
+      s.pillars[i].age += dt;
+      if (s.pillars[i].age >= s.pillars[i].life) s.pillars.splice(i, 1);
+    }
+    for (let i = s.comboNums.length - 1; i >= 0; i--) {
+      const cn = s.comboNums[i];
+      cn.age += dt;
+      const ease = Math.max(0.28, 1 - (cn.age / cn.life) * 0.72);
+      cn.x += cn.vx * dt;
+      cn.y += cn.vy * ease * dt;
+      if (cn.age >= cn.life) s.comboNums.splice(i, 1);
+    }
+    for (let i = s.particles.length - 1; i >= 0; i--) {
+      const pt = s.particles[i];
+      pt.age += dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vrot * dt;
+      if (pt.age >= pt.life) s.particles.splice(i, 1);
+    }
+  }
+
+  // --- Drawing (100% Top-Down 2.5D Authored Paper Pixel Props + MapleStory Damage Towers!) ---
+  function drawGround(ctx, s) {
+    if (s.darkSky) {
+      const p = clamp(s.darkSky.age / s.darkSky.life, 0, 1);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#1f0806';
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.34;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+    }
+
+    // Permanent Paper Angel protective whirling white paper ring on ground
+    if (s.angel.active) {
+      const mAngel = moveByMode(s.owner, 'konan-angel');
+      const r = mAngel ? profile(s.owner, mAngel).auraR : 115;
+      G.KonanArt?.drawProp(ctx, 'paperVortex', s.owner.x, s.owner.y + 4, {
+        size: r * 1.95,
+        tiltY: 0.60,
+        rotation: s.clock * 2.4,
+        alpha: 0.56,
+        smooth: true,
+      });
+    }
+
+    // Flat 2.5D Splitting Paper Sea Abyss (600 Billion Paper Bombs!)
+    if (s.sea) {
+      const sea = s.sea;
+      const p = clamp(sea.age / sea.life, 0, 1);
+      const deploy = clamp(sea.age / 0.36, 0, 1);
+      const easeOut = 1 - Math.pow(1 - deploy, 3);
+      const fade = p < 0.08 ? p / 0.08 : (p > 0.84 ? (1 - p) / 0.16 : 1);
+
+      // Fiery abyssal red-gold glow beneath the splitting paper sea
+      ctx.save();
+      ctx.globalAlpha = fade * 0.42;
+      const gr = ctx.createRadialGradient(sea.x, sea.y, sea.radius * 0.08, sea.x, sea.y, sea.radius * 1.05 * easeOut);
+      gr.addColorStop(0, '#ef4444');
+      gr.addColorStop(0.55, '#f97316');
+      gr.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(sea.x, sea.y, sea.radius * 1.05 * easeOut, sea.radius * 1.05 * easeOut * 0.62, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      G.KonanArt?.drawProp(ctx, 'paperSea', sea.x, sea.y, {
+        size: sea.radius * 2.05 * (0.40 + 0.60 * easeOut),
+        tiltY: 0.62,
+        rotation: sea.age * 0.55,
+        alpha: fade * 0.94,
+        smooth: true,
+      });
+
+      // Phase detonation shock ring
+      if (sea.pulseRing > 0) {
+        ctx.save();
+        ctx.strokeStyle = sea.phaseIdx >= sea.phases.length ? '#fde047' : '#fb923c';
+        ctx.lineWidth = sea.phaseIdx >= sea.phases.length ? 5 : 3;
+        ctx.globalAlpha = sea.pulseRing * 0.82;
+        const rr = sea.radius * (0.30 + (1 - sea.pulseRing) * 0.78);
+        ctx.beginPath();
+        ctx.ellipse(sea.x, sea.y, rr, rr * 0.62, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawAir(ctx, s) {
+    // 1. Visible Glowing Explosive Paper Tags stuck on marked enemies!
+    for (const [e, mk] of s.tags.entries()) {
+      if (!targetable(e)) continue;
+      for (let k = 0; k < mk.stacks; k++) {
+        const ox = (k - (mk.stacks - 1) * 0.5) * 14;
+        G.KonanArt?.drawProp(ctx, 'paperTag', e.x + ox, e.y - 26, {
+          size: 26,
+          rotation: Math.sin(s.clock * 8 + k) * 0.22,
+          alpha: 0.95,
+          smooth: true,
+        });
+      }
+    }
+
+    // 2. Active Explosive Paper Clone Decoys (White Konan Silhouette + Whirling Paper Vortex!)
+    for (const cl of s.clones) {
+      const p = clamp(cl.age / cl.ttl, 0, 1);
+      const urgent = p > 0.68;
+      G.KonanArt?.drawProp(ctx, 'paperVortex', cl.x, cl.y + 4, {
+        size: cl.radius * (0.75 + p * 0.45),
+        tiltY: 0.60,
+        rotation: cl.age * (urgent ? 12 : 5),
+        alpha: 0.78,
+        smooth: true,
+      });
+      G.KonanArt?.draw(ctx, s.owner, {
+        x: cl.x, y: cl.y, height: 64, state: 'idle', time: cl.age,
+        flash: urgent && Math.floor(cl.age * 20) % 2 === 0,
+        alpha: 0.82,
+      });
+      if (urgent) {
+        G.KonanArt?.drawProp(ctx, 'paperTag', cl.x, cl.y - 30, { size: 32, rotation: Math.sin(cl.age * 24) * 0.3, smooth: true });
+      }
+    }
+
+    // 3. 8-Direction Crimson-Gold Tag Blast Pillars during 600 Billion Paper Bombs!
+    for (const pl of s.pillars) {
+      const p = clamp(pl.age / pl.life, 0, 1);
+      const a = Math.sin(p * Math.PI);
+      const h = (pl.gold ? 185 : 130) * (0.45 + 0.55 * a);
+      const w = (pl.gold ? 18 : 12) * (1 - p * 0.35);
+      ctx.save();
+      const grad = ctx.createLinearGradient(pl.x, pl.y, pl.x, pl.y - h);
+      grad.addColorStop(0, pl.gold ? 'rgba(253, 224, 71, 0.90)' : 'rgba(249, 115, 22, 0.85)');
+      grad.addColorStop(0.5, pl.gold ? 'rgba(251, 146, 60, 0.60)' : 'rgba(239, 68, 68, 0.50)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = a * 0.92;
+      ctx.fillRect(pl.x - w * 0.5, pl.y - h, w, h);
+      ctx.restore();
+    }
+
+    // 4. Flying Origami Paper Shurikens & Massive Piercing Paper Spears
+    for (const sh of s.shots) {
+      const len = sh.kind === 'spear' ? 54 : 26;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = sh.kind === 'spear' ? '#f8fafc' : '#bae6fd';
+      ctx.lineWidth = sh.kind === 'spear' ? 7 : 3.5;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(sh.x - Math.cos(sh.angle) * len, sh.y - Math.sin(sh.angle) * len);
+      ctx.lineTo(sh.x, sh.y);
+      ctx.stroke();
+      ctx.restore();
+      G.KonanArt?.drawProp(ctx, sh.kind === 'spear' ? 'paperSpear' : 'paperShuriken', sh.x, sh.y, {
+        size: sh.size,
+        rotation: sh.kind === 'spear' ? sh.angle : sh.spin,
+        smooth: true,
+      });
+    }
+
+    // 5. Homing Origami Paper Butterflies
+    for (const bf of s.butterflies) {
+      const flap = 0.85 + Math.sin(bf.age * 24 + bf.phase) * 0.18;
+      G.KonanArt?.drawProp(ctx, 'paperButterfly', bf.x, bf.y, {
+        size: 42 * flap,
+        rotation: bf.angle + Math.PI * 0.5,
+        smooth: true,
+      });
+    }
+
+    // 6. Vertical Falling Angel's Paper Rain Spears!
+    for (const rn of s.rains) {
+      if (rn.delay > 0) continue;
+      const p = clamp(rn.fallAge / rn.fallDur, 0, 1);
+      // Target ground shadow ring
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(rn.x, rn.y, 18 * p + 6, (18 * p + 6) * 0.6, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      const sy = rn.y - (1 - p) * 210;
+      G.KonanArt?.drawProp(ctx, 'paperSpear', rn.x, sy, {
+        size: 64,
+        rotation: Math.PI * 0.5,
+        smooth: true,
+      });
+    }
+
+    // 7. Paper Explosion & Detonation Shockwaves
+    for (const b of s.bursts) {
+      const p = clamp(b.age / b.life, 0, 1);
+      G.KonanArt?.drawProp(ctx, b.key, b.x, b.y, {
+        size: b.size * (0.62 + p * 0.58),
+        tiltY: b.size > 200 ? 0.64 : 1,
+        rotation: b.age * 2.5,
+        alpha: (1 - p) * 0.95,
+        smooth: true,
+      });
+    }
+
+    // 8. Fluttering Origami Paper Flakes & Fiery Embers
+    for (const pt of s.particles) {
+      const p = clamp(pt.age / pt.life, 0, 1);
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.globalAlpha = 1 - p;
+      ctx.fillStyle = pt.color;
+      ctx.strokeStyle = pt.border;
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h);
+      ctx.strokeRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h);
+      ctx.restore();
+    }
+
+    // 9. Authentic MapleStory-Style Rising Stacked Crimson-Gold Damage Towers!
+    if (s.comboNums.length) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      for (const cn of s.comboNums) {
+        const p = clamp(cn.age / cn.life, 0, 1);
+        const a = p > 0.70 ? (1 - p) / 0.30 : 1;
+        let sc = 1.0;
+        if (cn.age < 0.06) sc = 1.45 - 0.51 * (cn.age / 0.06);
+        else if (cn.age < 0.12) sc = 0.94 + 0.06 * ((cn.age - 0.06) / 0.06);
+        let sx = 0, sy = 0;
+        if (cn.crit && cn.age < 0.14) {
+          const mag = (cn.huge ? 6.5 : 4.0) * (1 - cn.age / 0.14);
+          sx = Math.sin(cn.age * 190 + cn.seed) * mag;
+          sy = Math.cos(cn.age * 230 + cn.seed * 1.7) * mag * 0.7;
+        }
+        const fSize = cn.huge ? 23 : cn.gold ? 15 : 13;
+        const stepX = fSize * 0.62;
+        const chars = cn.text;
+        const startX = -((chars.length - 1) * stepX) * 0.5;
+
+        ctx.save();
+        ctx.translate(cn.x + sx, cn.y + sy);
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = a;
+
+        if (cn.crit) {
+          const starX = startX - fSize * 0.55;
+          const starY = -fSize * 0.22;
+          const sr = cn.huge ? 9.5 : 5.5;
+          ctx.fillStyle = cn.huge ? '#ef4444' : '#f97316';
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const r = k % 2 === 0 ? sr : sr * 0.42;
+            const ang = (k / 8) * TAU - 0.3;
+            const px = starX + Math.cos(ang) * r;
+            const py = starY + Math.sin(ang) * r;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.font = `900 ${fSize}px "Arial Black", "Microsoft JhengHei", sans-serif`;
+        ctx.lineWidth = cn.huge ? 5 : cn.gold ? 3.8 : 3.2;
+        ctx.strokeStyle = cn.huge ? '#450a0a' : cn.crit ? '#7c2d12' : '#431407';
+        const fillCol = cn.huge ? '#fde047' : cn.crit ? '#fb923c' : cn.gold ? '#fef08a' : '#fed7aa';
+        for (let di = 0; di < chars.length; di++) {
+          const dx = startX + di * stepX;
+          const dy = (di % 2 === 0 ? -1.6 : 1.6);
+          const rot = (di % 2 === 0 ? -0.065 : 0.065);
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.rotate(rot);
+          ctx.strokeText(chars[di], 0, 0);
+          ctx.fillStyle = fillCol;
+          ctx.fillText(chars[di], 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 10. Crystal-Clear 600 Billion Paper Bombs Callout Banner + Rolling Blast Counter!
+    if (s.sea && s.sea.banner) {
+      const sea = s.sea;
+      const bn = sea.banner;
+      const pSea = clamp(sea.age / sea.life, 0, 1);
+      const fade = pSea > 0.86 ? (1 - pSea) / 0.14 : 1;
+      const pop = bn.age < 0.12 ? (1.35 - 0.35 * (bn.age / 0.12)) : 1.0;
+      const bx = sea.x;
+      const by = sea.y - Math.min(108, sea.radius * 0.62) - 18;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(pop, pop);
+      ctx.globalAlpha = fade;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (sea.hitCount > 0) {
+        const hitStr = sea.hitCount >= sea.targetHits ? `${sea.hitCount} 連爆!!` : `${sea.hitCount} 連爆`;
+        ctx.font = sea.hitCount >= sea.targetHits
+          ? '900 22px "Arial Black", "Microsoft JhengHei", sans-serif'
+          : '900 18px "Arial Black", "Microsoft JhengHei", sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#450a0a';
+        ctx.strokeText(hitStr, 0, -24);
+        ctx.fillStyle = sea.hitCount >= sea.targetHits ? '#fde047' : '#fed7aa';
+        ctx.fillText(hitStr, 0, -24);
+      }
+      ctx.font = bn.isLast
+        ? '900 28px "Microsoft JhengHei", "PingFang TC", sans-serif'
+        : '900 21px "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = bn.isLast ? 7 : 5.5;
+      ctx.strokeStyle = '#450a0a';
+      ctx.strokeText(bn.text, 0, 0);
+      ctx.fillStyle = bn.isLast ? '#fef08a' : '#fb923c';
+      ctx.fillText(bn.text, 0, 0);
+
+      const total = bn.total || 5;
+      const spacing = 13;
+      const startX = -((total - 1) * spacing) * 0.5;
+      for (let i = 0; i < total; i++) {
+        const lit = i < bn.step;
+        ctx.beginPath();
+        ctx.arc(startX + i * spacing, 20, lit ? 4.2 : 2.6, 0, TAU);
+        ctx.fillStyle = lit ? (i === total - 1 ? '#fde047' : '#f97316') : 'rgba(254, 215, 170, 0.32)';
+        ctx.fill();
+        if (lit) {
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#450a0a';
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  // Hook G.Combat lifecycle (forwarding ALL arguments!)
+  const C = G.Combat;
+  const prevTick = C.tick, prevClear = C.clearFields;
+  const prevDrawGround = C.drawGroundFields, prevDrawAir = C.drawAirFields;
+
+  C.clearFields = function (...args) {
+    clear();
+    return prevClear.apply(this, args);
+  };
+  C.tick = function (dt, pl, ...rest) {
+    const res = prevTick.call(this, dt, pl, ...rest);
+    const p = pl || G.Game?.player;
+    if (valid(p)) tickActor(p, dt);
+    if (p === G.Game?.player) {
+      for (const cl of G.SelfClones?.actors?.() || []) if (valid(cl)) tickActor(cl, dt);
+    }
+    return res;
+  };
+  C.drawGroundFields = function (ctx, ...rest) {
+    const res = prevDrawGround.call(this, ctx, ...rest);
+    for (const s of states.values()) if (stateLegal(s)) drawGround(ctx, s);
+    return res;
+  };
+  C.drawAirFields = function (ctx, ...rest) {
+    const res = prevDrawAir.call(this, ctx, ...rest);
+    for (const s of states.values()) if (stateLegal(s)) drawAir(ctx, s);
+    return res;
+  };
+
+  // Register Quantity +1 consumers for all 6 active Konan skills
+  if (G.JujutsuGrowth?.registerQuantityConsumer) {
+    G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙手裡劍數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-spears', (player, move) => ({ 式紙長矛數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-rain', (player, move) => ({ 紙雨長矛數: profile(player, move).count }));
+  }
+
+  // Paper Decoy 45% DR + Lv.3 Paper Angel "Paper Scatter" lethal-save!
+  if (G.Player?.prototype?.hurt) {
+    const origHurt = G.Player.prototype.hurt;
+    G.Player.prototype.hurt = function (dmg, ...rest) {
+      const s = stateFor(this);
+      if (s) {
+        if (s.clock < s.invulnUntil) return;
+        if (s.clock < s.paperDrUntil) dmg = dmg * 0.55;
+        const mAngel = moveByMode(this, 'konan-angel');
+        if (mAngel && !s.angel.saveUsed && rank(mAngel) >= 3 && this.hp - dmg <= 0) {
+          s.angel.saveUsed = true;
+          this.hp = Math.max(1, Math.round(this.maxHp * 0.42));
+          s.invulnUntil = s.clock + 2.2;
+          spawnPaperFlakes(s, this.x, this.y, 24, false);
+          s.bursts.push({ x: this.x, y: this.y, size: 190, age: 0, life: 0.45, key: 'paperExplosion' });
+          for (const e of enemiesIn(this.x, this.y, 195)) {
+            deal(s, e, 420 * (this.atk || 1), 'fire', 260, this.x, this.y, mAngel.id, '#fef08a');
+          }
+          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 74, '式紙散化・天使重生！！', '#f8fafc');
+          playSfxThrottled(s, 'boom', 0.2);
+          return;
+        }
+      }
+      return origHurt.call(this, dmg, ...rest);
+    };
+  }
+
+  G.NarutoKonan = {
+    dex: DEX,
+    MODES,
+    supports,
+    profile,
+    stateFor,
+    clear,
+    activeFor: owner => stateFor(owner)?.pose || null,
+    isAngel: owner => !!stateFor(owner)?.angel?.active,
+    statusFor: (owner, move) => {
+      const s = stateFor(owner);
+      if (!s) return null;
+      if (move?.digiMode === 'konan-600b' && s.sea) {
+        return { label: '紙海引爆', fraction: 1 - s.sea.age / s.sea.life };
+      }
+      return { label: s.angel.active ? '天使翼開' : '式紙', fraction: 0 };
+    },
+  };
+})();
