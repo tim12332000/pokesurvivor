@@ -174,7 +174,7 @@
       if(this.dex===30024){
         if(!record.ready){void record.loaded;return;}
         if(ui){
-          G.KonanArt?.draw(ctx,{},{x,y,height:Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75),state:'idle',time:(this.frame*6+this.t)/60,dir:6,alpha:opts.alpha??1});
+          G.KonanArt?.draw(ctx,{},{x,y,height:Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75),state:'idle',time:(this.frame*6+this.t)/60,dir:2,alpha:opts.alpha??1});
           return;
         }
         const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);

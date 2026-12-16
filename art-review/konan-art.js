@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'konan-frames.json?v=konan20261217v5';
+  const META_URL = BASE + 'konan-frames.json?v=konan20261217v6';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1'];
   const BACK_WALK = ['backIdle', 'backRun1'];
@@ -65,8 +65,11 @@
     const pose = opts.pose || null;
     const angelActive = !!opts.angel;
 
+    const d = ((dir ?? 0) % 8 + 8) % 8;
+    const flipLeft = d >= 5;
+
     if (state === 'faint') return { key: 'faint', flip: false };
-    if (state === 'hurt') return { key: 'hurt', flip: dir === 2 || dir === 3 };
+    if (state === 'hurt') return { key: 'hurt', flip: flipLeft };
 
     // Canon Paper Angel Mode: Konan ALWAYS floats with NO legs/feet & layered rectangular paper-sheet wings!
     if (angelActive) {
@@ -79,8 +82,7 @@
         return { key: 'angelCast', flip };
       }
       if (state === 'walk') {
-        const flip = dir === 2 || dir === 1 || dir === 3;
-        return { key: 'angelCast', flip };
+        return { key: 'angelCast', flip: flipLeft };
       }
       return { key: 'angelHover', flip: false };
     }
@@ -93,15 +95,14 @@
       if (pose.kind === 'shuriken' || pose.kind === 'butterfly') return { key: 'castShuriken', flip };
     }
     const isWalk = state === 'walk';
-    if (dir === 0) {
+    if (d === 0) {
       return { key: isWalk ? FRONT_WALK[Math.floor(time * 7) % FRONT_WALK.length] : 'frontIdle', flip: false };
     }
-    if (dir === 4) {
+    if (d === 4) {
       return { key: isWalk ? BACK_WALK[Math.floor(time * 7) % BACK_WALK.length] : 'backIdle', flip: false };
     }
-    const flip = dir === 2 || dir === 1 || dir === 3;
     const key = isWalk ? WALK_CYCLE[Math.floor(time * 9) % WALK_CYCLE.length] : 'idle';
-    return { key, flip };
+    return { key, flip: flipLeft };
   }
 
   function draw(ctx, actor, options = {}) {
