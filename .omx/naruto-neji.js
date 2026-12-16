@@ -98,6 +98,10 @@
         scanRings: [],    // Byakugan 360-degree emerald/lavender sonar scan rings
         chainArcs: [],    // Byakugan Tenketsu chain rupture arcs between sealed enemies
         pillars: [],      // 8-direction trigram light pillars during 64/128 Palms deploy & climax
+        execFx: [],       // Instant Gentle Fist Execution slash/flash effects
+        palmArcs: [],     // Crisp close-range melee Gentle Fist palm-slash arcs in front of Neji!
+        execCd: 1.5,
+        lastHealAt: -99,
         marks: new Map(), // enemy -> { stacks, until }
         rotation: null,   // Active 3D Kaiten hemispherical dome
         domain: null,     // Active 64/128 Palms flat 2.5D Bagua domain
@@ -201,7 +205,7 @@
       cd: Math.max(14.5, (21.5 - (L - 1) * 0.75) * cdMul),
       radius: [380, 415, 450, 490, 535][L - 1],
       beatDmg: [16, 20, 26, 34, 44][L - 1] * atk,
-      finisherDmg: [1950, 2550, 3300, 4200, 5400][L - 1] * atk,
+      finisherDmg: [2350, 3050, 3950, 5050, 6450][L - 1] * atk,
       range: 440,
     };
   }
@@ -265,8 +269,10 @@
       : (strong ? 0.70 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
+    // Martial-Arts Close-Combat Mastery: +30% bonus damage when striking enemies within melee range (<=165px)!
+    const meleeMul = dist(owner.x, owner.y, enemy.x, enemy.y) <= 165 ? 1.30 : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
-    const dmg = rawDmg * bossScale * byaMul * sealedMul * typeK * weatherK * (crit ? 1.5 : 1);
+    const dmg = rawDmg * bossScale * byaMul * sealedMul * meleeMul * typeK * weatherK * (crit ? 1.5 : 1);
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
     const k = strong ? Math.min(22, knock * 0.25) : knock;
     enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
@@ -290,6 +296,11 @@
       for (const e of around) {
         deal(s, e, popDmg, 'fighting', 65, enemy.x, enemy.y, moveId, '#38bdf8');
         if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.30 : 0.85, 1.0);
+      }
+      // Close-combat sustain: bursting Tenketsu restores 2.5% max HP (throttled to 0.7s)
+      if (s.clock - s.lastHealAt >= 0.7 && s.owner && s.owner.hp > 0 && s.owner.hp < s.owner.maxHp) {
+        s.lastHealAt = s.clock;
+        s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + Math.max(2, s.owner.maxHp * 0.025));
       }
       // Byakugan Meridian Chain: rupture arcs to nearest neighbor within 155px!
       if (allowChain && s.byakugan.active) {
@@ -348,14 +359,15 @@
     return true;
   }
 
-  // --- Skill 3: Eight Trigrams Palm Rotation (3D Dome + TRUE Bullet Reflection!) ---
+  // --- Skill 3: Eight Trigrams Palm Rotation (Charged 3D Dome + Bullet Reflection -> 360-deg Air Palm Nova!) ---
   function castRotation(s, m, isSave = false) {
     if (s.rotation && !isSave) return false;
     const p = profile(s.owner, m);
     if (!isSave && !enemiesIn(s.owner.x, s.owner.y, p.radius + 75).length) return false;
     const dur = isSave ? p.duration * 1.35 : p.duration;
+    const baseR = isSave ? p.radius * 1.25 : p.radius;
     s.rotation = {
-      m, p, age: 0, ttl: dur, radius: isSave ? p.radius * 1.25 : p.radius,
+      m, p, age: 0, ttl: dur, baseRadius: baseR, radius: baseR, charge: isSave ? 6 : 0,
       tickInterval: dur / Math.max(3, p.ticks), nextTick: 0.05, isSave,
     };
     setPose(s, 'rotation', dur, 0);
@@ -386,26 +398,50 @@
     }
   }
 
-  // --- Skill 5: Eight Trigrams Hazan Strike (八卦破山擊 — Heavy Mountain-Shattering Palm Wave!) ---
+  // --- Skill 5: Martial-Arts Dash Combo — Eight Trigrams Hazan Rush (柔拳・破山突進 — High-Speed Melee Dash + Point-Blank Palm Slam!) ---
   function castHazanStrike(s, m) {
     const p = profile(s.owner, m);
     const tgt = densestCluster(s.owner, p.range, 160);
     if (!tgt) return false;
-    const baseAim = Math.atan2(tgt.y - s.owner.y, tgt.x - s.owner.x);
-    setPose(s, 'vacuum', 0.40, baseAim);
     const n = p.count;
-    const arc = Math.min(1.15, (n - 1) * 0.34);
-    for (let i = 0; i < n; i++) {
-      const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * arc);
-      s.shots.push({
-        kind: 'vacuum', m, dmg: p.dmg, x: s.owner.x + Math.cos(a) * 20, y: s.owner.y - 18 + Math.sin(a) * 14,
-        vx: Math.cos(a) * 255, vy: Math.sin(a) * 255,
-        angle: a, age: 0, maxAge: 1.50, radius: p.width * 0.48, size: p.width, pierce: 18, knock: 215,
-        tenketsuAdd: 3, hitSet: new Set(),
-      });
+    let curX = s.owner.x, curY = s.owner.y;
+    const pool = enemiesIn(s.owner.x, s.owner.y, p.range).filter(e => clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e));
+    const slamTargets = [tgt];
+    for (let k = 1; k < n && pool.length > 1; k++) {
+      const next = pool.find(e => !slamTargets.includes(e) && dist(slamTargets[slamTargets.length - 1].x, slamTargets[slamTargets.length - 1].y, e.x, e.y) > 70);
+      if (next) slamTargets.push(next);
     }
-    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 66, '八卦・破山擊！', '#38bdf8');
-    playSfxThrottled(s, 'boom', 0.25);
+    const baseAim = Math.atan2(tgt.y - curY, tgt.x - curX);
+    setPose(s, 'vacuum', 0.44, baseAim);
+    for (let i = 0; i < slamTargets.length; i++) {
+      const st = slamTargets[i];
+      const ang = Math.atan2(st.y - curY, st.x - curX);
+      const d = Math.max(40, dist(curX, curY, st.x, st.y));
+      // Leave 3 crisp high-speed white-kimono dash afterimages along the melee rush path!
+      for (let step = 1; step <= 3; step++) {
+        const f = step / 3;
+        s.afterimages.push({
+          x: curX + (st.x - curX) * f,
+          y: curY + (st.y - curY) * f,
+          aim: ang, age: 0, life: 0.32 + step * 0.08,
+        });
+      }
+      s.dashLines.push({ x1: curX, y1: curY - 14, x2: st.x, y2: st.y - 14, age: 0, life: 0.44, gold: false });
+      // Damage & seal enemies along the rush corridor + point-blank heavy Hazan Palm Slam at destination!
+      for (const e of enemiesIn(st.x, st.y, p.width * 0.85)) {
+        if (clearPath(st.x, st.y, e.x, e.y, 1, e)) {
+          deal(s, e, p.dmg, 'fighting', 225, curX, curY, m.id, '#38bdf8');
+          addTenketsu(s, e, 3, m.id);
+        }
+      }
+      s.palmArcs.push({ x: st.x, y: st.y - 12, angle: ang, radius: p.width * 0.78, side: i % 2 === 0 ? 1 : -1, age: 0, life: 0.28, heavy: true });
+      s.bursts.push({ x: st.x, y: st.y, size: p.width * 1.15, age: 0, life: 0.36, key: 'vacuumWall', rot: ang });
+      spawnSpark(s, st.x, st.y, '#bae6fd', 10);
+      curX = st.x; curY = st.y;
+    }
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 66, '柔拳・破山突進！', '#38bdf8');
+    if (G.FX?.shake) G.FX.shake(4.5, 0.18);
+    playSfxThrottled(s, 'boom', 0.22);
     return true;
   }
 
@@ -504,6 +540,16 @@
     if (reflected > 0 && G.FX?.dmgText) {
       G.FX.dmgText(cx, cy - 58, '彈反！', '#fde047');
     }
+    return reflected;
+  }
+
+  // Intuitive Instant Execution check: low-HP marked/elite/boss targets show a glowing "破!" reticle & get flash-executed!
+  function isExecutable(s, e) {
+    if (!targetable(e) || !e.maxHp) return false;
+    const frac = e.hp / e.maxHp;
+    if (isBossEnemy(e)) return frac <= 0.14;
+    if (e.elite) return frac <= 0.28;
+    return frac <= 0.32 && s.marks.has(e);
   }
 
   function tickActor(owner, dt) {
@@ -604,7 +650,7 @@
       else s.cooldowns.airWall = 0.55;
     }
 
-    // Process Close-Range Gentle Fist Combo Strikes (fast short-range palm-force bursts!)
+    // Process Close-Range Gentle Fist Combo Strikes (True Martial-Arts Left/Right Palm Arc Cleaves + Short-Range Force!)
     for (let i = s.gentleQueue.length - 1; i >= 0; i--) {
       const gq = s.gentleQueue[i];
       gq.delay -= dt;
@@ -616,38 +662,104 @@
         if (list.length) {
           const tgt = list[gq.idx % Math.min(3, list.length)];
           const a = Math.atan2(tgt.y - owner.y, tgt.x - owner.x);
+          // Crisp melee martial-arts left/right palm cleave arc directly in front of Neji!
+          s.palmArcs.push({
+            x: owner.x, y: owner.y - 16, angle: a, radius: 118,
+            side: gq.idx % 2 === 0 ? 1 : -1, age: 0, life: 0.22, heavy: false,
+          });
+          // Instant point-blank melee cleave hit for enemies right in Neji's fighting reach (<= 125px)
+          for (const e of enemiesIn(owner.x, owner.y, 125)) {
+            const ea = Math.atan2(e.y - owner.y, e.x - owner.x);
+            const diff = Math.abs(Math.atan2(Math.sin(ea - a), Math.cos(ea - a)));
+            if (diff <= 1.05 && clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
+              deal(s, e, gq.p.dmg * 0.65, 'fighting', 35, owner.x, owner.y, gq.m.id, '#e0f2fe');
+              addTenketsu(s, e, 1, gq.m.id);
+            }
+          }
           const ox = owner.x + Math.cos(a) * 24;
           const oy = owner.y - 18 + Math.sin(a) * 16;
-          // Short-range melee palm thrust wave (lives only 0.28s, travels ~110px — true close-combat Gentle Fist!)
+          // Short-range melee palm thrust wave extending out to ~115px
           s.shots.push({
-            kind: 'gentle', m: gq.m, dmg: gq.p.dmg, x: ox, y: oy,
+            kind: 'gentle', m: gq.m, dmg: gq.p.dmg * 0.65, x: ox, y: oy,
             vx: Math.cos(a) * 380, vy: Math.sin(a) * 380,
-            angle: a, age: 0, maxAge: 0.30, radius: 30, size: 54, pierce: 3, knock: 42,
+            angle: a, age: 0, maxAge: 0.26, radius: 30, size: 54, pierce: 3, knock: 42,
             tenketsuAdd: 1, hitSet: new Set(),
           });
         }
       }
     }
 
-    // Update Active 3D Kaiten Rotation Dome (TRUE Bullet Reflection + Multi-Hit Slashes + Magnet!)
+    // Update Active 3D Kaiten Rotation Dome (Grows bigger as it blocks/reflects -> ends in 360-deg Air Palm Nova!)
     if (s.rotation) {
       const rot = s.rotation;
       rot.age += dt;
-      reflectEnemyBulletsIn(s, owner.x, owner.y, rot.radius, rot.m);
-      magnetGems(s, owner.x, owner.y, rot.radius * 1.25);
+      const refCount = reflectEnemyBulletsIn(s, owner.x, owner.y, rot.radius, rot.m);
+      if (refCount > 0) rot.charge = Math.min(12, rot.charge + refCount * 2);
+      rot.radius = rot.baseRadius * (1 + rot.charge * 0.042);
+      magnetGems(s, owner.x, owner.y, rot.radius * 1.30);
       rot.nextTick -= dt;
       if (rot.nextTick <= 0) {
         rot.nextTick = rot.tickInterval;
+        let hitCount = 0;
         for (const e of enemiesIn(owner.x, owner.y, rot.radius)) {
           if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
             deal(s, e, rot.p.tickDmg, 'fighting', 135, owner.x, owner.y, rot.m.id, '#7dd3fc');
             addTenketsu(s, e, 1, rot.m.id);
+            hitCount++;
           }
         }
-        spawnSpark(s, owner.x, owner.y, '#e0f2fe', 6);
+        if (hitCount > 0) rot.charge = Math.min(12, rot.charge + Math.min(3, hitCount));
+        spawnSpark(s, owner.x, owner.y, rot.charge >= 6 ? '#fde047' : '#e0f2fe', 7);
         playSfxThrottled(s, 'hit', 0.16);
       }
-      if (rot.age >= rot.ttl) s.rotation = null;
+      if (rot.age >= rot.ttl) {
+        // Charged Kaiten Nova Finisher: fires a 360-degree ring of Air Palms scaling with absorbed hits/bullets!
+        const novaCount = 6 + Math.min(10, rot.charge);
+        const novaDmg = rot.p.tickDmg * (1.35 + rot.charge * 0.10);
+        for (let i = 0; i < novaCount; i++) {
+          const a = (i / novaCount) * TAU + s.clock * 0.5;
+          s.shots.push({
+            kind: 'airPalm', m: rot.m, dmg: novaDmg,
+            x: owner.x + Math.cos(a) * 24, y: owner.y - 14 + Math.sin(a) * 16,
+            vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+            angle: a, age: 0, maxAge: 0.72, radius: 34, size: 64, pierce: 4, knock: 155,
+            tenketsuAdd: 1, hitSet: new Set(),
+          });
+        }
+        s.bursts.push({ x: owner.x, y: owner.y, size: rot.radius * 1.45, age: 0, life: 0.36, key: 'finalBurst' });
+        if (G.FX?.dmgText && rot.charge >= 3) G.FX.dmgText(owner.x, owner.y - 72, '回天・星爆破！！', '#fde047');
+        if (G.FX?.shake) G.FX.shake(rot.charge >= 6 ? 6 : 3.5, 0.20);
+        playSfxThrottled(s, 'boom', 0.15);
+        s.rotation = null;
+      }
+    }
+
+    // Intuitive Instant Gentle Fist Execution: flash-dash to low-HP marked/elite/boss target for a crisp palm finisher!
+    if (s.execCd > 0) s.execCd = Math.max(0, s.execCd - dt);
+    if (s.execCd <= 0 && !s.domain) {
+      const execTgt = enemiesIn(owner.x, owner.y, 260)
+        .filter(e => isExecutable(s, e) && clearPath(owner.x, owner.y, e.x, e.y, 1, e))
+        .sort((a, b) => (isStrongEnemy(b) ? 1 : 0) - (isStrongEnemy(a) ? 1 : 0) || dist(owner.x, owner.y, a.x, a.y) - dist(owner.x, owner.y, b.x, b.y))[0];
+      if (execTgt) {
+        s.execCd = 3.2;
+        const ang = Math.atan2(execTgt.y - owner.y, execTgt.x - owner.x);
+        const ax = execTgt.x - Math.cos(ang) * 28;
+        const ay = execTgt.y - Math.sin(ang) * 18;
+        s.dashLines.push({ x1: owner.x, y1: owner.y - 14, x2: ax, y2: ay - 14, age: 0, life: 0.42, gold: true });
+        s.afterimages.push({ x: ax, y: ay, aim: ang, age: 0, life: 0.46 });
+        s.execFx.push({ x: execTgt.x, y: execTgt.y - 14, age: 0, life: 0.48 });
+        const execDmg = Math.max(execTgt.hp * 1.35, 320 * (owner.atk || 1));
+        deal(s, execTgt, execDmg, 'fighting', 220, ax, ay, 'naruto-neji', '#fde047');
+        for (const e of enemiesIn(execTgt.x, execTgt.y, 96)) {
+          if (e !== execTgt) deal(s, e, 160 * (owner.atk || 1), 'fighting', 130, execTgt.x, execTgt.y, 'naruto-neji', '#86efac');
+        }
+        s.bursts.push({ x: execTgt.x, y: execTgt.y, size: 120, age: 0, life: 0.36, key: 'finalBurst' });
+        magnetGems(s, execTgt.x, execTgt.y, 280);
+        spawnSpark(s, execTgt.x, execTgt.y, '#fde047', 16);
+        if (G.FX?.dmgText) G.FX.dmgText(execTgt.x, execTgt.y - 62, '破穴處決！！', '#fde047');
+        if (G.FX?.shake) G.FX.shake(5.5, 0.22);
+        playSfxThrottled(s, 'boom', 0.14);
+      }
     }
 
     // Update Active 64 / 128 Palms Bagua Domain (Clear Accelerating Choreography + Dash Trails + Charge Pause!)
@@ -806,6 +918,14 @@
     for (let i = s.pillars.length - 1; i >= 0; i--) {
       s.pillars[i].age += dt;
       if (s.pillars[i].age >= s.pillars[i].life) s.pillars.splice(i, 1);
+    }
+    for (let i = s.execFx.length - 1; i >= 0; i--) {
+      s.execFx[i].age += dt;
+      if (s.execFx[i].age >= s.execFx[i].life) s.execFx.splice(i, 1);
+    }
+    for (let i = s.palmArcs.length - 1; i >= 0; i--) {
+      s.palmArcs[i].age += dt;
+      if (s.palmArcs[i].age >= s.palmArcs[i].life) s.palmArcs.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -1032,17 +1152,84 @@
         alpha: 0.90 * fade,
         smooth: true,
       });
-      // Dual high-speed 2.5D chakra spiral ribbons orbiting the Kaiten dome
+      // Dual high-speed 2.5D chakra spiral ribbons orbiting the Kaiten dome (turns golden when charged!)
       ctx.save();
-      ctx.globalAlpha = 0.72 * fade;
+      ctx.globalAlpha = 0.78 * fade;
+      const charged = rot.charge >= 5;
       for (let k = 0; k < 2; k++) {
-        const startA = rot.age * 13 + k * Math.PI;
-        ctx.strokeStyle = k === 0 ? '#e0f2fe' : '#38bdf8';
-        ctx.lineWidth = 3.5;
+        const startA = rot.age * (13 + rot.charge * 0.6) + k * Math.PI;
+        ctx.strokeStyle = charged ? (k === 0 ? '#fef08a' : '#f59e0b') : (k === 0 ? '#e0f2fe' : '#38bdf8');
+        ctx.lineWidth = charged ? 4.5 : 3.5;
         ctx.beginPath();
-        ctx.ellipse(s.owner.x, s.owner.y - 16 - k * 14, rot.radius * 0.96, rot.radius * 0.42, 0, startA, startA + 1.85);
+        ctx.ellipse(s.owner.x, s.owner.y - 16 - k * 14, rot.radius * 0.98, rot.radius * 0.44, 0, startA, startA + 2.0);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    // 3a. Instant Execution "破!" Reticle on low-HP executable targets + Flash Execution Impact!
+    for (const e of enemiesIn(s.owner.x, s.owner.y, 260)) {
+      if (!isExecutable(s, e)) continue;
+      const pulse = 1 + Math.sin(s.clock * 18) * 0.14;
+      ctx.save();
+      ctx.translate(e.x, e.y - 34);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('破', 0, 1);
+      ctx.restore();
+    }
+    for (const fx of s.execFx) {
+      const p = clamp(fx.age / fx.life, 0, 1);
+      const a = 1 - p;
+      const len = 38 + p * 54;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 6 * a + 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fx.x - len, fx.y - len * 0.65);
+      ctx.lineTo(fx.x + len, fx.y + len * 0.65);
+      ctx.moveTo(fx.x + len, fx.y - len * 0.65);
+      ctx.lineTo(fx.x - len, fx.y + len * 0.65);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5 * a + 0.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3a-2. Crisp Martial-Arts Close-Range Palm Cleave Arcs (left/right alternating Gentle Fist sweeps!)
+    for (const pa of s.palmArcs) {
+      const p = clamp(pa.age / pa.life, 0, 1);
+      const a = 1 - p;
+      const sweep = pa.heavy ? 1.55 : 1.15;
+      const startA = pa.angle - sweep * 0.5 * pa.side;
+      const endA = pa.angle + sweep * 0.5 * pa.side;
+      const r = pa.radius * (0.72 + p * 0.38);
+      ctx.save();
+      ctx.translate(pa.x, pa.y);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = pa.heavy ? '#38bdf8' : '#7dd3fc';
+      ctx.lineWidth = (pa.heavy ? 14 : 9) * a + 2;
+      ctx.globalAlpha = a * 0.72;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, Math.min(startA, endA), Math.max(startA, endA));
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = (pa.heavy ? 5.5 : 3.5) * a + 1;
+      ctx.globalAlpha = a * 0.95;
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1210,6 +1397,8 @@
       const s = stateFor(this);
       if (s) {
         if (s.clock < s.invulnUntil) return;
+        // Close-combat Gentle Fist deflection: -18% damage taken while fighting enemies up close!
+        if (enemiesIn(this.x, this.y, 165).length) dmg = dmg * 0.82;
         if (s.rotation) dmg = dmg * (1 - s.rotation.p.dr);
         const mBya = moveByMode(this, 'neji-byakugan');
         if (mBya && !s.byakugan.saveUsed && rank(mBya) >= 3 && this.hp - dmg <= 0) {
