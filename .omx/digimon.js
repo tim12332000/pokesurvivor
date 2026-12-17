@@ -156,7 +156,7 @@
   };
   const choose = dex => {
     if (!enabled) return false;
-    if (!records.has(dex)) throw new Error('Unknown Digimon partner');
+    if (!records.has(dex) || records.get(dex).wild) throw new Error('Unknown Digimon partner');
     const save = G.DB.save;
     save.partner = dex; save.starter = records.get(dex).baseDex || dex; save.partnerShiny = false;
     G.DB.grant(dex, 'starter'); G.DB.commit(true);
@@ -194,7 +194,7 @@
   const ready = G.DB.ready;
   G.DB.ready = async () => {
     const restored = await ready();
-    for (const dex of records.keys()) G.DB.grant(dex, 'starter');
+    for (const [dex, rec] of records) if (!rec.wild) G.DB.grant(dex, 'starter');
     G.DB.commit();
     return restored;
   };
