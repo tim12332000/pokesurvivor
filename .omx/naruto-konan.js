@@ -1462,15 +1462,34 @@
     statusFor: (owner, move) => {
       const s = stateFor(owner);
       if (!s) return null;
-      if (move?.digiMode === 'konan-paper-shield') {
+      const mode = move?.digiMode;
+      if (mode === 'konan-paper-shield') {
         const total = s.paperGuards.length || 1;
         const ready = s.paperGuards.reduce((n, g) => n + (g.ready ? 1 : 0), 0);
-        return { label: `紙盾 ${ready}/${total}`, fraction: ready / total };
+        return { label: `紙片 ${ready}/${total}`, fraction: 1 - ready / total, ready, total };
       }
-      if (move?.digiMode === 'konan-600b' && s.sea) {
-        return { label: '紙海引爆', fraction: 1 - s.sea.age / s.sea.life };
+      if (mode === 'konan-600b') {
+        if (s.sea) return { label: '紙海引爆', fraction: 1 - s.sea.age / s.sea.life };
+        const rem = Math.max(0, s.cooldowns.sea600b || 0);
+        const cd = profile(owner, move).cd || 25.5;
+        return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
       }
-      return { label: s.angel.active ? '天使翼開' : '式紙', fraction: 0 };
+      if (mode === 'konan-angel') {
+        return { label: s.angel.active ? '天使翼開' : '覺醒中', fraction: 0 };
+      }
+      const cdMap = {
+        'konan-shuriken': 'shuriken',
+        'konan-butterflies': 'butterflies',
+        'konan-clone': 'clone',
+        'konan-spears': 'spears',
+      };
+      const cdKey = cdMap[mode];
+      if (cdKey) {
+        const rem = Math.max(0, s.cooldowns[cdKey] || 0);
+        const cd = profile(owner, move).cd || 6;
+        return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
+      }
+      return { label: '式紙', fraction: 0 };
     },
   };
 })();
