@@ -98,6 +98,8 @@
         critApplied: 0,
         invulnUntil: 0,
         paperDrUntil: 0,
+        shieldFlash: 0,
+        shieldBroken: false,
         lastHealAt: -99,
         darkSky: null,
         lastSfxAt: new Map(),
@@ -122,16 +124,21 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'konan-paper-shield');
 
     if (mode === 'konan-paper-shield') {
-      // Primary Core Output + Gorgeous Paper Shield Swarm (10..48 fluttering white origami sheets!)
+      // Primary Core Output + Consumable Paper Shield Swarm (Gaara-style real shield absorption + Quantity +3/pick up to 80!)
       const angelLvl = moveByMode(a, 'konan-angel')?.lvl || 0;
-      const count = Math.min(48, [10, 13, 16, 20, 24][L - 1] + Math.floor((a?.level || 1) / 2) + angelLvl * 2 + Q * 4);
+      const count = Math.min(80, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + Q * 3);
+      const perSheetShield = Math.round(14 + (L - 1) * 4 + Math.max(1, a?.level || 1) * 1.6);
       return {
         kind: 'paperShield', L, Q, count,
+        perSheetShield,
         cd: 0,
-        dmg: [18, 24, 31, 40, 52][L - 1] * atk,
-        popDmg: [135, 178, 232, 300, 385][L - 1] * atk,
-        atkCd: Math.max(0.45, 0.80 - (L - 1) * 0.06),
-        range: 310,
+        dmg: [24, 32, 41, 52, 66][L - 1] * atk,
+        popDmg: [145, 190, 246, 315, 405][L - 1] * atk,
+        atkCd: Math.max(0.32, 0.56 - (L - 1) * 0.04),
+        hitsPerSheet: 2,
+        rechargeAttack: Math.max(1.15, (2.4 - (L - 1) * 0.15) * cdMul),
+        rechargeShield: Math.max(2.4, (5.4 - (L - 1) * 0.35) * cdMul),
+        range: 315,
       };
     }
     if (mode === 'konan-shuriken') {
@@ -800,9 +807,13 @@
       if (sea.age >= sea.life) s.sea = null;
     }
 
-    // Update Primary Core Skill: Gorgeous Paper Shield Swarm (10..48 fluttering white origami sheets — main DPS + bullet/damage shield!)
+    // Update Primary Core Skill: Consumable Paper Shield Swarm (8..80 fluttering white origami sheets — real Gaara-style consumption & Quantity scaling!)
+    if (s.shieldFlash > 0) s.shieldFlash = Math.max(0, s.shieldFlash - dt);
     const mShield = moveByMode(owner, 'konan-paper-shield');
-    const shieldP = mShield ? profile(owner, mShield) : { count: 10, dmg: 18 * (owner.atk || 1), atkCd: 0.80, range: 310 };
+    const shieldP = mShield ? profile(owner, mShield) : {
+      count: 8, perSheetShield: 16, dmg: 24 * (owner.atk || 1), atkCd: 0.56,
+      hitsPerSheet: 2, rechargeAttack: 2.4, rechargeShield: 5.4, range: 315,
+    };
     const wantGuards = shieldP.count;
     while (s.paperGuards.length < wantGuards) {
       const idx = s.paperGuards.length;
@@ -811,8 +822,9 @@
       s.paperGuards.push({
         x: owner.x + Math.cos(ang) * rad, y: owner.y - 12 + Math.sin(ang) * rad * 0.68,
         vx: 0, vy: 0, angle: ang, phase: Math.random() * TAU,
-        ready: true, recharge: 0, atkCd: Math.random() * 0.45,
-        fiery: idx % 3 === 0,
+        ready: true, recharge: 0, maxRecharge: shieldP.rechargeShield,
+        charges: shieldP.hitsPerSheet, atkCd: Math.random() * 0.30,
+        spawnPop: 0.30, fiery: idx % 3 === 0,
       });
     }
     if (s.paperGuards.length > wantGuards) s.paperGuards.length = wantGuards;
@@ -832,19 +844,27 @@
     const guardMoveId = mShield ? mShield.id : 'naruto-konan';
     const claimedBullets = new Set();
 
+    let readyCountNow = 0;
     for (let gi = 0; gi < s.paperGuards.length; gi++) {
       const g = s.paperGuards[gi];
+      if (g.spawnPop > 0) g.spawnPop = Math.max(0, g.spawnPop - dt);
       if (!g.ready) {
         g.recharge -= dt;
-        const oa = s.clock * 2.8 + gi * (TAU / Math.max(1, s.paperGuards.length));
-        const tx = owner.x + Math.cos(oa) * 34;
-        const ty = owner.y - 14 + Math.sin(oa) * 22;
-        g.x += (tx - g.x) * Math.min(1, dt * 7);
-        g.y += (ty - g.y) * Math.min(1, dt * 7);
-        g.angle = oa;
-        if (g.recharge <= 0) { g.ready = true; g.recharge = 0; }
+        if (g.recharge <= 0) {
+          const oa = s.clock * 2.8 + gi * (TAU / Math.max(1, s.paperGuards.length));
+          g.x = owner.x + Math.cos(oa) * 32;
+          g.y = owner.y - 14 + Math.sin(oa) * 20;
+          g.vx = 0; g.vy = 0; g.angle = oa;
+          g.ready = true;
+          g.recharge = 0;
+          g.charges = shieldP.hitsPerSheet;
+          g.atkCd = 0;
+          g.spawnPop = 0.28;
+          readyCountNow++;
+        }
         continue;
       }
+      readyCountNow++;
       if (g.atkCd > 0) g.atkCd = Math.max(0, g.atkCd - dt);
 
       // Priority 1: Intercept incoming hostile projectile!
@@ -875,7 +895,7 @@
         goalY = owner.y - 18 + Math.sin(oa) * rad * 0.64;
       }
 
-      const spd = (owner.spd || 130) + (interceptObj ? 280 : 215);
+      const spd = (owner.spd || 130) + (interceptObj ? 290 : 225);
       const dx = goalX - g.x, dy = goalY - g.y;
       const d = Math.hypot(dx, dy) || 1;
       const desiredVx = (dx / d) * spd;
@@ -889,16 +909,28 @@
       if (interceptObj && dist(g.x, g.y, interceptObj.b.x, interceptObj.b.y) <= 24) {
         const idxB = interceptObj.arr.indexOf(interceptObj.b);
         if (idxB >= 0) interceptObj.arr.splice(idxB, 1);
-        g.ready = false; g.recharge = 3.0;
-        spawnPaperFlakes(s, g.x, g.y, 4, false);
+        g.ready = false;
+        g.recharge = shieldP.rechargeShield;
+        g.maxRecharge = shieldP.rechargeShield;
+        spawnPaperFlakes(s, g.x, g.y, 5, false);
         playSfxThrottled(s, 'hit', 0.16);
       } else if (attackTgt && g.atkCd <= 0 && dist(g.x, g.y, attackTgt.x, attackTgt.y) <= 28) {
         g.atkCd = shieldP.atkCd;
         deal(s, attackTgt, guardDmg, 'flying', 26, g.x, g.y, guardMoveId, g.fiery ? '#fb923c' : '#f8fafc');
         addPaperTag(s, attackTgt, 1, guardMoveId);
-        if (Math.random() < 0.35) spawnPaperFlakes(s, attackTgt.x, attackTgt.y, 1, g.fiery);
+        g.charges = (g.charges ?? shieldP.hitsPerSheet) - 1;
+        if (g.charges <= 0) {
+          // Consume this paper sheet on attack completion -> bursts into paper flakes & enters regeneration!
+          g.ready = false;
+          g.recharge = shieldP.rechargeAttack;
+          g.maxRecharge = shieldP.rechargeAttack;
+          spawnPaperFlakes(s, attackTgt.x, attackTgt.y, 3, g.fiery);
+        } else if (Math.random() < 0.35) {
+          spawnPaperFlakes(s, attackTgt.x, attackTgt.y, 1, g.fiery);
+        }
       }
     }
+    if (readyCountNow > 0) s.shieldBroken = false;
 
     // Update transient VFX pools
     for (let i = s.bursts.length - 1; i >= 0; i--) {
@@ -1126,25 +1158,28 @@
       ctx.restore();
     }
 
-    // 8b. Gaara-Inspired Floating Origami Paper Shield Guardians (fluttering white paper sheets!)
+    // 8b. Gaara-Inspired Consumable Origami Paper Shield Guardians (only READY sheets render; consumed sheets burst & vanish until regenerated!)
+    const totalGuards = s.paperGuards.length;
+    let readyGuardsCount = 0;
     for (const g of s.paperGuards) {
+      if (!g.ready) continue;
+      readyGuardsCount++;
       const flutter = 0.55 + Math.abs(Math.sin(s.clock * 9 + g.phase)) * 0.45;
+      const popScale = g.spawnPop > 0 ? (1 + (g.spawnPop / 0.28) * 0.45) : 1;
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.angle);
-      ctx.scale(1, flutter);
-      ctx.globalAlpha = g.ready ? 0.96 : 0.30;
+      ctx.scale(popScale, flutter * popScale);
+      ctx.globalAlpha = 0.96;
       // Subtle luminous ribbon trail + crisp folded origami paper sheet!
-      if (g.ready) {
-        ctx.strokeStyle = g.fiery ? 'rgba(251, 146, 60, 0.55)' : 'rgba(224, 242, 254, 0.65)';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-16, 0);
-        ctx.lineTo(-5, 0);
-        ctx.stroke();
-      }
-      ctx.fillStyle = g.ready ? '#ffffff' : '#cbd5e1';
-      ctx.strokeStyle = g.fiery && g.ready ? '#ea580c' : '#475569';
+      ctx.strokeStyle = g.fiery ? 'rgba(251, 146, 60, 0.55)' : 'rgba(224, 242, 254, 0.65)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-16, 0);
+      ctx.lineTo(-5, 0);
+      ctx.stroke();
+      ctx.fillStyle = g.spawnPop > 0 ? '#fef9c3' : '#ffffff';
+      ctx.strokeStyle = g.fiery ? '#ea580c' : '#475569';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(9, 0);
@@ -1160,6 +1195,38 @@
       ctx.moveTo(-7, 0);
       ctx.lineTo(7, 0);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8c. Gaara-style Paper Shield Reserve Arc & Impact Ripple around Konan
+    if (totalGuards > 0) {
+      const ratio = clamp(readyGuardsCount / totalGuards, 0, 1);
+      ctx.save();
+      ctx.translate(s.owner.x, s.owner.y + 8);
+      ctx.scale(1, 0.42);
+      // Faint track ring
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, TAU);
+      ctx.stroke();
+      // Active white origami paper shield arc proportional to ready sheets
+      if (ratio > 0) {
+        ctx.strokeStyle = s.shieldFlash > 0 ? '#fef08a' : 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = s.shieldFlash > 0 ? 5.2 : 3.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * ratio);
+        ctx.stroke();
+      }
+      // Impact burst ring when paper shield absorbs damage or breaks
+      if (s.shieldFlash > 0) {
+        const fp = 1 - s.shieldFlash / 0.28;
+        ctx.strokeStyle = s.shieldBroken ? `rgba(252, 165, 165, ${1 - fp})` : `rgba(255, 255, 255, ${1 - fp})`;
+        ctx.lineWidth = 4 * (1 - fp * 0.6);
+        ctx.beginPath();
+        ctx.arc(0, 0, 34 + fp * 26, 0, TAU);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -1317,34 +1384,53 @@
     return res;
   };
 
-  // Register Quantity +1 consumers for Konan skills (Paper Shield Swarm is primary!)
+  // Register Quantity +1 consumers for Konan skills (Paper Shield Swarm gets +3 sheets/pick up to 80!)
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('konan-paper-shield', (player, move) => ({ 舞紙群小紙片數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-paper-shield', (player, move) => {
+      const p = profile(player, move);
+      return { 舞紙盾紙片數: p.count, 紙盾總承傷: Math.round(p.count * p.perSheetShield) };
+    });
     G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙手裡劍齊射數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-spears', (player, move) => ({ 紙矛齊射數: profile(player, move).count }));
   }
 
-  // Paper Shield Guardian Damage Absorption + Paper Decoy 45% DR + Lv.3 Paper Angel "Paper Scatter" lethal-save!
+  // Gaara-Style Real Consumable Paper Shield Absorption + Paper Decoy 45% DR + Lv.3 Paper Angel "Paper Scatter" lethal-save!
   if (G.Player?.prototype?.hurt) {
     const origHurt = G.Player.prototype.hurt;
     G.Player.prototype.hurt = function (dmg, ...rest) {
       const s = stateFor(this);
       if (s) {
         if (s.clock < s.invulnUntil) return;
-        // Consume up to 4 ready Paper Shield Guardian sheets to block 22% incoming damage & burst paper flakes!
-        const readyGuards = s.paperGuards.filter(g => g.ready);
-        if (readyGuards.length >= 1 && dmg > 0) {
-          for (let k = 0; k < Math.min(4, readyGuards.length); k++) {
-            readyGuards[k].ready = false;
-            readyGuards[k].recharge = 4.2;
-          }
-          dmg = dmg * 0.78;
-          spawnPaperFlakes(s, this.x, this.y, 7, false);
-          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 54, '紙盾抵擋！', '#e2e8f0');
-        }
         if (s.clock < s.paperDrUntil) dmg = dmg * 0.55;
+        // Real Gaara-style shield consumption: ready paper sheets absorb 100% incoming damage until broken!
+        const readyGuards = s.paperGuards.filter(g => g.ready);
+        if (readyGuards.length > 0 && dmg > 0 && !(this.invuln > 0)) {
+          const mShield = moveByMode(this, 'konan-paper-shield');
+          const sp = mShield ? profile(this, mShield) : { perSheetShield: 16, rechargeShield: 5.4 };
+          const totalShield = readyGuards.length * sp.perSheetShield;
+          const absorbed = Math.min(totalShield, dmg);
+          const consumed = Math.min(readyGuards.length, Math.max(1, Math.ceil(absorbed / sp.perSheetShield)));
+          for (let k = 0; k < consumed; k++) {
+            readyGuards[k].ready = false;
+            readyGuards[k].recharge = sp.rechargeShield;
+            readyGuards[k].maxRecharge = sp.rechargeShield;
+          }
+          s.shieldFlash = 0.28;
+          s.shieldBroken = (readyGuards.length - consumed) <= 0;
+          spawnPaperFlakes(s, this.x, this.y, Math.min(18, 4 + consumed * 2), s.shieldBroken);
+          playSfxThrottled(s, 'hit', 0.12);
+          if (absorbed >= dmg - 1e-6) {
+            this.invuln = Math.max(this.invuln || 0, 0.36);
+            if (G.FX?.dmgText) {
+              G.FX.dmgText(this.x, this.y - 54, s.shieldBroken ? '紙盾破碎！' : `紙盾 -${consumed}`, s.shieldBroken ? '#fca5a5' : '#e2e8f0');
+            }
+            return;
+          }
+          dmg = Math.max(1, dmg - absorbed);
+          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 54, '紙盾破碎！', '#fca5a5');
+        }
         const mAngel = moveByMode(this, 'konan-angel');
         if (mAngel && !s.angel.saveUsed && rank(mAngel) >= 3 && this.hp - dmg <= 0) {
           s.angel.saveUsed = true;
@@ -1376,6 +1462,11 @@
     statusFor: (owner, move) => {
       const s = stateFor(owner);
       if (!s) return null;
+      if (move?.digiMode === 'konan-paper-shield') {
+        const total = s.paperGuards.length || 1;
+        const ready = s.paperGuards.reduce((n, g) => n + (g.ready ? 1 : 0), 0);
+        return { label: `紙盾 ${ready}/${total}`, fraction: ready / total };
+      }
       if (move?.digiMode === 'konan-600b' && s.sea) {
         return { label: '紙海引爆', fraction: 1 - s.sea.age / s.sea.life };
       }
