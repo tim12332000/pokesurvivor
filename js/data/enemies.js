@@ -134,6 +134,13 @@ G.Enemies = (() => {
     const sk = kinds.length ? kinds[Math.floor(Math.random() * kinds.length)] : null;
     const pick = sk ? G.U.pickN(all.filter(p => kind(p) === sk), 1) : [];
     if (tier.from > 0) pick.push(...G.U.pickN(all.filter(p => !PLAIN.includes(kind(p)) && !SUPPORT.includes(kind(p))), 1));
+    // Ensure a visible mix of wild Digimon alongside wild Pokémon in every tier.
+    const digiQuota = 3;
+    const digiHave = pick.filter(p => p.digimon).length;
+    if (digiHave < digiQuota) {
+      const digiPool = all.filter(p => p.digimon && !pick.includes(p) && (tier.from > 0 || PLAIN.includes(kind(p))));
+      pick.push(...G.U.pickN(digiPool, Math.min(digiQuota - digiHave, Math.max(0, tier.cast - pick.length))));
+    }
     if (tier.from === 0) return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p) && PLAIN.includes(kind(p))), tier.cast - pick.length));
     return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p)), tier.cast - pick.length));
   }
@@ -153,10 +160,15 @@ G.Enemies = (() => {
       if (r) { r.behavior = 'runner'; r.spd = Math.round(r.spd * 1.6); r.hp = Math.round(r.hp * 0.7); }
     }
     const used = new Set();
-    bosses = BOSS_SLOTS.map(slot => {
+    const digiBossSlots = new Set(G.U.pickN(BOSS_SLOTS.map((_, i) => i), 2));
+    bosses = BOSS_SLOTS.map((slot, si) => {
       const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex);
       let pool = G.Catalog.all().filter(p => ok(p) && p.bst >= slot.bst[0] && p.bst <= slot.bst[1]);
       if (!pool.length) pool = G.Catalog.all().filter(p => ok(p) && p.bst >= 580);
+      if (digiBossSlots.has(si)) {
+        const digiPool = pool.filter(p => p.digimon);
+        if (digiPool.length) pool = digiPool;
+      }
       const p = G.U.pick(pool);
       used.add(p.dex);
       return {

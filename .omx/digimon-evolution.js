@@ -125,7 +125,7 @@
     options.querySelector('#digimon-evo-branch').value = prefs.branch;
     tabs.querySelectorAll('[data-evo-tab]').forEach(b => b.classList.toggle('gold', +b.dataset.evoTab === selectedTab));
     const forms = selectedTab === 0 ? baseIds.map(id => records.get(id))
-      : [...records.values()].filter(r => r.stage === selectedTab);
+      : [...records.values()].filter(r => !r.wild && r.stage === selectedTab);
     grid.innerHTML = '';
     for (const record of forms) {
       const button = document.createElement('button');
