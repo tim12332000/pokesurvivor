@@ -855,34 +855,37 @@
     ['naruto-konan','式紙之盾・舞紙群','paper-shield',1,0,26,'【Lv.1 核心主輸出＋消耗型紙盾】參考我愛羅砂盾！成群雪白小紙片圍繞飛舞（基礎 8～22 片，每張數量卡 +3 片、上限 80 片）：飛撲連斬敵人或攔截子彈後消耗重組；受擊時優先 100% 吸收傷害並依傷害消耗對應紙片，沒打穿 0 扣血，消耗後自動重組補回！'],
     ['naruto-konan-shuriken','紙手裡劍・齊射','shuriken',2,6.8,56,'【Lv.2 偶發忍具齊射】每 6.8 秒一口氣拋出一排純白摺紙手裡劍（數量卡 +1、吃忍具連彈彈跳），貫穿敵群並迅速疊滿起爆符！'],
     ['naruto-konan-butterflies','式紙之舞・紙蝶群','butterflies',3,10.5,125,'【Lv.3 偶發追蹤紙蝶】每 10.5 秒自袖口釋放成群發光純白摺紙蝴蝶（數量卡 +1），優雅追蹤敵群並炸出大片起爆火光！'],
-    ['naruto-konan-clone','紙分身・式紙散化','clone',4,16.0,680,'【Lv.4 偶發聚怪＋式紙散化】每 16 秒原地留下純白紙分身吸引敵潮並賦予 45% 式紙減傷，1.4 秒後優雅散化成 12～28 片純白式紙（吃數量卡）自動飛向附近敵人斬擊！'],
-    ['naruto-konan-angel','神之紙者・天使降臨','angel',5,0,0,'【Lv.5 常駐紙天使雙翼覺醒】永久展開純白紙羽天使雙翼懸浮飛行，舞紙群數量與攻速大幅強化、移速 +14%～26%、暴擊 +18%～38%、全紙技增傷；Lv.3 解鎖致命傷害「式紙散化」無敵重生保命！'],
-    ['naruto-konan-600b','神之紙者・紙海齊攻','600b',6,25.5,3800,'【Lv.6 大範圍紙群奧義】每 25.5 秒召喚 28～72 片巨量起爆式紙群（吃數量卡）在空間成群高速旋轉蓄勢，大範圍鎖定全場敵人一次性齊撲總攻引爆並吸滿寶石！'],
-    ['naruto-konan-spears','式紙之舞・紙矛暴雨','spears',7,15.5,240,'【Lv.7 偶發紙矛齊射＋天降暴雨】每 15.5 秒同步射出貫穿巨型紙矛（吃忍具連彈）並在敵群上方降下垂直紙矛暴雨，雙重引爆全場起爆符！']
+    ['naruto-konan-thunder-shield','式紙雷盾・紫電舞紙','thunder-shield',4,0,34,'【Lv.4 雷系紙盾進化】為舞紙群注入高壓雷電！紙盾上限額外 +3～7 片，紙片斬擊附帶真實雷屬性傷害與 1～3 目標連鎖閃電麻痺；受擊抵擋時釋放周身雷電反擊，全身環繞跳動電弧！'],
+    ['naruto-konan-clone','紙分身・式紙散化','clone',5,16.0,680,'【Lv.5 偶發聚怪＋式紙散化】每 16 秒原地留下純白紙分身吸引敵潮並賦予 45% 式紙減傷，1.4 秒後優雅散化成 12～28 片純白式紙（吃數量卡）自動飛向附近敵人斬擊！'],
+    ['naruto-konan-spears','式紙之舞・紙矛暴雨','spears',6,15.5,240,'【Lv.6 偶發紙矛齊射＋天降暴雨】每 15.5 秒同步射出貫穿巨型紙矛（吃忍具連彈）並在敵群上方降下垂直紙矛暴雨，雙重引爆全場起爆符！'],
+    ['naruto-konan-angel','神之紙者・天使降臨','angel',7,0,0,'【Lv.7 常駐紙天使雙翼覺醒】永久展開層疊白紙天使雙翼無腳懸浮飛行，舞紙群數量與攻速大幅強化、移速 +14%～26%、暴擊 +18%～38%、全紙技增傷；Lv.3 解鎖致命傷害「式紙散化」無敵重生保命！'],
+    ['naruto-konan-600b','神之紙者・紙海齊攻','600b',8,25.5,3800,'【Lv.8 終極大範圍紙群奧義】每 25.5 秒召喚 28～72 片巨量起爆式紙群（吃數量卡）在空間成群高速旋轉蓄勢，大範圍鎖定全場敵人一次性齊撲總攻引爆並吸滿寶石！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of konanDesigns){
     const design={
-      name,mode:'konan-'+key,icon:id,type:key==='angel'||key==='paper-shield'||key==='spears'?'flying':'fire',learnLevel,cd,dmg,
+      name,mode:'konan-'+key,icon:id,type:key==='thunder-shield'?'electric':key==='angel'||key==='paper-shield'||key==='spears'?'flying':'fire',learnLevel,cd,dmg,
       range:key==='600b'||key==='spears'?450:key==='butterflies'?420:360,
-      radius:key==='600b'?270:key==='clone'?185:key==='paper-shield'?150:115,
-      passive:true,autoCast:key!=='angel'&&key!=='paper-shield',
+      radius:key==='600b'?270:key==='clone'?185:key==='paper-shield'||key==='thunder-shield'?165:115,
+      passive:true,autoCast:key!=='angel'&&key!=='paper-shield'&&key!=='thunder-shield',
       ups:konanUps.map((u,idx)=>({...u,t:
         key==='paper-shield'?'護衛小紙片數量 +2、切割攻速與紙花連鎖起爆傷害大幅提升':
+        key==='thunder-shield'?'雷系紙盾上限 +1、雷屬性附加傷害、連鎖閃電目標與受擊反電威力提升':
         key==='shuriken'?'紙手裡劍齊射數量 +1、貫穿與忍具彈跳威力提升':
         key==='butterflies'?'追蹤紙蝶數量、爆破半徑與火焰傷害提升':
-        key==='clone'?'紙分身誘餌聚怪範圍與自爆威力大幅提升；Lv.4 雙分身':
+        key==='clone'?'紙分身誘餌聚怪範圍與散化紙片威力大幅提升；Lv.4 雙分身':
         key==='angel'?(idx===1?'【Lv.3 覺醒】解鎖致命傷害「式紙散化・天使重生」保命；舞紙群強化':'天使雙翼移速、暴擊、全紙技與舞紙群威力強化'):
         key==='spears'?'貫穿紙矛與天降紙矛暴雨波數與爆破傷害大幅提升':
-        (idx===3?'【Lv.5 終極進化】六千億起爆符進化為 64 連爆終結核爆':'紙海深淵半徑、連爆段數與終結核爆傷害大幅提升'),
-        m:key==='angel'?{}:{...u.m}
+        '紙海齊攻召喚紙片數量、大範圍索敵與總攻爆破傷害大幅提升',
+        m:key==='angel'||key==='thunder-shield'?{}:{...u.m}
       })),
       source_url:konanSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='angel'||key==='paper-shield'?'buff':key==='clone'||key==='600b'?'aura':'projectile';
+    kinds[design.mode]=key==='angel'||key==='paper-shield'||key==='thunder-shield'?'buff':key==='clone'||key==='600b'?'aura':'projectile';
     if(key==='paper-shield')profiles.push([30024,'konan',name,'Konan','01_1668',{...design,count:6}]);
     else extra.push([id,[30024],design]);
     const konanIcons={
       'paper-shield':['...kkkkkk...','.kkwwwwwwkk.','kwkwwwwwwkwk','kwwkwwwwkwwk','kwwwkwwkwwwk','kwwwwkkwwwwk','kwwwkrrkwwwk','kwwkwwwwkwwk','kwkwwwwwwkwk','.kkwwwwwwkk.','...kkkkkk...','............'],
+      'thunder-shield':['...kkkkkk...','.kkbbwwbbkk.','kbbwwyywwbbk','kbwwyywwbwwk','kwwyywwbwwwk','kwyyyyyybwwk','kwwbwwyywwwk','kwwbwwyywwbk','kbbwwyywwbbk','.kkbbwwbbkk.','...kkkkkk...','............'],
       'shuriken':['.....kk.....','....kwwk....','...kwwwwk...','..kwwbbwwk..','.kwwk..kwwk.','kwwk....kwwk','kwwk....kwwk','.kwwk..kwwk.','..kwwbbwwk..','...kwwwwk...','....kwwk....','.....kk.....'],
       'butterflies':['.kk......kk.','kwwk....kwwk','kwwwk..kwwwk','kwwwwkkwwwwk','.kwwrwwrwwk.','..kwwkkwwk..','.kwwrwwrwwk.','kwwwwkkwwwwk','kwwwk..kwwwk','.kwwk..kwwk.','..kk....kk..','............'],
       'clone':['....kkkk....','...kwwwwk...','..kwppppwk..','..kwwwwwwk..','...kwwwwk...','..kkwwwwkk..','.kwwrwwrwwk.','.kwwwwwwwwk.','..kwwkkwwk..','..kww..wwk..','...kk..kk...','............'],
