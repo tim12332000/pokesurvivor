@@ -1,11 +1,13 @@
-/* Konan (dex 30024) Pain-style high-res cel-shaded runtime — Akatsuki Paper Angel (no-feet) + 2.5D Paper VFX props. */
+/* Konan (dex 30024) unified 2-head chibi pixel-art runtime — Akatsuki Paper Angel (6-frame wing flap, no-feet) + 2.5D Paper VFX props. */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'konan-frames.json?v=konan20261217v6';
+  const META_URL = BASE + 'konan-frames.json?v=konan20261219v7';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1'];
   const BACK_WALK = ['backIdle', 'backRun1'];
+  const ANGEL_HOVER_CYCLE = ['angelHover1', 'angelHover2', 'angelHover3', 'angelHover4', 'angelHover3', 'angelHover2'];
+  const ANGEL_CAST_CYCLE = ['angelCast1', 'angelCast2'];
 
   let metadata = null;
   let loadPromise = null;
@@ -74,26 +76,30 @@
     if (state === 'faint') return { key: 'faint', flip: false };
     if (state === 'hurt') return { key: 'hurt', flip: flipLeft };
 
-    // Canon Paper Angel Mode: Konan ALWAYS floats with NO legs/feet & layered rectangular paper-sheet wings!
+    // Canon Paper Angel Mode: Konan ALWAYS floats with NO legs/feet & smooth 6-step flapping paper wings!
     if (angelActive) {
       if (pose) {
         const aim = pose.aim ?? 0;
         const flip = Math.cos(aim) < -0.15;
         if (pose.kind === 'angel' || pose.kind === 'rain' || pose.kind === '600b') {
-          return { key: 'angelHover', flip: false };
+          const key = ANGEL_HOVER_CYCLE[Math.floor(Math.max(0, time) * 8.5) % ANGEL_HOVER_CYCLE.length];
+          return { key, flip: false };
         }
-        return { key: 'angelCast', flip };
+        const key = ANGEL_CAST_CYCLE[Math.floor(Math.max(0, time) * 7.5) % ANGEL_CAST_CYCLE.length];
+        return { key, flip };
       }
-      if (state === 'walk') {
-        return { key: 'angelCast', flip: flipLeft };
-      }
-      return { key: 'angelHover', flip: false };
+      const flapRate = state === 'walk' ? 9.5 : 7.0;
+      const key = ANGEL_HOVER_CYCLE[Math.floor(Math.max(0, time) * flapRate) % ANGEL_HOVER_CYCLE.length];
+      return { key, flip: false };
     }
 
     if (pose) {
       const aim = pose.aim ?? 0;
       const flip = Math.cos(aim) < -0.15;
-      if (pose.kind === 'angel' || pose.kind === 'rain' || pose.kind === '600b') return { key: 'angelHover', flip: false };
+      if (pose.kind === 'angel' || pose.kind === 'rain' || pose.kind === '600b') {
+        const key = ANGEL_HOVER_CYCLE[Math.floor(Math.max(0, time) * 8.5) % ANGEL_HOVER_CYCLE.length];
+        return { key, flip: false };
+      }
       if (pose.kind === 'spear' || pose.kind === 'clone') return { key: 'castSpear', flip };
       if (pose.kind === 'shuriken' || pose.kind === 'butterfly') return { key: 'castShuriken', flip };
     }
@@ -112,24 +118,27 @@
     if (!metadata || !images.body) { load(); return false; }
     const sheet = metadata.sheets.body;
     const picked = pickFrame(actor, options);
-    const frame = sheet.frames[picked.key] || sheet.frames.idle;
+    const frame = sheet.frames[picked.key] || sheet.frames.angelHover1 || sheet.frames.idle;
     if (!frame) return false;
 
-    const targetH = options.height || 78;
-    const scale = targetH / (sheet.bodyHeight || 172);
+    const targetH = options.height || 64;
+    const scale = targetH / (sheet.bodyHeight || 90);
     const [sx, sy, sw, sh] = frame.rect;
     const [ax, ay] = frame.anchor;
     const img = options.flash ? whiteImage(images.body) : images.body;
 
-    // Gentle floating bob when Paper Angel Awakening (no-feet hover) is active!
-    const hoverBob = options.angel ? (-7 - Math.sin((options.time || 0) * 5.0) * 3.8) : 0;
+    // Gentle floating bob & airy wing-flap sway when Paper Angel Awakening (no-feet hover) is active!
+    const t = options.time || 0;
+    const hoverBob = options.angel ? (-6 - Math.sin(t * 5.2) * 3.5) : 0;
+    const hoverTilt = options.angel ? Math.sin(t * 2.6) * 0.042 : 0;
 
     ctx.save();
-    ctx.translate(options.x || 0, (options.y || 0) + hoverBob);
+    ctx.translate(Math.round(options.x || 0), Math.round((options.y || 0) + hoverBob));
+    if (hoverTilt) ctx.rotate(hoverTilt);
     if (picked.flip) ctx.scale(-1, 1);
     if (options.alpha != null) ctx.globalAlpha *= options.alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(img, sx, sy, sw, sh, -ax * scale, -ay * scale, sw * scale, sh * scale);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, sx, sy, sw, sh, -Math.round(ax * scale), -Math.round(ay * scale), Math.round(sw * scale), Math.round(sh * scale));
     ctx.restore();
     return true;
   }

@@ -40,7 +40,7 @@
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
     const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':slug==='neji'?'?v=neji20261216v1':slug==='konan'?'?v=konan20261217v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261215v3':slug==='neji'?'?v=neji20261216v1':slug==='konan'?'?v=konan20261219v2':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
@@ -171,20 +171,16 @@
         const sampleTime=state==='walk'?(ns?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.NejiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
-      if(this.dex===30024){
+      if(this.dex===30024&&!ui){
         if(!record.ready){void record.loaded;return;}
-        if(ui){
-          G.KonanArt?.draw(ctx,{},{x,y,height:Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75),state:'idle',time:(this.frame*6+this.t)/60,dir:2,alpha:opts.alpha??1});
-          return;
-        }
         const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
         const ks=actor?G.NarutoKonan?.stateFor?.(actor):null;
         const pose=actor?G.NarutoKonan?.activeFor?.(actor):null;
         const angel=!!(actor&&G.NarutoKonan?.isAngel?.(actor));
         const walking=!!(actor?.walking||this.cur==='Walk'||ks?.moving);
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
-        const sampleTime=state==='walk'?(ks?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
-        G.KonanArt.draw(ctx,actor||{},{x,y,height:78*this.scale,state,time:sampleTime,dir:this.dir,pose,angel,flash:opts.flash,alpha:opts.alpha??1});return;
+        const sampleTime=(angel||state==='walk')?(ks?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.KonanArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,angel,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}
@@ -383,6 +379,37 @@
   };
   const learning=document.createElement('div');learning.className='launch-kit';learning.hidden=true;
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
+  const kitHint=document.createElement('div');kitHint.className='launch-kit-hint';kitHint.hidden=true;
+  kitHint.setAttribute('role','region');kitHint.setAttribute('aria-live','polite');
+  learning.after(kitHint);
+  let activeKitCell=null;
+  const clearKitHint=()=>{
+    if(activeKitCell){activeKitCell.classList.remove('on');activeKitCell.setAttribute('aria-pressed','false');activeKitCell=null;}
+    kitHint.hidden=true;kitHint.replaceChildren();
+  };
+  const showKitHint=(cell,id,level)=>{
+    if(activeKitCell===cell&&!kitHint.hidden){clearKitHint();return;}
+    clearKitHint();
+    const move=G.Moves.BY_ID[id];if(!move)return;
+    activeKitCell=cell;cell.classList.add('on');cell.setAttribute('aria-pressed','true');
+    const head=document.createElement('div');head.className='launch-kit-hint-head';
+    const icon=document.createElement('span');icon.className='launch-kit-hint-icon';icon.innerHTML=G.Icons.html('move:'+id,24);
+    const meta=document.createElement('div');meta.className='launch-kit-hint-meta';
+    const title=document.createElement('b');title.textContent=t(move.name);
+    const tags=document.createElement('span');tags.className='launch-kit-hint-tags';
+    const pills=[`Lv.${level}`];
+    if(move.passive)pills.push(t('全自動'));
+    if(move.cd>0)pills.push(`CD ${Number(move.cd.toFixed(1))}s`);
+    tags.textContent=pills.join(' · ');
+    meta.append(title,tags);
+    const close=document.createElement('button');close.type='button';close.className='launch-kit-hint-close';
+    close.setAttribute('aria-label',t('關閉技能說明'));close.textContent='✕';close.onclick=clearKitHint;
+    head.append(icon,meta,close);
+    const body=document.createElement('p');body.className='launch-kit-hint-desc';
+    body.textContent=move.desc?t(move.desc):t('點擊技能可查看能力說明。');
+    kitHint.replaceChildren(head,body);
+    kitHint.hidden=false;
+  };
   const kitLabels={30023:['柔拳連打','八卦空掌','回天彈反','白眼透視','破山擊','六十四掌'],30022:['漫步蜘蛛','蹦跳小兔','外圍白鳥','黏土分身','巨鳥坐騎','藝術昇華','C3十八番'],30021:['火球','烈焰衝刺','噴火','爆炸'],30019:['冰火砲','冰火追擊','冰火大爆發'],30020:['骷髏彈','衝拳','上勾拳','幻影移形','能量球','大爆炸'],30018:['冰波','冰劍','冰柱','冰旋風'],30016:['體術','火幕','須佐','隕石','木分身'],30013:['刀斬','里香','咒言','純愛砲','顯現','共鳴'],30014:['額砲','散射','圓環','爆破','全力砲'],30015:['抓空面','宇守羅彈','天空幕','震落','殘響']};
   const kitShortById={
     'naruto-shadow-clones':'影分身','naruto-rasenshuriken':'手裏劍分身','naruto-naruto':'螺旋丸','naruto-sexy-jutsu':'色誘之術','naruto-toad-summon':'蛤蟆文太','naruto-nine-tails-cloak':'九尾三階','naruto-bijuu-rasengan':'尾獸手裏劍',
@@ -423,11 +450,16 @@
     detail.querySelector('.launch-description').textContent=isNaruto?roles[selected]?.[1]||'選好角色，準備出發。':'';
     const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30018?G.LF2?.kit:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected))||catalogKitFor(+selected);
     learning.hidden=!kit;
+    if(!kit)clearKitHint();
     if(kit&&learningDex!==selected){
+      clearKitHint();
       learning.dataset.skillCount=String(kit[1].length);learning.style.setProperty('--kit-columns',String(kit[1].length));
       learning.replaceChildren(...kit[1].map(([id,,,,level],index)=>{
         const cell=document.createElement('span'),label=document.createElement('b'),stage=document.createElement('small');
         const move=G.Moves.BY_ID[id];cell.title=`Lv.${level} ${move.name}${move.desc?'：'+move.desc:''}`;cell.innerHTML=G.Icons.html('move:'+id,22);
+        cell.setAttribute('role','button');cell.tabIndex=0;cell.setAttribute('aria-pressed','false');
+        cell.onclick=()=>showKitHint(cell,id,level);
+        cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showKitHint(cell,id,level);}};
         label.textContent=kitShortById[id]||kitLabels[selected]?.[index]||move.name;stage.textContent=`Lv.${level}`;cell.append(label,stage);return cell;
       }));
       learningDex=selected;
