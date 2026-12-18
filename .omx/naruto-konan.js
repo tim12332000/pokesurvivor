@@ -90,6 +90,7 @@
         bursts: [],       // Paper explosion & vortex bursts
         pillars: [],      // 8-direction fiery tag blast pillars
         paperGuards: [],  // Gaara-inspired independent floating origami paper sheets (block bullets, absorb damage, & swoop to slash enemies!)
+        ultSwarm: [],     // 600B Finisher: giant swirling origami paper swarm that orbits the arena then strikes all targets in unison!
         comboNums: [],    // MapleStory-style rising stacked crimson-gold detonation towers
         particles: [],    // Drifting white origami paper sheets & fiery embers
         tags: new Map(),  // enemy -> { stacks, until }
@@ -196,10 +197,13 @@
         range: 460,
       };
     }
-    // Lv.6 Finisher: Paper Person of God (600 Billion Paper Bombs!)
+    // Lv.6 Finisher: Paper Person of God (600 Billion Paper Bombs + Climax Swirling Paper Swarm Mass-Strike!)
+    const swarmCount = Math.min(72, [28, 34, 40, 48, 56][L - 1] + Q * 3);
     return {
       kind: 'sea600b', L, Q,
       isMax: L >= 5,
+      swarmCount,
+      swarmSearchR: 620,
       cd: Math.max(16.5, (25.5 - (L - 1) * 0.90) * cdMul),
       radius: [405, 440, 475, 515, 560][L - 1],
       barrageDmg: [300, 390, 500, 640, 820][L - 1] * atk,
@@ -815,22 +819,56 @@
         sea.hitCount = Math.min(sea.targetHits, sea.hitCount + 1);
         const targets = enemiesIn(sea.x, sea.y, sea.radius).filter(e => clearPath(sea.x, sea.y, e.x, e.y, 1, e));
         if (sh.isFinal) {
+          // Climax opening shockwave (35% instant finisher dmg inside rift) + summon massive swirling paper swarm for wide-area synchronized mass-strike!
           for (const e of targets) {
-            const dVal = deal(s, e, sea.p.finisherDmg, 'fire', 340, sea.x, sea.y, sea.m.id, '#fde047');
+            const dVal = deal(s, e, sea.p.finisherDmg * 0.35, 'fire', 220, sea.x, sea.y, sea.m.id, '#fde047');
             const lv = sea.stackMap.get(e) || 0;
             const topRow = Math.min(16, lv % 18);
             if (s.comboNums.length >= 180) s.comboNums.shift();
             s.comboNums.push({
               x: e.x, y: e.y - 34 - topRow * 14, vx: 0, vy: -34,
-              text: String(Math.max(1, Math.round(dVal))), age: 0, life: 1.15,
-              gold: true, huge: true, crit: true, seed: Math.random() * 100,
+              text: String(Math.max(1, Math.round(dVal))), age: 0, life: 1.05,
+              gold: true, huge: false, crit: true, seed: Math.random() * 100,
             });
           }
-          // Single punchy 2D cel-shaded climax explosion — clean & iconic!
+          // Summon huge swirling paper swarm (28..72 sheets) that orbits across the arena then locks onto all wide-range targets & strikes in unison!
+          const swarmN = sea.p.swarmCount || 36;
+          const perSheetDmg = Math.max(120, (sea.p.finisherDmg * 0.65) / Math.max(3, Math.min(10, swarmN * 0.16)));
+          for (let k = 0; k < swarmN; k++) {
+            const ring = k % 3;
+            const baseAng = (k / swarmN) * TAU + ring * 0.65;
+            const targetRad = 115 + ring * 78 + (k % 5) * 14;
+            s.ultSwarm.push({
+              x: sea.x + Math.cos(baseAng) * 26,
+              y: sea.y + Math.sin(baseAng) * 18,
+              originX: sea.x,
+              originY: sea.y,
+              vx: 0, vy: 0,
+              ang: baseAng,
+              orbitAng: baseAng,
+              orbitSpd: (ring === 1 ? -1 : 1) * (4.6 - ring * 0.55),
+              rad: 26,
+              targetRad,
+              phase: 'swirl',
+              age: 0,
+              swirlDur: 0.78 + (k % 4) * 0.025,
+              maxStrikeAge: 0.65,
+              tgt: null,
+              goalX: sea.x + Math.cos(baseAng) * 320,
+              goalY: sea.y + Math.sin(baseAng) * 240,
+              dmg: perSheetDmg,
+              moveId: sea.m.id,
+              searchR: sea.p.swarmSearchR || 620,
+              fiery: k % 2 === 0,
+              flutterPhase: Math.random() * TAU,
+              trail: [],
+            });
+          }
+          // Single punchy 2D cel-shaded climax explosion + paper swarm release!
           sea.climax = { age: 0, life: 0.78 };
           if (s.darkSky) s.darkSky.flash = 1;
           spawnFirePillars(s, sea.x, sea.y, sea.radius, true);
-          magnetGems(s, sea.x, sea.y, sea.radius * 1.50);
+          magnetGems(s, sea.x, sea.y, sea.radius * 1.65);
           if (G.FX?.shake) G.FX.shake(7, 0.28);
           playSfxThrottled(s, 'boom', 0.10);
         } else {
@@ -872,6 +910,98 @@
         }
       }
       if (sea.age >= sea.life) s.sea = null;
+    }
+
+    // Update 600B Climax Swirling Paper Swarm (Space-wide orbit -> lock wide-area targets -> synchronized one-shot mass strike!)
+    if (s.ultSwarm.length) {
+      let cachedWideTargets = null;
+      const getWideTargets = (ox, oy, sr) => {
+        if (cachedWideTargets) return cachedWideTargets;
+        const found = enemiesIn(ox, oy, sr).sort((a, b) => (isStrongEnemy(b) ? 1 : 0) - (isStrongEnemy(a) ? 1 : 0) || dist(ox, oy, a.x, a.y) - dist(ox, oy, b.x, b.y));
+        cachedWideTargets = found;
+        return found;
+      };
+      let struckThisFrame = 0;
+      for (let ui = s.ultSwarm.length - 1; ui >= 0; ui--) {
+        const up = s.ultSwarm[ui];
+        up.age += dt;
+        up.trail.push({ x: up.x, y: up.y });
+        if (up.trail.length > 7) up.trail.shift();
+
+        if (up.phase === 'swirl') {
+          const prog = clamp(up.age / up.swirlDur, 0, 1);
+          const easeOut = 1 - Math.pow(1 - prog, 2.5);
+          up.rad = 26 + (up.targetRad - 26) * easeOut;
+          up.orbitAng += up.orbitSpd * (1 + prog * 0.75) * dt;
+          const nx = up.originX + Math.cos(up.orbitAng) * up.rad;
+          const ny = up.originY + Math.sin(up.orbitAng) * up.rad * 0.66 - Math.sin(prog * Math.PI) * 24;
+          up.ang = Math.atan2(ny - up.y, nx - up.x);
+          up.x = nx;
+          up.y = ny;
+
+          if (up.age >= up.swirlDur) {
+            // Transition to synchronized mass-strike: lock onto wide-range targets across the arena!
+            const pool = getWideTargets(owner.x, owner.y, up.searchR);
+            if (pool.length) {
+              // Concentrate slightly on bosses/elites while spreading cleanly across all enemies in range
+              const tgt = pool[ui % pool.length];
+              up.tgt = tgt;
+              up.goalX = tgt.x;
+              up.goalY = tgt.y;
+            } else {
+              up.tgt = null;
+              up.goalX = owner.x + Math.cos(up.orbitAng) * 320;
+              up.goalY = owner.y + Math.sin(up.orbitAng) * 230;
+            }
+            up.phase = 'strike';
+            up.strikeAge = 0;
+            up.ang = Math.atan2(up.goalY - up.y, up.goalX - up.x);
+            playSfxThrottled(s, 'hit', 0.14);
+          }
+        } else {
+          up.strikeAge += dt;
+          if (up.tgt && targetable(up.tgt)) {
+            up.goalX = up.tgt.x;
+            up.goalY = up.tgt.y;
+          }
+          const dx = up.goalX - up.x, dy = up.goalY - up.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const spd = 960;
+          const step = Math.min(d, spd * dt);
+          up.x += (dx / d) * step;
+          up.y += (dy / d) * step;
+          up.ang = Math.atan2(dy, dx);
+
+          if (d <= 28 || up.strikeAge >= up.maxStrikeAge) {
+            // One-shot synchronized detonation on impact!
+            const hitList = enemiesIn(up.x, up.y, 95);
+            let mainDmg = 0;
+            for (const e of hitList) {
+              const dVal = deal(s, e, up.dmg, 'fire', 180, up.x, up.y, up.moveId, '#fde047');
+              addPaperTag(s, e, 2, up.moveId);
+              if (dVal > mainDmg) mainDmg = dVal;
+            }
+            if (mainDmg > 0 && struckThisFrame < 8) {
+              struckThisFrame++;
+              if (s.comboNums.length >= 180) s.comboNums.shift();
+              s.comboNums.push({
+                x: up.x + (Math.random() - 0.5) * 16,
+                y: up.y - 26 - (struckThisFrame % 4) * 14,
+                vx: 0, vy: -36,
+                text: String(Math.max(1, Math.round(mainDmg))),
+                age: 0, life: 1.05, gold: true, huge: struckThisFrame <= 2, crit: true, seed: Math.random() * 100,
+              });
+            }
+            if (struckThisFrame <= 6) {
+              s.bursts.push({ x: up.x, y: up.y, size: 96, age: 0, life: 0.32, key: 'paperExplosion' });
+              spawnPaperFlakes(s, up.x, up.y, 3, true);
+              playSfxThrottled(s, 'boom', 0.08);
+            }
+            if (struckThisFrame === 1 && G.FX?.shake) G.FX.shake(6, 0.20);
+            s.ultSwarm.splice(ui, 1);
+          }
+        }
+      }
     }
 
     // Update Primary Core Skill: Consumable Paper Shield Swarm (8..80 fluttering white origami sheets — real Gaara-style consumption & Quantity scaling!)
@@ -1368,6 +1498,45 @@
       ctx.restore();
     }
 
+    // 8d. 600B Climax Swirling Paper Swarm Mass-Strike (large rectangular fluttering origami sheets + luminous trails!)
+    if (s.ultSwarm.length) {
+      for (const up of s.ultSwarm) {
+        const isStrike = up.phase === 'strike';
+        const chargeGlow = isStrike ? 1 : clamp((up.age / up.swirlDur - 0.45) / 0.55, 0, 1);
+        // Luminous ribbon trail
+        if (up.trail.length >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(up.trail[0].x, up.trail[0].y);
+          for (let ti = 1; ti < up.trail.length; ti++) ctx.lineTo(up.trail[ti].x, up.trail[ti].y);
+          ctx.strokeStyle = isStrike
+            ? (up.fiery ? 'rgba(251, 146, 60, 0.85)' : 'rgba(254, 240, 138, 0.85)')
+            : `rgba(248, 250, 252, ${0.35 + chargeGlow * 0.45})`;
+          ctx.lineWidth = isStrike ? 4.2 : 2.6;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Rectangular origami paper sheet rotating in 3D space!
+        const flutter = 0.50 + Math.abs(Math.sin(s.clock * 14 + up.flutterPhase)) * 0.50;
+        ctx.save();
+        ctx.translate(up.x, up.y);
+        ctx.rotate(up.ang);
+        ctx.scale(isStrike ? 1.25 : 1.10, flutter * (isStrike ? 1.10 : 1.0));
+        ctx.fillStyle = isStrike && up.fiery ? '#fef08a' : '#ffffff';
+        ctx.strokeStyle = (isStrike || chargeGlow > 0.3) ? '#ea580c' : '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-10, -6.5, 20, 13);
+        ctx.strokeRect(-10, -6.5, 20, 13);
+        // Glowing crimson explosive tag seal center
+        if (up.fiery || isStrike || chargeGlow > 0.4) {
+          ctx.fillStyle = isStrike ? '#ef4444' : `rgba(239, 68, 68, ${0.45 + chargeGlow * 0.55})`;
+          ctx.fillRect(-3.5, -3.5, 7, 7);
+        }
+        ctx.restore();
+      }
+    }
+
     // 9. Authentic MapleStory-Style Rising Stacked Crimson-Gold Damage Towers!
     if (s.comboNums.length) {
       ctx.save();
@@ -1554,6 +1723,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-spears', (player, move) => ({ 紙矛齊射數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-600b', (player, move) => ({ 終結紙群數: profile(player, move).swarmCount }));
   }
 
   // Gaara-Style Real Consumable Paper Shield Absorption + Paper Decoy 45% DR + Lv.3 Paper Angel "Paper Scatter" lethal-save!
