@@ -81,7 +81,7 @@ for sheet in neji['sheets'].values():
 
 konan = json.loads((ROOT / 'art-review/konan-frames.json').read_text('utf-8'))
 review_runtime.extend(['.omx/naruto-konan.js', 'art-review/konan-art.js', 'art-review/konan-frames.json',
-                       '.omx/naruto/portraits/konan.png'])
+                       'art-review/konan/ult-climax.png', '.omx/naruto/portraits/konan.png'])
 for sheet in konan['sheets'].values():
     konan_atlas = Path('art-review') / sheet['source']
     assert konan_atlas.suffix == '.png' and (ROOT / konan_atlas).resolve().is_relative_to((ROOT / 'art-review/konan').resolve())
