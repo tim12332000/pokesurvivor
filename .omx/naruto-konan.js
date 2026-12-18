@@ -104,6 +104,7 @@
         shieldFlash: 0,
         shieldBroken: false,
         lastHealAt: -99,
+        lastChainAt: -99,
         darkSky: null,
         lastSfxAt: new Map(),
       };
@@ -136,7 +137,7 @@
   }
 
   function pushLightningArc(s, x1, y1, x2, y2, opts = {}) {
-    if (s.lightningArcs.length >= 42) s.lightningArcs.shift();
+    if (s.lightningArcs.length >= 20) s.lightningArcs.shift();
     s.lightningArcs.push({
       x1, y1, x2, y2,
       age: 0,
@@ -1146,25 +1147,35 @@
         g.atkCd = shieldP.atkCd;
         deal(s, attackTgt, guardDmg, tp.active ? 'electric' : 'flying', 26, g.x, g.y, guardMoveId, tp.active ? '#7dd3fc' : (g.fiery ? '#fb923c' : '#f8fafc'));
         addPaperTag(s, attackTgt, 1, guardMoveId);
-        // Thunder Paper Shield: bonus electric shock + chain lightning arcs + brief paralysis!
+        // Thunder Paper Shield: bonus electric shock + throttled chain lightning reusing guardTargets (mobile-friendly 60fps!)
         if (tp.active) {
           deal(s, attackTgt, tp.boltDmg, 'electric', 18, g.x, g.y, tp.moveId, '#38bdf8');
           if (attackTgt.applySlow) attackTgt.applySlow(isStrongEnemy(attackTgt) ? 0.22 : 0.55, 0.45);
-          pushLightningArc(s, g.x, g.y, attackTgt.x, attackTgt.y - 12, { color: '#38bdf8', width: 2.8, life: 0.22 });
-          if (tp.chains > 0) {
-            let prev = attackTgt;
-            const visited = new Set([attackTgt]);
-            for (let ci = 0; ci < tp.chains; ci++) {
-              const next = enemiesIn(prev.x, prev.y, tp.chainR).find(e => !visited.has(e) && clearPath(prev.x, prev.y, e.x, e.y, 1, e));
-              if (!next) break;
-              visited.add(next);
-              deal(s, next, tp.boltDmg * 0.78, 'electric', 14, prev.x, prev.y, tp.moveId, '#fde047');
-              if (next.applySlow) next.applySlow(isStrongEnemy(next) ? 0.18 : 0.48, 0.40);
-              pushLightningArc(s, prev.x, prev.y - 12, next.x, next.y - 12, { color: '#a78bfa', core: '#fef08a', width: 2.6, life: 0.24 });
-              prev = next;
+          if (s.clock - s.lastChainAt >= 0.06) {
+            s.lastChainAt = s.clock;
+            pushLightningArc(s, g.x, g.y, attackTgt.x, attackTgt.y - 12, { color: '#38bdf8', width: 2.8, life: 0.22 });
+            if (tp.chains > 0 && guardTargets.length > 1) {
+              let prev = attackTgt;
+              const visited = new Set([attackTgt]);
+              const chainR2 = tp.chainR * tp.chainR;
+              for (let ci = 0; ci < tp.chains; ci++) {
+                let next = null, bestD2 = chainR2;
+                for (const cand of guardTargets) {
+                  if (visited.has(cand) || !targetable(cand)) continue;
+                  const dx = cand.x - prev.x, dy = cand.y - prev.y;
+                  const d2 = dx * dx + dy * dy;
+                  if (d2 <= bestD2) { bestD2 = d2; next = cand; }
+                }
+                if (!next) break;
+                visited.add(next);
+                deal(s, next, tp.boltDmg * 0.78, 'electric', 14, prev.x, prev.y, tp.moveId, '#fde047');
+                if (next.applySlow) next.applySlow(isStrongEnemy(next) ? 0.18 : 0.48, 0.40);
+                pushLightningArc(s, prev.x, prev.y - 12, next.x, next.y - 12, { color: '#a78bfa', core: '#fef08a', width: 2.6, life: 0.24 });
+                prev = next;
+              }
             }
+            playSfxThrottled(s, 'hit', 0.12);
           }
-          playSfxThrottled(s, 'hit', 0.12);
         }
         g.charges = (g.charges ?? shieldP.hitsPerSheet) - 1;
         if (g.charges <= 0) {
@@ -1571,9 +1582,9 @@
     }
     const readyGuardsCount = readyList.length;
 
-    // Live crackling electric arcs linking adjacent Thunder Paper Shield sheets!
+    // Live crackling electric arcs linking adjacent Thunder Paper Shield sheets (capped to 6 links for mobile 60fps!)
     if (thunderOn && readyList.length >= 2) {
-      const step = Math.max(1, Math.floor(readyList.length / 10));
+      const step = Math.max(1, Math.ceil(readyList.length / 6));
       for (let i = 0; i < readyList.length; i += step) {
         const a = readyList[i];
         const b = readyList[(i + 1) % readyList.length];
