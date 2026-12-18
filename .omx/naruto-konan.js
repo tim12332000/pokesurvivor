@@ -332,7 +332,8 @@
     const owner = s.owner;
     const boss = isBossEnemy(enemy);
     const strong = isStrongEnemy(enemy);
-    // Keep first-boss TTK cleanly in the golden 8s-20s window
+    // Overall kit power tuning (calibrated using First Boss TTK ~15s as benchmark; bossScale kept unchanged)
+    const KIT_POWER = 0.52;
     const bossScale = boss
       ? (moveId === 'naruto-konan-600b' ? 0.085 : 0.095)
       : (enemy.elite ? 0.84 : 1);
@@ -340,7 +341,7 @@
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types || ['normal']) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
-    const dmg = rawDmg * bossScale * angelMul * typeK * weatherK * (crit ? 1.5 : 1);
+    const dmg = rawDmg * KIT_POWER * bossScale * angelMul * typeK * weatherK * (crit ? 1.5 : 1);
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
     const k = strong ? Math.min(20, knock * 0.25) : knock;
     enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
@@ -392,8 +393,8 @@
       s.shots.push({
         kind: 'plane', m, dmg: p.dmg,
         x: s.owner.x + Math.cos(a) * 18, y: s.owner.y - 16 + Math.sin(a) * 12,
-        vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
-        angle: a, spin: 0, age: 0, maxAge: 1.35, radius: 26, size: 36,
+        vx: Math.cos(a) * 275, vy: Math.sin(a) * 275,
+        angle: a, spin: 0, age: 0, maxAge: 2.25, radius: 34, size: 54,
         pierce: maxHits, pierceLeft: maxHits, knock: 55,
         tagAdd: 1, bounces, hitSet: new Set(),
       });
@@ -1563,50 +1564,88 @@
     // 4. Flying Origami Paper Planes & Massive Piercing Paper Spears
     for (const sh of s.shots) {
       if (sh.kind === 'plane') {
-        const bank = 1 - Math.abs(Math.sin(sh.age * 8.5)) * 0.14;
+        const bank = 1 - Math.abs(Math.sin(sh.age * 6.5)) * 0.14;
         ctx.save();
         ctx.translate(sh.x, sh.y);
         ctx.rotate(sh.angle);
-        // Crisp wind slipstream trail behind wingtips
+        // Subtle ground shadow offset underneath for unmistakable 2.5D gliding presence
+        ctx.save();
+        ctx.translate(0, 14);
+        ctx.scale(1, 0.45);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(-18, 16);
+        ctx.lineTo(-11, 0);
+        ctx.lineTo(-18, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // Bright wind slipstream ribbons trailing off both wingtips
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.58)';
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.80)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-54, -10 * bank); ctx.lineTo(-16, -12 * bank);
+        ctx.moveTo(-54, 10 * bank); ctx.lineTo(-16, 12 * bank);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.60)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-42, 0); ctx.lineTo(-14, 0);
+        ctx.stroke();
+        // Large, high-contrast folded white origami paper airplane
+        ctx.scale(1, bank);
+        // Outer luminous rim for clear visibility over grass & dirt
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 4.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.lineTo(-20, 19);
+        ctx.lineTo(-12, 0);
+        ctx.lineTo(-20, -19);
+        ctx.closePath();
+        ctx.stroke();
+        // Lower shaded wing (crisp cool ice-white)
+        ctx.fillStyle = '#dbeafe';
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.moveTo(-34, -6 * bank); ctx.lineTo(-10, -7 * bank);
-        ctx.moveTo(-34, 6 * bank); ctx.lineTo(-10, 7 * bank);
-        ctx.stroke();
-        // Sleek folded white origami paper airplane
-        ctx.scale(1, bank);
-        // Lower shaded wing
-        ctx.fillStyle = '#e2e8f0';
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(16, 0);
-        ctx.lineTo(-12, 11);
-        ctx.lineTo(-7, 2);
+        ctx.moveTo(26, 0);
+        ctx.lineTo(-20, 19);
+        ctx.lineTo(-11, 3.5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Upper bright wing
+        // Upper bright wing (pure white)
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(16, 0);
-        ctx.lineTo(-12, -11);
-        ctx.lineTo(-7, -2);
+        ctx.moveTo(26, 0);
+        ctx.lineTo(-20, -19);
+        ctx.lineTo(-11, -3.5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         // Center fuselage fold crease
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#93c5fd';
         ctx.beginPath();
-        ctx.moveTo(16, 0);
-        ctx.lineTo(-8, 2.8);
-        ctx.lineTo(-10, 0);
-        ctx.lineTo(-8, -2.8);
+        ctx.moveTo(26, 0);
+        ctx.lineTo(-12, 4.5);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-12, -4.5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        // Small crimson origami seal stripe near nose for anime Konan flair & contrast
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(6, -4.2);
+        ctx.lineTo(3, 0);
+        ctx.lineTo(6, 4.2);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
         continue;
       }
