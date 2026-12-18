@@ -1,6 +1,7 @@
-"""Build Konan (dex 30024) Pain-style high-res cel-shaded portrait, 13-pose body atlas (with no-feet Paper Angel), 8-prop 2.5D paper VFX atlas, and konan-frames.json."""
+"""Build Konan (dex 30024) unified 2-head chibi pixel-art portrait, 17-pose body atlas (11 base + 6 multi-frame Paper Angel), 8-prop 2.5D paper VFX atlas, and konan-frames.json."""
 from __future__ import annotations
 
+from collections import deque
 import hashlib
 import json
 import shutil
@@ -11,21 +12,26 @@ from PIL import Image
 from scipy.ndimage import binary_dilation, find_objects, label
 
 ROOT = Path(__file__).resolve().parent.parent
-BRAIN_DIR = Path(r'C:\Users\Tim\.gemini\antigravity\brain\510c346e-9678-4f30-beb3-f2b0b420a631')
+BRAIN_DIR = Path(r'C:\Users\Tim\.gemini\antigravity\brain\665184d3-80c9-4383-b53e-9086c22762cc')
 SRC_DIR = ROOT / 'art-review' / 'konan' / 'source'
 OUT_DIR = ROOT / 'art-review' / 'konan'
 PORTRAIT_OUT = ROOT / '.omx' / 'naruto' / 'portraits' / 'konan.png'
 
 SOURCES = {
-    'body': ('body-v2-painstyle.jpg', BRAIN_DIR / 'konan_sprite_sheet_v2_1797446035262.jpg'),
-    'angel': ('angel-v2-nofeet.jpg', BRAIN_DIR / 'konan_angel_no_feet_v1_1797446194851.jpg'),
-    'props': ('props-v1.jpg', BRAIN_DIR / 'konan_paper_vfx_sheet_1797441874043.jpg'),
+    'body': ('body-v3-chibi.jpg', BRAIN_DIR / 'konan_body_v3_chibi_1797622554467.jpg'),
+    'angel': ('angel-v3-chibi.jpg', BRAIN_DIR / 'angel_v3_chibi_v3_1797622637209.jpg'),
+    'props': ('props-v1.jpg', SRC_DIR / 'props-v1.jpg'),
 }
 
-BASE_KEYS = [
+BODY_GRID_KEYS = [
     'idle', 'run1', 'run2', 'hurt',
     'frontIdle', 'frontRun1', 'backIdle', 'backRun1',
-    'castShuriken', 'castSpear', 'angelHover', 'faint',
+    'castShuriken', 'castSpear', 'portraitIdle', 'faint',
+]
+
+ANGEL_GRID_KEYS = [
+    'angelHover1', 'angelHover2', 'angelHover3',
+    'angelHover4', 'angelCast1', 'angelCast2',
 ]
 
 PROP_KEYS = [
@@ -34,22 +40,46 @@ PROP_KEYS = [
 ]
 
 
-def remove_magenta_bg(img: Image.Image, aggressive_holes: bool = False) -> np.ndarray:
-    rgba = np.array(img.convert('RGBA'), dtype=np.uint8)
+def remove_magenta_bg_flood(im: Image.Image, aggressive_holes: bool = False) -> np.ndarray:
+    rgba = np.array(im.convert('RGBA'), dtype=np.uint8)
+    h, w, _ = rgba.shape
     r = rgba[:, :, 0].astype(np.int16)
     g = rgba[:, :, 1].astype(np.int16)
     b = rgba[:, :, 2].astype(np.int16)
     m = np.minimum(r, b) - g
-    bg = (m > 38) & (r > 120) & (b > 120)
+    cand = (m > 55) & (r > 125) & (b > 125) & (g < 145)
+
+    vis = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not vis[ny, nx] and cand[ny, nx]:
+                vis[ny, nx] = True
+                q.append((ny, nx))
+
     if aggressive_holes:
-        bg |= (m > 22) & (r > 135) & (b > 135)
+        strict_hole = (m > 48) & (r > 125) & (b > 125) & (g < 155)
+    else:
+        strict_hole = (m > 120) & (r > 175) & (b > 175) & (g < 90)
+    bg = vis | strict_hole
     dil = binary_dilation(bg, iterations=1)
-    fringe = dil & (~bg) & (m > 18) & (r > 95) & (b > 95)
-    bg |= fringe
-    rgba[bg, 3] = 0
-    # Despill residual magenta tint on outer silhouette pixels
+    bg |= (dil & (~bg) & (m > 32) & (g < 150))
+    rgba[bg] = 0
+
+    # Despill residual magenta tint on silhouette edges
     dil2 = binary_dilation(bg, iterations=2)
-    edge = dil2 & (~bg) & (m > 16) & (r > 100) & (b > 100)
+    edge = dil2 & (~bg) & (m > 18) & (r > 105) & (b > 105)
     if np.any(edge):
         rgba[edge, 0] = np.minimum(rgba[edge, 0], np.clip(g[edge] + 22, 0, 255).astype(np.uint8))
         rgba[edge, 2] = np.minimum(rgba[edge, 2], np.clip(g[edge] + 22, 0, 255).astype(np.uint8))
@@ -83,21 +113,21 @@ def ensure_sources() -> dict[str, Path]:
     paths: dict[str, Path] = {}
     for k, (fname, brain_path) in SOURCES.items():
         dst = SRC_DIR / fname
-        if brain_path.exists():
+        if brain_path.exists() and brain_path.resolve() != dst.resolve():
             shutil.copy2(brain_path, dst)
         assert dst.exists(), f'Missing source {dst}'
         paths[k] = dst
     return paths
 
 
-def pack_portrait_from_cell(idle_arr: np.ndarray, src: Path) -> dict:
-    crop = Image.fromarray(idle_arr)
-    tw, th = 192, 224
-    scale = min((tw - 14) / crop.width, (th - 14) / crop.height)
+def pack_portrait_from_cell(portrait_arr: np.ndarray, src: Path) -> dict:
+    crop = Image.fromarray(portrait_arr)
+    tw, th = 96, 112
+    scale = min((tw - 6) / crop.width, (th - 6) / crop.height)
     nw, nh = max(1, round(crop.width * scale)), max(1, round(crop.height * scale))
-    resized = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+    resized = crop.resize((nw, nh), Image.Resampling.NEAREST)
     canvas = Image.new('RGBA', (tw, th), (0, 0, 0, 0))
-    canvas.alpha_composite(resized, ((tw - nw) // 2, th - 6 - nh))
+    canvas.alpha_composite(resized, ((tw - nw) // 2, th - 2 - nh))
     PORTRAIT_OUT.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(PORTRAIT_OUT, optimize=True)
     return {
@@ -105,7 +135,7 @@ def pack_portrait_from_cell(idle_arr: np.ndarray, src: Path) -> dict:
         'sourceSha256': hashlib.sha256(src.read_bytes()).hexdigest(),
         'sha256': hashlib.sha256(PORTRAIT_OUT.read_bytes()).hexdigest(),
         'size': [tw, th],
-        'anchor': [tw // 2, th - 4],
+        'anchor': [tw // 2, th - 2],
     }
 
 
@@ -113,52 +143,54 @@ def pack_char_sheet(
     body_src: Path,
     angel_src: Path,
     out_name: str,
-    body_height: int = 172,
+    body_height: int = 90,
 ) -> tuple[dict, np.ndarray]:
-    body_rgba = remove_magenta_bg(Image.open(body_src))
+    body_rgba = remove_magenta_bg_flood(Image.open(body_src))
     body_cells = extract_grid(body_rgba, 4, 3, min_area=32)
     assert len(body_cells) == 12
 
-    angel_rgba = remove_magenta_bg(Image.open(angel_src))
-    angel_cells = extract_grid(angel_rgba, 2, 1, min_area=24)
-    assert len(angel_cells) == 2
+    angel_rgba = remove_magenta_bg_flood(Image.open(angel_src))
+    angel_cells = extract_grid(angel_rgba, 3, 2, min_area=20)
+    assert len(angel_cells) == 6
 
-    # Replace slot 10 (angelHover) with dedicated no-feet layered-paper-wings Angel Hover,
-    # and add slot 12 (angelCast) for no-feet Angel Dash/Cast!
+    portrait_cell = body_cells[10]  # portraitIdle
+
+    # 11 base poses + 6 multi-frame Paper Angel poses = 17 poses packed cleanly into 6x3
     entries: list[tuple[str, np.ndarray, bool]] = []
-    for idx, key in enumerate(BASE_KEYS):
-        if key == 'angelHover':
-            entries.append(('angelHover', angel_cells[0], True))
-        else:
-            entries.append((key, body_cells[idx], False))
-    entries.append(('angelCast', angel_cells[1], True))
+    for idx, key in enumerate(BODY_GRID_KEYS):
+        if key == 'portraitIdle':
+            continue
+        entries.append((key, body_cells[idx], False))
+    for key, arr in zip(ANGEL_GRID_KEYS, angel_cells):
+        entries.append((key, arr, True))
 
     ref_h = float(np.median([body_cells[i].shape[0] for i in (0, 4, 6)]))
     base_scale = body_height / ref_h
 
-    # 4 cols x 4 rows high-res smooth cel-shaded atlas (matching Pain Tendo visual crispness)
-    cw, ch = 320, 240
-    cols, rows = 4, 4
+    # Measure angel hover vertical body span so Konan's head matches base Konan's 2-head chibi scale
+    angel_ref_h = float(np.median([angel_cells[i].shape[0] for i in (0, 1, 2, 3)]))
+    angel_scale = (body_height * 1.04) / angel_ref_h
+
+    cw, ch = 200, 128
+    cols, rows = 6, 3
     atlas = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
-    anchor_y = ch - 12
+    anchor_y = ch - 8
 
     for idx, (key, arr, is_angel) in enumerate(entries):
         ah, aw, _ = arr.shape
         if is_angel:
-            # Give no-feet Paper Angel wings generous visual scale (~1.28x height) so head/torso match base Konan
-            target_h = round(body_height * 1.28)
-            local_scale = min(target_h / ah, (cw - 12) / aw, (ch - 14) / ah)
+            local_scale = min(angel_scale, (cw - 8) / aw, (ch - 8) / ah)
         else:
-            local_scale = min(base_scale, (cw - 14) / aw, (ch - 16) / ah)
+            local_scale = min(base_scale, (cw - 8) / aw, (ch - 10) / ah)
         nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
-        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.NEAREST)
         gx, gy = (idx % cols) * cw, (idx // cols) * ch
         dy = gy + (anchor_y - nh) if not is_angel else gy + (ch - nh) // 2
         atlas.alpha_composite(sp, (gx + (cw - nw) // 2, dy))
         frames[key] = {
             'rect': [gx, gy, cw, ch],
-            'anchor': [cw // 2, anchor_y if not is_angel else (ch - 18)],
+            'anchor': [cw // 2, anchor_y if not is_angel else (ch - 14)],
             'bodyHeight': body_height,
             'visibleWidth': nw,
             'visibleHeight': nh,
@@ -172,11 +204,11 @@ def pack_char_sheet(
         'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
         'frames': frames,
     }
-    return sheet_meta, body_cells[0]
+    return sheet_meta, portrait_cell
 
 
 def pack_props(src: Path) -> dict:
-    rgba = remove_magenta_bg(Image.open(src), aggressive_holes=True)
+    rgba = remove_magenta_bg_flood(Image.open(src), aggressive_holes=True)
     cells = extract_grid(rgba, 4, 2, min_area=14)
     assert len(cells) == len(PROP_KEYS) == 8
     cw, ch = 128, 128
@@ -208,11 +240,11 @@ def pack_props(src: Path) -> dict:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     paths = ensure_sources()
-    body, idle_cell = pack_char_sheet(paths['body'], paths['angel'], 'atlas-v1.png', body_height=172)
-    portrait = pack_portrait_from_cell(idle_cell, paths['body'])
+    body, portrait_cell = pack_char_sheet(paths['body'], paths['angel'], 'atlas-v1.png', body_height=90)
+    portrait = pack_portrait_from_cell(portrait_cell, paths['body'])
     props = pack_props(paths['props'])
     meta = {
-        'version': 2,
+        'version': 3,
         'dex': 30024,
         'slug': 'konan',
         'portrait': portrait,
@@ -223,7 +255,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / 'konan-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print('Built Konan v2 Pain-style high-res portrait, 13-pose no-feet Angel body atlas, props atlas, and konan-frames.json.')
+    print('Built Konan v3 unified 2-head chibi pixel-art portrait, 17-pose atlas (6 Paper Angel flap frames), props atlas, and konan-frames.json.')
 
 
 if __name__ == '__main__':

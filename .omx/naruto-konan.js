@@ -1245,17 +1245,51 @@
       ctx.restore();
     }
 
-    // Permanent Paper Angel protective whirling white paper ring on ground
+    // Permanent Paper Angel protective origami-sheet drift aura (crisp fluttering rectangular paper sheets, matching pixel-art Konan)
     if (s.angel.active) {
       const mAngel = moveByMode(s.owner, 'konan-angel');
       const r = mAngel ? profile(s.owner, mAngel).auraR : 115;
-      G.KonanArt?.drawProp(ctx, 'paperVortex', s.owner.x, s.owner.y + 4, {
-        size: r * 1.95,
-        tiltY: 0.60,
-        rotation: s.clock * 2.4,
-        alpha: 0.56,
-        smooth: true,
-      });
+      const rx = r * 0.78;
+      const ry = rx * 0.56;
+      const ox = s.owner.x;
+      const oy = s.owner.y + 4;
+      ctx.save();
+      // Subtle airy ground halo hairline so aura range stays readable without blurry vortex mud
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(1, 0.56);
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.26)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 9]);
+      ctx.lineDashOffset = -s.clock * 28;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp orbiting white origami paper sheets fluttering smoothly around Konan
+      const sheetCount = isSelfClone(s.owner) ? 6 : 12;
+      for (let i = 0; i < sheetCount; i++) {
+        const ring = i % 2 === 0 ? 1.0 : 0.62;
+        const speed = i % 2 === 0 ? 1.35 : -1.85;
+        const ang = (i / sheetCount) * TAU + s.clock * speed;
+        const lift = Math.sin(s.clock * 3.4 + i * 1.7) * 5.5 - 4;
+        const px = ox + Math.cos(ang) * rx * ring;
+        const py = oy + Math.sin(ang) * ry * ring + lift;
+        const flutter = 0.45 + Math.abs(Math.sin(s.clock * 6.5 + i * 1.3)) * 0.55;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang + Math.sin(s.clock * 4 + i) * 0.5);
+        ctx.scale(1, flutter);
+        ctx.globalAlpha = 0.72 + 0.22 * Math.sin(ang);
+        ctx.fillStyle = i % 3 === 0 ? '#e0f2fe' : '#f8fafc';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 0.9;
+        ctx.fillRect(-4.5, -3.2, 9, 6.4);
+        ctx.strokeRect(-4.5, -3.2, 9, 6.4);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     // Faithful Ep.253 (10s + 38s/41s) Parted Small-Tile Paper-Sea Rift (NO black hole — small interlocking paper tiles parting straight open, igniting, then one final blast!)
@@ -1364,7 +1398,7 @@
         smooth: true,
       });
       G.KonanArt?.draw(ctx, s.owner, {
-        x: cl.x, y: cl.y, height: 74, state: 'idle', time: cl.age,
+        x: cl.x, y: cl.y, height: 62, state: 'idle', time: cl.age,
         alpha: 0.86 * (1 - dissolveT * 0.92),
       });
       // Rising white rectangular paper sheets peeling directly off the dissolving clone body!
