@@ -459,17 +459,11 @@
   }
 
   function spawnFirePillars(s, cx, cy, radius, gold = false) {
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * TAU;
-      s.pillars.push({
-        x: cx + Math.cos(ang) * radius * 0.84,
-        y: cy + Math.sin(ang) * radius * 0.84 * 0.62,
-        age: 0, life: gold ? 0.68 : 0.48, gold,
-      });
-    }
+    // Minimal clean paper scatter instead of visual clutter
+    spawnPaperFlakes(s, cx, cy, gold ? 12 : 6, gold);
   }
 
-  // --- Skill 7: Ultimate — Paper Person of God (600 Billion Paper Bombs! MapleStory Rising Crimson-Gold Tower!) ---
+  // --- Skill 7: Ultimate — Paper Person of God (Clean Minimalist 2D Anime Parting Rift & 600B Paper Bombs!) ---
   function cast600Billion(s, m) {
     if (s.sea) return false;
     const p = profile(s.owner, m);
@@ -492,6 +486,61 @@
       const tAt = isFinal ? 2.18 : 0.55 + (h / Math.max(1, totalHits - 2)) * 1.48;
       subHits.push({ at: tAt, isFinal, perHitDmg: p.barrageDmg / Math.max(1, totalHits - 1) });
     }
+
+    // Pre-generate neat interlocking rows of small square paper tiles flanking both sides of the straight rift (faithful to Ep.253 10s & 38s/41s!)
+    const paperTiles = [];
+    const shades = ['#f8fafc', '#e2e8f0', '#cbd5e1', '#d8e1ec'];
+    const rows = 24;
+    const colsPerSide = 4;
+    for (const side of [-1, 1]) {
+      for (let r = 0; r < rows; r++) {
+        const t = r / (rows - 1); // 0..1 along chasm length
+        const env = Math.sin(t * Math.PI); // naturally tapers near top & bottom ends
+        const maxC = Math.max(1, Math.round(colsPerSide * Math.pow(env, 0.45)));
+        for (let c = 0; c < maxC; c++) {
+          // Outer-most column has gentle organic gaps so paper tiles blend cleanly into the grass
+          if (c === maxC - 1 && Math.random() < 0.30) continue;
+          const tw = 14 + ((r * 7 + c * 3) % 5);
+          const th = 11 + ((r * 5 + c * 11) % 4);
+          paperTiles.push({
+            side,
+            col: c,
+            yNorm: (t - 0.5) * 2, // -1..1
+            xJitter: (Math.random() - 0.5) * 3.5,
+            yJitter: ((c % 2) * 0.5 - 0.25) * 12 + (Math.random() - 0.5) * 3,
+            w: tw,
+            h: th,
+            rot: (Math.random() - 0.5) * 0.16,
+            shade: shades[(r + c * 2) % shades.length],
+            igniteAt: 0.45 + Math.random() * 1.60,
+            isTag: (r + c) % 3 === 0,
+            blastVx: side * (120 + Math.random() * 200),
+            blastVy: (Math.random() - 0.5) * 180,
+            blastVrot: (Math.random() - 0.5) * 8,
+          });
+        }
+      }
+    }
+
+    // 18 crisp drifting white paper sheets / explosive tags rising out of the rift
+    const tagStream = [];
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      tagStream.push({
+        side,
+        xOff: side * (25 + Math.random() * 65),
+        yOff: (Math.random() - 0.5) * 180,
+        z: 10 + Math.random() * 70,
+        vx: -side * (24 + Math.random() * 30),
+        vz: 26 + Math.random() * 24,
+        rot: (Math.random() - 0.5) * 0.9,
+        vRot: (Math.random() - 0.5) * 3.2,
+        igniteAt: 0.55 + (i / 18) * 1.25,
+        blastAng: Math.random() * TAU,
+        blastSpd: 210 + Math.random() * 190,
+      });
+    }
+
     s.sea = {
       m, p, x: cx, y: cy, radius: p.radius, age: 0, life: 3.10,
       phases, phaseIdx: 0, subHits,
@@ -499,10 +548,12 @@
       stackMap: new Map(),
       banner: { text: '神之紙者之術！', age: 0, isLast: false, step: 1, total: 5 },
       pulseRing: 0,
+      paperTiles,
+      tagStream,
+      climax: null,
     };
     spawnFirePillars(s, cx, cy, p.radius, false);
-    spawnPaperFlakes(s, cx, cy, 20, false);
-    s.darkSky = { age: 0, life: 2.85 };
+    s.darkSky = { age: 0, life: 2.85, flash: 0 };
     setPose(s, '600b', 2.75, 0);
     playSfxThrottled(s, 'level', 0.3);
     return true;
@@ -523,6 +574,7 @@
     }
     if (s.darkSky) {
       s.darkSky.age += dt;
+      if (s.darkSky.flash > 0) s.darkSky.flash = Math.max(0, s.darkSky.flash - dt * 4.5);
       if (s.darkSky.age >= s.darkSky.life) s.darkSky = null;
     }
 
@@ -709,12 +761,32 @@
       }
     }
 
-    // Update Active 600 Billion Paper Bombs Abyss (MapleStory Rising Crimson-Gold Detonation Towers!)
+    // Update Active 600 Billion Paper Bombs (Clean Minimalist Rift + Rising Detonation Towers!)
     if (s.sea) {
       const sea = s.sea;
       sea.age += dt;
       if (sea.banner) sea.banner.age += dt;
-      if (sea.pulseRing > 0) sea.pulseRing = Math.max(0, sea.pulseRing - dt * 3.0);
+      if (sea.pulseRing > 0) sea.pulseRing = Math.max(0, sea.pulseRing - dt * 2.4);
+      if (sea.climax) sea.climax.age += dt;
+
+      // Animate 18 crisp explosive tags gliding into the rift (then bursting outward on climax)
+      const postClimax = !!sea.climax;
+      for (const tg of sea.tagStream) {
+        tg.rot += tg.vRot * dt;
+        if (postClimax) {
+          tg.xOff += Math.cos(tg.blastAng) * tg.blastSpd * dt;
+          tg.yOff += Math.sin(tg.blastAng) * tg.blastSpd * 0.7 * dt;
+          tg.z += 70 * dt;
+        } else {
+          tg.xOff += tg.vx * dt;
+          tg.z -= tg.vz * dt;
+          if (tg.z < 0 || Math.abs(tg.xOff) < 10) {
+            tg.xOff = tg.side * (65 + Math.random() * 80);
+            tg.yOff = (Math.random() - 0.5) * 165;
+            tg.z = 55 + Math.random() * 55;
+          }
+        }
+      }
 
       // Pull & trap non-boss enemies into the splitting paper abyss!
       for (const e of enemiesIn(sea.x, sea.y, sea.radius)) {
@@ -734,7 +806,7 @@
         const ph = sea.phases[sea.phaseIdx];
         sea.phaseIdx++;
         sea.pulseRing = 1;
-        sea.banner = { text: ph.text, age: 0, isLast: !!ph.isLast, step: sea.phaseIdx, total: sea.phases.length };
+        sea.banner = { text: ph.text, sub: ph.sub || '', age: 0, isLast: !!ph.isLast, step: sea.phaseIdx, total: sea.phases.length };
       }
 
       // Execute rapid chain detonations (36 / 64 hits) with MapleStory rising damage towers!
@@ -754,11 +826,12 @@
               gold: true, huge: true, crit: true, seed: Math.random() * 100,
             });
           }
-          s.bursts.push({ x: sea.x, y: sea.y, size: sea.radius * 1.90, age: 0, life: 0.78, key: 'paperExplosion' });
+          // Single punchy 2D cel-shaded climax explosion — clean & iconic!
+          sea.climax = { age: 0, life: 0.78 };
+          if (s.darkSky) s.darkSky.flash = 1;
           spawnFirePillars(s, sea.x, sea.y, sea.radius, true);
           magnetGems(s, sea.x, sea.y, sea.radius * 1.50);
-          spawnPaperFlakes(s, sea.x, sea.y, 26, true);
-          if (G.FX?.shake) G.FX.shake(8, 0.34);
+          if (G.FX?.shake) G.FX.shake(7, 0.28);
           playSfxThrottled(s, 'boom', 0.10);
         } else {
           const visualLimit = Math.min(3, targets.length);
@@ -792,15 +865,9 @@
               });
             }
           }
-          // Spawn chain explosion pops across the Paper Sea Abyss!
-          if (sea.hitCount % 3 === 0) {
-            const ang = Math.random() * TAU;
-            const rr = Math.random() * sea.radius * 0.72;
-            const bx = sea.x + Math.cos(ang) * rr;
-            const by = sea.y + Math.sin(ang) * rr * 0.62;
-            s.bursts.push({ x: bx, y: by, size: 84 + Math.random() * 44, age: 0, life: 0.28, key: 'paperExplosion' });
-            spawnPaperFlakes(s, bx, by, 3, true);
-            playSfxThrottled(s, 'boom', 0.08);
+          // No messy mid-sequence explosions — build tension cleanly until the single final 600B blast!
+          if (sea.hitCount % 8 === 0) {
+            playSfxThrottled(s, 'hit', 0.14);
           }
         }
       }
@@ -959,15 +1026,23 @@
     }
   }
 
-  // --- Drawing (100% Top-Down 2.5D Authored Paper Pixel Props + MapleStory Damage Towers!) ---
+  // --- Drawing (Clean Minimalist 2D Anime Paper Rift + MapleStory Damage Towers!) ---
   function drawGround(ctx, s) {
     if (s.darkSky) {
       const p = clamp(s.darkSky.age / s.darkSky.life, 0, 1);
+      const env = Math.sin(p * Math.PI);
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#1f0806';
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.34;
-      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      const cw = ctx.canvas.width, ch = ctx.canvas.height;
+      // Subtle atmospheric dim — keeps the battlefield crisp and uncluttered
+      ctx.fillStyle = '#09111f';
+      ctx.globalAlpha = env * 0.24;
+      ctx.fillRect(0, 0, cw, ch);
+      if (s.darkSky.flash > 0) {
+        ctx.globalAlpha = s.darkSky.flash * 0.30;
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(0, 0, cw, ch);
+      }
       ctx.restore();
     }
 
@@ -984,47 +1059,81 @@
       });
     }
 
-    // Flat 2.5D Splitting Paper Sea Abyss (600 Billion Paper Bombs!)
+    // Faithful Ep.253 (10s + 38s/41s) Parted Small-Tile Paper-Sea Rift (NO black hole — small interlocking paper tiles parting straight open, igniting, then one final blast!)
     if (s.sea) {
       const sea = s.sea;
       const p = clamp(sea.age / sea.life, 0, 1);
-      const deploy = clamp(sea.age / 0.36, 0, 1);
-      const easeOut = 1 - Math.pow(1 - deploy, 3);
-      const fade = p < 0.08 ? p / 0.08 : (p > 0.84 ? (1 - p) / 0.16 : 1);
+      const open = 1 - Math.pow(1 - clamp(sea.age / 0.40, 0, 1), 3);
+      const fade = p < 0.06 ? p / 0.06 : (p > 0.84 ? (1 - p) / 0.16 : 1);
+      const heat = clamp((sea.age - 0.55) / 1.55, 0, 1);
+      const blastT = sea.climax ? clamp(sea.climax.age / sea.climax.life, 0, 1) : 0;
 
-      // Fiery abyssal red-gold glow beneath the splitting paper sea
+      const halfL = Math.min(245, sea.radius * 0.48) * (0.50 + 0.50 * open);
+      const gapHalfW = Math.min(26, sea.radius * 0.06) * open;
+
       ctx.save();
-      ctx.globalAlpha = fade * 0.42;
-      const gr = ctx.createRadialGradient(sea.x, sea.y, sea.radius * 0.08, sea.x, sea.y, sea.radius * 1.05 * easeOut);
-      gr.addColorStop(0, '#ef4444');
-      gr.addColorStop(0.55, '#f97316');
-      gr.addColorStop(1, 'rgba(239, 68, 68, 0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.ellipse(sea.x, sea.y, sea.radius * 1.05 * easeOut, sea.radius * 1.05 * easeOut * 0.62, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
+      ctx.translate(sea.x, sea.y);
+      ctx.rotate(-0.14);
+      ctx.globalAlpha = fade;
 
-      G.KonanArt?.drawProp(ctx, 'paperSea', sea.x, sea.y, {
-        size: sea.radius * 2.05 * (0.40 + 0.60 * easeOut),
-        tiltY: 0.62,
-        rotation: sea.age * 0.55,
-        alpha: fade * 0.94,
-        smooth: true,
-      });
-
-      // Phase detonation shock ring
-      if (sea.pulseRing > 0) {
+      // 1. Clean narrow straight parted seam down the middle (soft slate-gray paper depth — NO black hole!)
+      if (!sea.climax || blastT < 0.45) {
+        const seamFade = sea.climax ? (1 - blastT / 0.45) : 1;
+        const seamGrad = ctx.createLinearGradient(-gapHalfW, 0, gapHalfW, 0);
+        if (heat > 0.15) {
+          seamGrad.addColorStop(0, '#cbd5e1');
+          seamGrad.addColorStop(0.5, heat > 0.55 ? '#fb923c' : '#94a3b8');
+          seamGrad.addColorStop(1, '#cbd5e1');
+        } else {
+          seamGrad.addColorStop(0, '#cbd5e1');
+          seamGrad.addColorStop(0.5, '#64748b');
+          seamGrad.addColorStop(1, '#cbd5e1');
+        }
         ctx.save();
-        ctx.strokeStyle = sea.phaseIdx >= sea.phases.length ? '#fde047' : '#fb923c';
-        ctx.lineWidth = sea.phaseIdx >= sea.phases.length ? 5 : 3;
-        ctx.globalAlpha = sea.pulseRing * 0.82;
-        const rr = sea.radius * (0.30 + (1 - sea.pulseRing) * 0.78);
+        ctx.globalAlpha = fade * seamFade * 0.92;
+        ctx.fillStyle = seamGrad;
         ctx.beginPath();
-        ctx.ellipse(sea.x, sea.y, rr, rr * 0.62, 0, 0, TAU);
-        ctx.stroke();
+        ctx.moveTo(0, -halfL * 1.02);
+        ctx.lineTo(gapHalfW, -halfL * 0.85);
+        ctx.lineTo(gapHalfW, halfL * 0.85);
+        ctx.lineTo(0, halfL * 1.02);
+        ctx.lineTo(-gapHalfW, halfL * 0.85);
+        ctx.lineTo(-gapHalfW, -halfL * 0.85);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
+
+      // 2. Interlocking small rectangular paper tiles ("一小格一小格的紙") parting cleanly to left & right!
+      const tileFade = sea.climax ? Math.max(0, 1 - blastT * 1.25) : 1;
+      if (tileFade > 0.02) {
+        ctx.globalAlpha = fade * tileFade;
+        for (const tl of sea.paperTiles) {
+          const baseX = tl.side * (gapHalfW + 8 + tl.col * 15) + tl.xJitter;
+          const baseY = tl.yNorm * halfL * 0.92 + tl.yJitter;
+          // On final 600B climax, tiles scatter outward cleanly with the blast!
+          const bx = baseX + (sea.climax ? tl.blastVx * blastT : 0);
+          const by = baseY + (sea.climax ? tl.blastVy * blastT : 0);
+          const rot = tl.rot + (sea.climax ? tl.blastVrot * blastT : 0);
+          const ignited = tl.isTag && (sea.age >= tl.igniteAt || !!sea.climax);
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(rot);
+          ctx.fillStyle = ignited ? (heat > 0.65 ? '#fef08a' : '#fed7aa') : tl.shade;
+          ctx.strokeStyle = ignited ? '#dc2626' : '#475569';
+          ctx.lineWidth = ignited ? 1.15 : 0.9;
+          ctx.fillRect(-tl.w * 0.5, -tl.h * 0.5, tl.w, tl.h);
+          ctx.strokeRect(-tl.w * 0.5, -tl.h * 0.5, tl.w, tl.h);
+          if (ignited) {
+            // Simple crimson seal center mark matching the anime explosive tag
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillRect(-2.2, -3.2, 4.4, 6.4);
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
     }
   }
 
@@ -1064,21 +1173,50 @@
       }
     }
 
-    // 3. 8-Direction Crimson-Gold Tag Blast Pillars during 600 Billion Paper Bombs!
-    for (const pl of s.pillars) {
-      const p = clamp(pl.age / pl.life, 0, 1);
-      const a = Math.sin(p * Math.PI);
-      const h = (pl.gold ? 185 : 130) * (0.45 + 0.55 * a);
-      const w = (pl.gold ? 18 : 12) * (1 - p * 0.35);
-      ctx.save();
-      const grad = ctx.createLinearGradient(pl.x, pl.y, pl.x, pl.y - h);
-      grad.addColorStop(0, pl.gold ? 'rgba(253, 224, 71, 0.90)' : 'rgba(249, 115, 22, 0.85)');
-      grad.addColorStop(0.5, pl.gold ? 'rgba(251, 146, 60, 0.60)' : 'rgba(239, 68, 68, 0.50)');
-      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-      ctx.fillStyle = grad;
-      ctx.globalAlpha = a * 0.92;
-      ctx.fillRect(pl.x - w * 0.5, pl.y - h, w, h);
-      ctx.restore();
+    // 3. Clean Minimalist Airborne VFX: 18 Crisp Explosive Tags + Single Iconic 2D Climax Starburst!
+    if (s.sea) {
+      const sea = s.sea;
+      const pSea = clamp(sea.age / sea.life, 0, 1);
+      const fade = pSea < 0.06 ? pSea / 0.06 : (pSea > 0.85 ? (1 - pSea) / 0.15 : 1);
+
+      // (a) 18 crisp native-scale explosive paper tags gliding cleanly into the rift
+      for (const tg of sea.tagStream) {
+        const tx = sea.x + tg.xOff;
+        const ty = sea.y + tg.yOff - tg.z;
+        const tAlpha = clamp((1 - tg.z / 135) * 1.1, 0.25, 0.95) * fade;
+        if (sea.age >= tg.igniteAt || sea.climax) {
+          G.KonanArt?.drawProp(ctx, 'paperTag', tx, ty, {
+            size: 22,
+            rotation: tg.rot,
+            alpha: tAlpha,
+            smooth: true,
+          });
+        } else {
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(tg.rot);
+          ctx.globalAlpha = tAlpha;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.1;
+          ctx.fillRect(-5, -8, 10, 16);
+          ctx.strokeRect(-5, -8, 10, 16);
+          ctx.restore();
+        }
+      }
+
+      // (b) Single clean punchy 2D cel-shaded climax explosion on 600-Billion detonation
+      if (sea.climax) {
+        const cl = sea.climax;
+        const bp = clamp(cl.age / cl.life, 0, 1);
+        const expand = 0.45 + 0.65 * (1 - Math.pow(1 - bp, 2.6));
+        const ba = bp < 0.14 ? bp / 0.14 : Math.pow(1 - (bp - 0.14) / 0.86, 1.35);
+        G.KonanArt?.drawUlt(ctx, 'climax', sea.x, sea.y - 8, {
+          size: Math.min(430, sea.radius * 0.92) * expand,
+          rotation: bp * 0.12,
+          alpha: ba * 0.95 * fade,
+        });
+      }
     }
 
     // 4. Flying Origami Paper Shurikens & Massive Piercing Paper Spears
@@ -1305,50 +1443,72 @@
       const bn = sea.banner;
       const pSea = clamp(sea.age / sea.life, 0, 1);
       const fade = pSea > 0.86 ? (1 - pSea) / 0.14 : 1;
-      const pop = bn.age < 0.12 ? (1.35 - 0.35 * (bn.age / 0.12)) : 1.0;
+      const pop = bn.age < 0.12 ? (1.28 - 0.28 * (bn.age / 0.12)) : 1.0;
       const bx = sea.x;
-      const by = sea.y - Math.min(108, sea.radius * 0.62) - 18;
+      const by = sea.y - Math.min(118, sea.radius * 0.56) - 20;
       ctx.save();
       ctx.translate(bx, by);
       ctx.scale(pop, pop);
       ctx.globalAlpha = fade;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+
+      // Sleek crimson-obsidian tapered ribbon backdrop with gold trim lines
+      const ribW = bn.isLast ? 260 : 210;
+      const ribH = bn.isLast ? 40 : 32;
+      const ribGrad = ctx.createLinearGradient(-ribW * 0.5, 0, ribW * 0.5, 0);
+      ribGrad.addColorStop(0, 'rgba(24, 6, 10, 0)');
+      ribGrad.addColorStop(0.20, 'rgba(38, 8, 12, 0.72)');
+      ribGrad.addColorStop(0.50, bn.isLast ? 'rgba(127, 29, 29, 0.82)' : 'rgba(69, 10, 10, 0.76)');
+      ribGrad.addColorStop(0.80, 'rgba(38, 8, 12, 0.72)');
+      ribGrad.addColorStop(1, 'rgba(24, 6, 10, 0)');
+      ctx.fillStyle = ribGrad;
+      ctx.fillRect(-ribW * 0.5, -ribH * 0.5, ribW, ribH);
+
+      const lineGrad = ctx.createLinearGradient(-ribW * 0.45, 0, ribW * 0.45, 0);
+      lineGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
+      lineGrad.addColorStop(0.5, bn.isLast ? 'rgba(253, 224, 71, 0.92)' : 'rgba(251, 146, 60, 0.78)');
+      lineGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = lineGrad;
+      ctx.fillRect(-ribW * 0.45, -ribH * 0.5, ribW * 0.90, 1.5);
+      ctx.fillRect(-ribW * 0.45, ribH * 0.5 - 1.5, ribW * 0.90, 1.5);
+
       if (sea.hitCount > 0) {
         const hitStr = sea.hitCount >= sea.targetHits ? `${sea.hitCount} 連爆!!` : `${sea.hitCount} 連爆`;
         ctx.font = sea.hitCount >= sea.targetHits
           ? '900 22px "Arial Black", "Microsoft JhengHei", sans-serif'
-          : '900 18px "Arial Black", "Microsoft JhengHei", sans-serif';
+          : '900 17px "Arial Black", "Microsoft JhengHei", sans-serif';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 5;
-        ctx.strokeStyle = '#450a0a';
-        ctx.strokeText(hitStr, 0, -24);
+        ctx.strokeStyle = '#3b0707';
+        ctx.strokeText(hitStr, 0, -28);
         ctx.fillStyle = sea.hitCount >= sea.targetHits ? '#fde047' : '#fed7aa';
-        ctx.fillText(hitStr, 0, -24);
+        ctx.fillText(hitStr, 0, -28);
       }
+
       ctx.font = bn.isLast
-        ? '900 28px "Microsoft JhengHei", "PingFang TC", sans-serif'
-        : '900 21px "Microsoft JhengHei", "PingFang TC", sans-serif';
+        ? '900 26px "Microsoft JhengHei", "PingFang TC", sans-serif'
+        : '900 20px "Microsoft JhengHei", "PingFang TC", sans-serif';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = bn.isLast ? 7 : 5.5;
-      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = bn.isLast ? 6.5 : 5;
+      ctx.strokeStyle = '#2d0606';
       ctx.strokeText(bn.text, 0, 0);
-      ctx.fillStyle = bn.isLast ? '#fef08a' : '#fb923c';
+      ctx.fillStyle = bn.isLast ? '#fef08a' : '#fff7ed';
       ctx.fillText(bn.text, 0, 0);
 
+      // Sleek 5-segment explosive tag phase gauge beneath the ribbon
       const total = bn.total || 5;
-      const spacing = 13;
-      const startX = -((total - 1) * spacing) * 0.5;
+      const segW = 20, segH = 4, gap = 5;
+      const totalW = total * segW + (total - 1) * gap;
+      const startX = -totalW * 0.5;
       for (let i = 0; i < total; i++) {
         const lit = i < bn.step;
-        ctx.beginPath();
-        ctx.arc(startX + i * spacing, 20, lit ? 4.2 : 2.6, 0, TAU);
-        ctx.fillStyle = lit ? (i === total - 1 ? '#fde047' : '#f97316') : 'rgba(254, 215, 170, 0.32)';
-        ctx.fill();
+        ctx.fillStyle = lit ? (i === total - 1 ? '#fde047' : '#f97316') : 'rgba(254, 215, 170, 0.25)';
+        ctx.fillRect(startX + i * (segW + gap), ribH * 0.5 + 5, segW, segH);
         if (lit) {
-          ctx.lineWidth = 1.4;
           ctx.strokeStyle = '#450a0a';
-          ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.strokeRect(startX + i * (segW + gap), ribH * 0.5 + 5, segW, segH);
         }
       }
       ctx.restore();

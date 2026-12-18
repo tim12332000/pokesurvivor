@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.17-26ccb5a4",
-  "sourceCommit": "7f750ac927bbad5ebcc15a0009810d9f42b45cf1",
+  "version": "v2026.12.18-d391d47e",
+  "sourceCommit": "470624f9d28d67d50747589dee85459577755a78",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "cb8f778a8c74232e52ef9b44f710e6f5193c7974",
+  "previousStaticCommit": "b3c3b61cfed479eda337038e2ff2b6fae1acfa2e",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "52f92635e4bc688e5367e8f77d33738577e896cd7c89945fc33d5a2c82190371",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "9235210f499001276ffb3d3528266b0bd6ebef3b085adf7e61ca668f6397b341",
+    ".omx/digimon.html": "9ccad684334f8f1e4f17ddf60ad65d8272330371c8ce8b406171ee363e233973",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -51,7 +51,7 @@
     ".omx/naruto-gaara.js": "a631705db86b3548027e3ca5cb138aae68b040f9437af651a82324dc0781ecd1",
     ".omx/naruto-gates.js": "7dd727fe6456fa7d8782f2a9597e61e9257a34eb09c2d7f53a6bb3ce3c10334f",
     ".omx/naruto-kimimaro.js": "2146743c86658103bfd6aaf09b337e12dc516405c2f5a842b3d2ecdbf2f5e2f6",
-    ".omx/naruto-konan.js": "91a060637b89c1cb625510a1ee97530815e566d9fc0af4a397961fb1a4810e96",
+    ".omx/naruto-konan.js": "0cc9e983809976bfd4950c7c080a06054fe101c4b4a5e6423985bfc682c424e8",
     ".omx/naruto-kusanagi.js": "6692edcb87fa5cc295a6af9c3e18a2b3c5bd169b206b27dd9fa6c13f1c596a5e",
     ".omx/naruto-lee-drunken.js": "bc9f87a1590310ed7e964d8c4be0e96df8467f69793914a97ebc495cefdc2346",
     ".omx/naruto-lee-pursuit.js": "5c3c184edbfc4731999f6743d127fee6bb70b22d566b4b32674b99ef7d2cee5e",
@@ -103,7 +103,7 @@
     "art-review/cast-continuity.js": "3a75a9f1a79d1d75e7f58034285b1b458d7d061c4322ccf4aa6e940e90ece59d",
     "art-review/deidara-art.js": "1345443d9ddced6152bc174470c4615a9a74cc1c849d6eb969938897bc5cbc0e",
     "art-review/kimimaro-art.js": "2d80750c7e6e6c1b8c5aaac50a7a6d15228a09a31765dee7fc57d62fa96400ff",
-    "art-review/konan-art.js": "ed543137f69908c4ca722f27de90567fb86fb0ab3308df0873a36642c8d31234",
+    "art-review/konan-art.js": "24c8eced649da5047aecef8ec1e5214e69a7bce20e2241f6185636f08c1779bf",
     "art-review/kyuubi-form.js": "c027e8be9ac1967f7652d2897983a386d3a6dfa7d690bd22db7ad93d45baa27f",
     "art-review/madara/runtime.js": "86d63f432feb39c82089e81bcda553eb984004799c6bf3b90862855a42162735",
     "art-review/naruto-art.js": "f8650754bbc9c32f9b339df52c15e69982f243493b434772da894d894cc63318",
@@ -202,6 +202,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "6bb29fe38c9d77345e4f3cef4b4a669ae95388a427b4e6a869c1dbebbe290ed6"
+    "version.json": "16f42f87fee9f62b91feec87c60c42b7adbbfd4513b6e24c626980172fc573fa"
   }
 }

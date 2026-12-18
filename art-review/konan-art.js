@@ -9,8 +9,9 @@
 
   let metadata = null;
   let loadPromise = null;
-  const images = { body: null, props: null };
+  const images = { body: null, props: null, ultClimax: null };
   const whiteCache = new WeakMap();
+  const ULT_VER = 'v=konan20261217ult5clean';
 
   function loadImage(src) {
     return new Promise((resolve, reject) => {
@@ -42,12 +43,14 @@
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(async meta => {
         metadata = meta;
-        const [bodyImg, propsImg] = await Promise.all([
+        const [bodyImg, propsImg, ultClimax] = await Promise.all([
           loadImage(BASE + meta.sheets.body.source + '?h=' + meta.sheets.body.sha256.slice(0, 10)),
           loadImage(BASE + meta.sheets.props.source + '?h=' + meta.sheets.props.sha256.slice(0, 10)),
+          loadImage(BASE + 'konan/ult-climax.png?' + ULT_VER).catch(() => null),
         ]);
         images.body = bodyImg;
         images.props = propsImg;
+        images.ultClimax = ultClimax;
         return meta;
       })
       .catch(err => {
@@ -152,11 +155,30 @@
     return true;
   }
 
+  function drawUlt(ctx, key, x, y, options = {}) {
+    const img = key === 'climax' ? images.ultClimax : null;
+    if (!img) { if (!loadPromise) load(); return false; }
+    const w = options.width || options.size || 512;
+    const h = options.height || w;
+    ctx.save();
+    ctx.translate(x, y);
+    if (options.tiltY != null && options.tiltY !== 1) ctx.scale(1, options.tiltY);
+    if (options.rotation) ctx.rotate(options.rotation);
+    if (options.flipX) ctx.scale(-1, 1);
+    if (options.blend) ctx.globalCompositeOperation = options.blend;
+    if (options.alpha != null) ctx.globalAlpha *= options.alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+    ctx.restore();
+    return true;
+  }
+
   window.G = window.G || {};
   window.G.KonanArt = {
     load,
     draw,
     drawProp,
+    drawUlt,
     get loaded() { return !!(metadata && images.body && images.props); },
     get metadata() { return metadata; },
   };
