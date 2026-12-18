@@ -18,6 +18,7 @@
   const MODES = new Set([
     'konan-paper-shield',
     'konan-thunder-shield',
+    'konan-ice-paper',
     'konan-shuriken',
     'konan-butterflies',
     'konan-clone',
@@ -82,9 +83,10 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { shuriken: 2.2, butterflies: 4.5, clone: 6.5, spears: 8.5, sea600b: 9.0 },
+        cooldowns: { shuriken: 2.2, icePaper: 1.8, butterflies: 4.5, clone: 6.5, spears: 8.5, sea600b: 9.0 },
         pose: null,
         shots: [],        // Paper shurikens & piercing paper spears
+        iceSheets: [],    // Zero-damage frost-slow origami ice papers
         butterflies: [],  // Homing origami paper butterflies
         clones: [],       // Taunting explosive paper clones
         rains: [],        // Falling vertical paper rain spears
@@ -97,6 +99,7 @@
         comboNums: [],    // MapleStory-style rising stacked crimson-gold detonation towers
         particles: [],    // Drifting white origami paper sheets & fiery embers
         tags: new Map(),  // enemy -> { stacks, until }
+        frostMarks: new Map(), // enemy -> until (visual frost marker from Ice Paper)
         angel: { active: false, lastLvl: 0, dmgMul: 1, auraT: 0.4, saveUsed: false },
         spdApplied: 0,
         critApplied: 0,
@@ -182,6 +185,18 @@
     if (mode === 'konan-thunder-shield') {
       const tp = thunderProfile(a);
       return { kind: 'thunderShield', L, Q, ...tp, cd: 0 };
+    }
+    if (mode === 'konan-ice-paper') {
+      const count = Math.min(22, [6, 8, 10, 12, 14][L - 1] + Q * 2);
+      return {
+        kind: 'icePaper', L, Q, count,
+        cd: Math.max(2.4, [5.6, 5.1, 4.6, 4.1, 3.6][L - 1] * cdMul),
+        slowMob: [0.45, 0.52, 0.58, 0.64, 0.70][L - 1],
+        slowBoss: [0.20, 0.24, 0.28, 0.32, 0.36][L - 1],
+        durMob: [2.6, 3.0, 3.4, 3.8, 4.2][L - 1],
+        durBoss: [1.8, 2.1, 2.4, 2.7, 3.0][L - 1],
+        range: 360,
+      };
     }
     if (mode === 'konan-shuriken') {
       const count = Math.min(14, [4, 5, 6, 7, 8][L - 1] + Q);
@@ -559,6 +574,39 @@
     return true;
   }
 
+  function castIcePaper(s, m) {
+    const p = profile(s.owner, m);
+    const list = enemiesIn(s.owner.x, s.owner.y, p.range + 90);
+    if (!list.length) return false;
+    const baseAim = Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x);
+    const count = isSelfClone(s.owner) ? Math.min(6, p.count) : p.count;
+    const spread = Math.min(TAU, count >= 10 ? TAU : Math.PI * 1.35);
+    for (let i = 0; i < count; i++) {
+      const ang = spread >= TAU - 0.01
+        ? baseAim + (i / count) * TAU
+        : baseAim + (count > 1 ? ((i / (count - 1)) - 0.5) * spread : 0);
+      const spd = 270 + (i % 3) * 26;
+      s.iceSheets.push({
+        x: s.owner.x + Math.cos(ang) * 14,
+        y: s.owner.y - 8 + Math.sin(ang) * 10,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        angle: ang,
+        phase: Math.random() * TAU,
+        slowMob: p.slowMob,
+        slowBoss: p.slowBoss,
+        durMob: p.durMob,
+        durBoss: p.durBoss,
+        age: 0,
+        life: 1.35,
+        hit: new Set(),
+      });
+    }
+    setPose(s, 'shuriken', 0.22, baseAim);
+    playSfxThrottled(s, 'hit', 0.16);
+    return true;
+  }
+
   function tickActor(owner, dt) {
     const s = stateFor(owner);
     if (!s || !stateLegal(s)) return;
@@ -578,9 +626,12 @@
       if (s.darkSky.age >= s.darkSky.life) s.darkSky = null;
     }
 
-    // Prune expired explosive paper tags
+    // Prune expired explosive paper tags & ice-paper frost marks
     for (const [e, mk] of s.tags.entries()) {
       if (!targetable(e) || mk.until <= s.clock) s.tags.delete(e);
+    }
+    for (const [e, until] of s.frostMarks.entries()) {
+      if (!targetable(e) || until <= s.clock) s.frostMarks.delete(e);
     }
 
     for (const k of Object.keys(s.cooldowns)) {
@@ -593,6 +644,13 @@
       const p = profile(owner, mShur);
       if (castShuriken(s, mShur)) { s.cooldowns.shuriken = p.cd; mShur.t = p.cd; }
       else s.cooldowns.shuriken = 0.25;
+    }
+
+    const mIce = moveByMode(owner, 'konan-ice-paper');
+    if (mIce && s.cooldowns.icePaper <= 0) {
+      const p = profile(owner, mIce);
+      if (castIcePaper(s, mIce)) { s.cooldowns.icePaper = p.cd; mIce.t = p.cd; }
+      else s.cooldowns.icePaper = 0.30;
     }
 
     const mBut = moveByMode(owner, 'konan-butterflies');
@@ -1198,6 +1256,32 @@
     }
     if (readyCountNow > 0) s.shieldBroken = false;
 
+    // Update Ice Paper (pure zero-damage frost-slow sheets!)
+    for (let i = s.iceSheets.length - 1; i >= 0; i--) {
+      const sh = s.iceSheets[i];
+      sh.age += dt;
+      if (sh.age >= sh.life) { s.iceSheets.splice(i, 1); continue; }
+      const nx = sh.x + sh.vx * dt;
+      const ny = sh.y + sh.vy * dt;
+      if (!clearPath(sh.x, sh.y, nx, ny, 2)) {
+        s.iceSheets.splice(i, 1);
+        continue;
+      }
+      sh.x = nx; sh.y = ny;
+      // Gently decelerate into fluttering frost drift near end of flight
+      sh.vx *= Math.pow(0.84, dt * 6);
+      sh.vy *= Math.pow(0.84, dt * 6);
+      for (const e of enemiesIn(sh.x, sh.y, 26)) {
+        if (sh.hit.has(e)) continue;
+        sh.hit.add(e);
+        const strong = isStrongEnemy(e);
+        const factor = strong ? sh.slowBoss : sh.slowMob;
+        const dur = strong ? sh.durBoss : sh.durMob;
+        if (e.applySlow) e.applySlow(factor, dur);
+        s.frostMarks.set(e, Math.max(s.frostMarks.get(e) || 0, s.clock + dur));
+      }
+    }
+
     // Update transient VFX pools
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -1498,6 +1582,57 @@
         rotation: bf.angle + Math.PI * 0.5,
         smooth: true,
       });
+    }
+
+    // 5b. Zero-damage Ice Paper frost-slow origami sheets & chilled enemy frost rings
+    for (const [e, until] of s.frostMarks.entries()) {
+      if (!targetable(e) || until <= s.clock) continue;
+      const rem = clamp((until - s.clock) / 0.5, 0, 1);
+      ctx.save();
+      ctx.translate(e.x, e.y + 4);
+      ctx.scale(1, 0.52);
+      ctx.globalAlpha = 0.52 * rem;
+      ctx.strokeStyle = '#67e8f9';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(15, (e.r || 14) + 5), 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const sh of s.iceSheets) {
+      const fade = sh.age > sh.life * 0.72 ? (1 - (sh.age - sh.life * 0.72) / (sh.life * 0.28)) : 1;
+      const flutter = 0.45 + Math.abs(Math.sin(s.clock * 11 + sh.phase)) * 0.55;
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      ctx.rotate(sh.angle);
+      ctx.globalAlpha = 0.90 * clamp(fade, 0, 1);
+      // Icy frost tail
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(-4, 0);
+      ctx.stroke();
+      // Crisp translucent ice-blue origami diamond sheet
+      ctx.scale(1, flutter);
+      ctx.fillStyle = '#cffafe';
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(9.5, 0);
+      ctx.lineTo(0, -5.8);
+      ctx.lineTo(-9.5, 0);
+      ctx.lineTo(0, 5.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 0);
+      ctx.lineTo(5.5, 0);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 6. Vertical Falling Angel's Paper Rain Spears!
@@ -2032,6 +2167,7 @@
       }
       const cdMap = {
         'konan-shuriken': 'shuriken',
+        'konan-ice-paper': 'icePaper',
         'konan-butterflies': 'butterflies',
         'konan-clone': 'clone',
         'konan-spears': 'spears',
