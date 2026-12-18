@@ -199,12 +199,13 @@
       };
     }
     if (mode === 'konan-shuriken') {
-      const count = Math.min(14, [4, 5, 6, 7, 8][L - 1] + Q);
+      const count = Math.min(12, 1 + Q);
       return {
-        kind: 'shuriken', L, Q, count,
-        cd: Math.max(5.5, (9.8 - (L - 1) * 0.50) * cdMul),
-        dmg: [56, 72, 92, 118, 150][L - 1] * atk,
-        range: 380,
+        kind: 'plane', L, Q, count,
+        pierce: L, // Lv.1..5 -> 1..5 pierces (+1 pierce per upgrade)
+        cd: Math.max(2.6, (5.2 - (L - 1) * 0.30) * cdMul),
+        dmg: [125, 160, 205, 260, 330][L - 1] * atk,
+        range: 420,
       };
     }
     if (mode === 'konan-butterflies') {
@@ -373,7 +374,7 @@
     }
   }
 
-  // --- Skill 1: Origami Paper Shuriken Barrage ---
+  // --- Skill 1: Piercing Origami Paper Plane (1 base + Quantity, +1 pierce per level, Ninja Tool Bounce) ---
   function castShuriken(s, m) {
     const p = profile(s.owner, m);
     const list = enemiesIn(s.owner.x, s.owner.y, p.range)
@@ -381,17 +382,19 @@
       .sort((a, b) => dist(s.owner.x, s.owner.y, a.x, a.y) - dist(s.owner.x, s.owner.y, b.x, b.y));
     if (!list.length) return false;
     const baseAim = Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x);
-    setPose(s, 'shuriken', 0.32, baseAim);
+    setPose(s, 'shuriken', 0.30, baseAim);
     const n = p.count;
-    const spread = Math.min(0.95, (n - 1) * 0.16);
+    const spread = Math.min(0.85, (n - 1) * 0.16);
     const bounces = G.NinjaToolBounce?.count?.(s.owner) || 0;
+    const maxHits = 1 + (p.pierce || 1); // 1 initial hit + pierce count (Lv.1=1 pierce -> 2 hits, +1 per level)
     for (let i = 0; i < n; i++) {
       const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
       s.shots.push({
-        kind: 'shuriken', m, dmg: p.dmg,
+        kind: 'plane', m, dmg: p.dmg,
         x: s.owner.x + Math.cos(a) * 18, y: s.owner.y - 16 + Math.sin(a) * 12,
-        vx: Math.cos(a) * 370, vy: Math.sin(a) * 370,
-        angle: a, spin: 0, age: 0, maxAge: 1.05, radius: 26, size: 42, pierce: 3, knock: 50,
+        vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
+        angle: a, spin: 0, age: 0, maxAge: 1.35, radius: 26, size: 36,
+        pierce: maxHits, pierceLeft: maxHits, knock: 55,
         tagAdd: 1, bounces, hitSet: new Set(),
       });
     }
@@ -710,23 +713,26 @@
       for (const e of enemiesIn(sh.x, sh.y, sh.radius)) {
         if (sh.hitSet.has(e)) continue;
         sh.hitSet.add(e);
-        deal(s, e, sh.dmg, sh.kind === 'spear' ? 'flying' : 'fire', sh.knock, sh.x, sh.y, sh.m.id, sh.kind === 'spear' ? '#f8fafc' : '#fb923c');
+        deal(s, e, sh.dmg, sh.kind === 'spear' || sh.kind === 'plane' ? 'flying' : 'fire', sh.knock, sh.x, sh.y, sh.m.id, sh.kind === 'spear' || sh.kind === 'plane' ? '#f8fafc' : '#fb923c');
         addPaperTag(s, e, sh.tagAdd, sh.m.id);
         spawnPaperFlakes(s, e.x, e.y, 3, false);
-        // Broad Ninja Tool Ricochet: bounce paper shuriken / spears to next unhit enemy!
-        if (sh.bounces > 0) {
-          const nextE = G.NinjaToolBounce?.nearest?.(e, sh.hitSet, 185);
+        if (sh.pierceLeft != null) sh.pierceLeft--;
+        const exhaustedPierce = sh.pierceLeft != null ? sh.pierceLeft <= 0 : sh.hitSet.size >= sh.pierce;
+        // Broad Ninja Tool Ricochet: bounce paper planes / spears to next unhit enemy!
+        if (sh.bounces > 0 && (sh.kind !== 'plane' || exhaustedPierce)) {
+          const nextE = G.NinjaToolBounce?.nearest?.(e, sh.hitSet, 215);
           if (nextE) {
             sh.bounces--;
-            const spd = Math.hypot(sh.vx, sh.vy) || 380;
+            if (sh.pierceLeft != null) sh.pierceLeft = 1;
+            const spd = Math.hypot(sh.vx, sh.vy) || 420;
             const ang = Math.atan2(nextE.y - e.y, nextE.x - e.x);
             sh.x = e.x; sh.y = e.y;
             sh.vx = Math.cos(ang) * spd; sh.vy = Math.sin(ang) * spd;
-            sh.angle = ang; sh.age = Math.max(0, sh.age - 0.35);
+            sh.angle = ang; sh.age = Math.max(0, sh.age - 0.42);
             break;
           }
         }
-        if (sh.hitSet.size >= sh.pierce) { sh.age = sh.maxAge; break; }
+        if (exhaustedPierce) { sh.age = sh.maxAge; break; }
       }
       if (sh.age >= sh.maxAge || G.World?.projectileBlock?.(sh.x, sh.y, 4)) {
         if (sh.kind === 'spear') {
@@ -1554,8 +1560,56 @@
       }
     }
 
-    // 4. Flying Origami Paper Shurikens & Massive Piercing Paper Spears
+    // 4. Flying Origami Paper Planes & Massive Piercing Paper Spears
     for (const sh of s.shots) {
+      if (sh.kind === 'plane') {
+        const bank = 1 - Math.abs(Math.sin(sh.age * 8.5)) * 0.14;
+        ctx.save();
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.angle);
+        // Crisp wind slipstream trail behind wingtips
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.58)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-34, -6 * bank); ctx.lineTo(-10, -7 * bank);
+        ctx.moveTo(-34, 6 * bank); ctx.lineTo(-10, 7 * bank);
+        ctx.stroke();
+        // Sleek folded white origami paper airplane
+        ctx.scale(1, bank);
+        // Lower shaded wing
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-12, 11);
+        ctx.lineTo(-7, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Upper bright wing
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-12, -11);
+        ctx.lineTo(-7, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Center fuselage fold crease
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-8, 2.8);
+        ctx.lineTo(-10, 0);
+        ctx.lineTo(-8, -2.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       const len = sh.kind === 'spear' ? 54 : 26;
       ctx.save();
       ctx.lineCap = 'round';

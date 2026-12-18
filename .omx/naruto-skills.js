@@ -853,7 +853,7 @@
   const konanUps=Array.from({length:4},(_,i)=>({t:'式紙威力與起爆傷害大幅提升',m:{dmg:[1.26,1.58/1.26,1.98/1.58,2.48/1.98][i]}}));
   const konanDesigns=[
     ['naruto-konan','式紙之盾・舞紙群','paper-shield',1,0,26,'【Lv.1 核心主輸出＋消耗型紙盾】參考我愛羅砂盾！成群雪白小紙片圍繞飛舞（基礎 8～22 片，每張數量卡 +3 片、上限 80 片）：飛撲連斬敵人或攔截子彈後消耗重組；受擊時優先 100% 吸收傷害並依傷害消耗對應紙片，沒打穿 0 扣血，消耗後自動重組補回！'],
-    ['naruto-konan-shuriken','紙手裡劍・齊射','shuriken',2,9.8,56,'【Lv.2 偶發忍具齊射】每 9.8 秒一口氣拋出一排純白摺紙手裡劍（數量卡 +1、吃忍具連彈彈跳），貫穿敵群並迅速疊滿起爆符！'],
+    ['naruto-konan-shuriken','式紙・紙飛機','shuriken',2,5.2,125,'【Lv.2 貫穿紙飛機】每 5.2 秒射出 1 架純白摺紙飛機（吃數量卡每張 +1 架、吃忍具連彈自動彈跳追敵），高速貫穿敵群並疊加起爆符，每次升級穿透 +1（基礎 1 穿透 → 滿級 5 穿透）！'],
     ['naruto-konan-ice-paper','冰紙・霜封舞紙','ice-paper',3,5.6,0,'【Lv.3 純緩速控場・無傷害】每 5.6 秒自動散射 6～14 片寒霜冰紙（吃數量卡）穿過敵群並附著冰霜，使小怪大幅緩速 45%～70%（持續 2.6～4.2 秒）、首領緩速 20%～36%，全程無傷害，專司拉扯控場！'],
     ['naruto-konan-butterflies','式紙之舞・紙蝶群','butterflies',3,15.0,125,'【Lv.3 偶發追蹤紙蝶】每 15 秒自袖口釋放成群發光純白摺紙蝴蝶（數量卡 +1），優雅追蹤敵群並炸出大片起爆火光！'],
     ['naruto-konan-thunder-shield','式紙雷盾・紫電舞紙','thunder-shield',4,0,34,'【Lv.4 雷系紙盾進化】為舞紙群注入高壓雷電！紙盾上限額外 +3～7 片，紙片斬擊附帶真實雷屬性傷害與 1～3 目標連鎖閃電麻痺；受擊抵擋時釋放周身雷電反擊，全身環繞跳動電弧！'],
@@ -872,7 +872,7 @@
         key==='paper-shield'?'護衛小紙片數量 +2、切割攻速與紙花連鎖起爆傷害大幅提升':
         key==='thunder-shield'?'雷系紙盾上限 +1、雷屬性附加傷害、連鎖閃電目標與受擊反電威力提升':
         key==='ice-paper'?'冰紙數量 +2、緩速幅度與冰霜持續時間提升，冷卻縮短（維持無傷害）':
-        key==='shuriken'?'紙手裡劍齊射數量 +1、貫穿與忍具彈跳威力提升':
+        key==='shuriken'?'紙飛機穿透 +1、威力與起爆傷害大幅提升（吃數量卡與忍具連彈）':
         key==='butterflies'?'追蹤紙蝶數量、爆破半徑與火焰傷害提升':
         key==='clone'?'紙分身誘餌聚怪範圍與散化紙片威力大幅提升；Lv.4 雙分身':
         key==='angel'?(idx===1?'【Lv.3 覺醒】解鎖致命傷害「式紙散化・天使重生」保命；舞紙群強化':'天使雙翼移速、暴擊、全紙技與舞紙群威力強化'):
@@ -889,7 +889,7 @@
       'paper-shield':['...kkkkkk...','.kkwwwwwwkk.','kwkwwwwwwkwk','kwwkwwwwkwwk','kwwwkwwkwwwk','kwwwwkkwwwwk','kwwwkrrkwwwk','kwwkwwwwkwwk','kwkwwwwwwkwk','.kkwwwwwwkk.','...kkkkkk...','............'],
       'thunder-shield':['...kkkkkk...','.kkbbwwbbkk.','kbbwwyywwbbk','kbwwyywwbwwk','kwwyywwbwwwk','kwyyyyyybwwk','kwwbwwyywwwk','kwwbwwyywwbk','kbbwwyywwbbk','.kkbbwwbbkk.','...kkkkkk...','............'],
       'ice-paper':['.....kk.....','....kbbk....','...kbwwbk...','..kbwbbwbk..','.kbwbwwbwbk.','kbwbbwwbbwbk','.kbwbwwbwbk.','..kbwbbwbk..','...kbwwbk...','....kbbk....','.....kk.....','............'],
-      'shuriken':['.....kk.....','....kwwk....','...kwwwwk...','..kwwbbwwk..','.kwwk..kwwk.','kwwk....kwwk','kwwk....kwwk','.kwwk..kwwk.','..kwwbbwwk..','...kwwwwk...','....kwwk....','.....kk.....'],
+      'shuriken':['.........kk.','.......kkwwk','.....kkwwwwk','...kkwwwwbwk','.kkwwwwbbwwk','kwwwwbbwwwwk','.kkkbwwwwwk.','....kbbwwwk.','....kbbwwk..','....k.kwwk..','.......kk...','............'],
       'butterflies':['.kk......kk.','kwwk....kwwk','kwwwk..kwwwk','kwwwwkkwwwwk','.kwwrwwrwwk.','..kwwkkwwk..','.kwwrwwrwwk.','kwwwwkkwwwwk','kwwwk..kwwwk','.kwwk..kwwk.','..kk....kk..','............'],
       'clone':['....kkkk....','...kwwwwk...','..kwppppwk..','..kwwwwwwk..','...kwwwwk...','..kkwwwwkk..','.kwwrwwrwwk.','.kwwwwwwwwk.','..kwwkkwwk..','..kww..wwk..','...kk..kk...','............'],
       'angel':['kk........kk','kwwk....kwwk','kwwwk..kwwwk','kwwwwkkwwwwk','kwwwwwwwwwwk','.kwwwwwwwwk.','.kwwwkkwwwk.','..kww..wwk..','..kww..wwk..','...kk..kk...','............','............'],
