@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.18-d391d47e",
-  "sourceCommit": "470624f9d28d67d50747589dee85459577755a78",
+  "version": "v2026.12.18-316ab628",
+  "sourceCommit": "ab9c13d649e6e90691a3225e04caca52558bc346",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "b3c3b61cfed479eda337038e2ff2b6fae1acfa2e",
+  "previousStaticCommit": "046564a23161538337a71587e4e37ffd05b1acda",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "52f92635e4bc688e5367e8f77d33738577e896cd7c89945fc33d5a2c82190371",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "9ccad684334f8f1e4f17ddf60ad65d8272330371c8ce8b406171ee363e233973",
+    ".omx/digimon.html": "268fb365fe1af96e1ed73f8b411b6119db6b1d440e38b9ccc34859c0548189e6",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -202,6 +202,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "16f42f87fee9f62b91feec87c60c42b7adbbfd4513b6e24c626980172fc573fa"
+    "version.json": "32d73aa16d4ed2759dbe7e294adaaa199788408b48f8782927696eb13ee5472e"
   }
 }
