@@ -467,98 +467,52 @@
     spawnPaperFlakes(s, cx, cy, gold ? 12 : 6, gold);
   }
 
-  // --- Skill 7: Ultimate — Paper Person of God (Clean Minimalist 2D Anime Parting Rift & 600B Paper Bombs!) ---
+  // --- Skill 7: Ultimate — Paper Person of God (Pure Swirling Wide-Range Synchronized Paper Swarm Mass-Strike!) ---
   function cast600Billion(s, m) {
-    if (s.sea) return false;
+    if (s.ultSwarm.length) return false;
     const p = profile(s.owner, m);
-    const tgt = densestCluster(s.owner, p.range, 180);
+    const tgt = densestCluster(s.owner, p.swarmSearchR || 620, 220);
     if (!tgt) return false;
-    const cx = s.owner.x + (tgt.x - s.owner.x) * 0.35;
-    const cy = s.owner.y + (tgt.y - s.owner.y) * 0.35;
-    const totalHits = p.isMax ? 64 : 36;
-    const phases = [
-      { at: 0.00, text: '神之紙者之術！', sub: '' },
-      { at: 0.55, text: '百億起爆符！', sub: '100 億' },
-      { at: 1.05, text: '千億起爆符！', sub: '1,000 億' },
-      { at: 1.55, text: '三千億起爆符！', sub: '3,000 億' },
-      { at: 2.15, text: '六千億起爆符！！', sub: '600,000,000,000', isLast: true },
-    ];
-    const subHits = [];
-    // Rapid chain detonations from 0.55s to 2.15s culminating in the 600-Billion climax!
-    for (let h = 0; h < totalHits; h++) {
-      const isFinal = h === totalHits - 1;
-      const tAt = isFinal ? 2.18 : 0.55 + (h / Math.max(1, totalHits - 2)) * 1.48;
-      subHits.push({ at: tAt, isFinal, perHitDmg: p.barrageDmg / Math.max(1, totalHits - 1) });
-    }
+    const ox = s.owner.x;
+    const oy = s.owner.y;
+    const swarmN = p.swarmCount || 36;
+    const totalBudget = (p.barrageDmg || 0) + (p.finisherDmg || 3800);
+    const perSheetDmg = Math.max(180, totalBudget / Math.max(4, Math.min(11, swarmN * 0.17)));
 
-    // Pre-generate neat interlocking rows of small square paper tiles flanking both sides of the straight rift (faithful to Ep.253 10s & 38s/41s!)
-    const paperTiles = [];
-    const shades = ['#f8fafc', '#e2e8f0', '#cbd5e1', '#d8e1ec'];
-    const rows = 24;
-    const colsPerSide = 4;
-    for (const side of [-1, 1]) {
-      for (let r = 0; r < rows; r++) {
-        const t = r / (rows - 1); // 0..1 along chasm length
-        const env = Math.sin(t * Math.PI); // naturally tapers near top & bottom ends
-        const maxC = Math.max(1, Math.round(colsPerSide * Math.pow(env, 0.45)));
-        for (let c = 0; c < maxC; c++) {
-          // Outer-most column has gentle organic gaps so paper tiles blend cleanly into the grass
-          if (c === maxC - 1 && Math.random() < 0.30) continue;
-          const tw = 14 + ((r * 7 + c * 3) % 5);
-          const th = 11 + ((r * 5 + c * 11) % 4);
-          paperTiles.push({
-            side,
-            col: c,
-            yNorm: (t - 0.5) * 2, // -1..1
-            xJitter: (Math.random() - 0.5) * 3.5,
-            yJitter: ((c % 2) * 0.5 - 0.25) * 12 + (Math.random() - 0.5) * 3,
-            w: tw,
-            h: th,
-            rot: (Math.random() - 0.5) * 0.16,
-            shade: shades[(r + c * 2) % shades.length],
-            igniteAt: 0.45 + Math.random() * 1.60,
-            isTag: (r + c) % 3 === 0,
-            blastVx: side * (120 + Math.random() * 200),
-            blastVy: (Math.random() - 0.5) * 180,
-            blastVrot: (Math.random() - 0.5) * 8,
-          });
-        }
-      }
-    }
-
-    // 18 crisp drifting white paper sheets / explosive tags rising out of the rift
-    const tagStream = [];
-    for (let i = 0; i < 18; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      tagStream.push({
-        side,
-        xOff: side * (25 + Math.random() * 65),
-        yOff: (Math.random() - 0.5) * 180,
-        z: 10 + Math.random() * 70,
-        vx: -side * (24 + Math.random() * 30),
-        vz: 26 + Math.random() * 24,
-        rot: (Math.random() - 0.5) * 0.9,
-        vRot: (Math.random() - 0.5) * 3.2,
-        igniteAt: 0.55 + (i / 18) * 1.25,
-        blastAng: Math.random() * TAU,
-        blastSpd: 210 + Math.random() * 190,
+    for (let k = 0; k < swarmN; k++) {
+      const ring = k % 3;
+      const baseAng = (k / swarmN) * TAU + ring * 0.65;
+      const targetRad = 110 + ring * 82 + (k % 5) * 14;
+      s.ultSwarm.push({
+        x: ox + Math.cos(baseAng) * 26,
+        y: oy + Math.sin(baseAng) * 18,
+        originX: ox,
+        originY: oy,
+        vx: 0, vy: 0,
+        ang: baseAng,
+        orbitAng: baseAng,
+        orbitSpd: (ring === 1 ? -1 : 1) * (4.8 - ring * 0.55),
+        rad: 26,
+        targetRad,
+        phase: 'swirl',
+        age: 0,
+        swirlDur: 0.85 + (k % 4) * 0.025,
+        maxStrikeAge: 0.68,
+        tgt: null,
+        goalX: ox + Math.cos(baseAng) * 340,
+        goalY: oy + Math.sin(baseAng) * 250,
+        dmg: perSheetDmg,
+        moveId: m.id,
+        searchR: p.swarmSearchR || 620,
+        fiery: k % 2 === 0,
+        flutterPhase: Math.random() * TAU,
+        trail: [],
       });
     }
-
-    s.sea = {
-      m, p, x: cx, y: cy, radius: p.radius, age: 0, life: 3.10,
-      phases, phaseIdx: 0, subHits,
-      hitCount: 0, targetHits: totalHits,
-      stackMap: new Map(),
-      banner: { text: '神之紙者之術！', age: 0, isLast: false, step: 1, total: 5 },
-      pulseRing: 0,
-      paperTiles,
-      tagStream,
-      climax: null,
-    };
-    spawnFirePillars(s, cx, cy, p.radius, false);
-    s.darkSky = { age: 0, life: 2.85, flash: 0 };
-    setPose(s, '600b', 2.75, 0);
+    s.sea = null;
+    spawnPaperFlakes(s, ox, oy, 18, false);
+    magnetGems(s, ox, oy, 420);
+    setPose(s, '600b', 1.15, 0);
     playSfxThrottled(s, 'level', 0.3);
     return true;
   }
@@ -1799,7 +1753,7 @@
         return { label: `紙片 ${ready}/${total}`, fraction: 1 - ready / total, ready, total };
       }
       if (mode === 'konan-600b') {
-        if (s.sea) return { label: '紙海引爆', fraction: 1 - s.sea.age / s.sea.life };
+        if (s.ultSwarm.length) return { label: '紙群齊攻', fraction: 0 };
         const rem = Math.max(0, s.cooldowns.sea600b || 0);
         const cd = profile(owner, move).cd || 25.5;
         return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
