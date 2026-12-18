@@ -17,6 +17,7 @@
   const TAU = Math.PI * 2;
   const MODES = new Set([
     'konan-paper-shield',
+    'konan-thunder-shield',
     'konan-shuriken',
     'konan-butterflies',
     'konan-clone',
@@ -90,7 +91,8 @@
         bursts: [],       // Paper explosion & vortex bursts
         pillars: [],      // 8-direction fiery tag blast pillars
         paperGuards: [],  // Gaara-inspired independent floating origami paper sheets (block bullets, absorb damage, & swoop to slash enemies!)
-        ultSwarm: [],     // 600B Finisher: giant swirling origami paper swarm that orbits the arena then strikes all targets in unison!
+        ultSwarm: [],     // 600B Finisher & clone dissolution swirling origami paper swarm!
+        lightningArcs: [],// Active jagged electric arcs for Thunder Paper Shield VFX!
         comboNums: [],    // MapleStory-style rising stacked crimson-gold detonation towers
         particles: [],    // Drifting white origami paper sheets & fiery embers
         tags: new Map(),  // enemy -> { stacks, until }
@@ -117,6 +119,35 @@
     if (G.SFX?.[name]) G.SFX[name]();
   }
 
+  function thunderProfile(a) {
+    const m = moveByMode(a, 'konan-thunder-shield');
+    if (!m) return { active: false, L: 0, bonusSheets: 0, bonusShield: 0, boltDmg: 0, chains: 0, chainR: 0, counterDmg: 0, moveId: 'naruto-konan-thunder-shield' };
+    const L = rank(m);
+    const atk = a?.atk ?? 1;
+    return {
+      active: true, L, moveId: m.id,
+      bonusSheets: [3, 4, 5, 6, 7][L - 1],
+      bonusShield: [4, 6, 8, 10, 12][L - 1],
+      boltDmg: [22, 30, 40, 52, 68][L - 1] * atk,
+      chains: [1, 1, 2, 2, 3][L - 1],
+      chainR: [135, 148, 162, 176, 192][L - 1],
+      counterDmg: [95, 130, 170, 220, 285][L - 1] * atk,
+    };
+  }
+
+  function pushLightningArc(s, x1, y1, x2, y2, opts = {}) {
+    if (s.lightningArcs.length >= 42) s.lightningArcs.shift();
+    s.lightningArcs.push({
+      x1, y1, x2, y2,
+      age: 0,
+      life: opts.life || 0.22,
+      color: opts.color || '#38bdf8',
+      core: opts.core || '#ffffff',
+      width: opts.width || 2.8,
+      seed: Math.random() * 1000,
+    });
+  }
+
   function profile(a, m) {
     const L = rank(m);
     const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
@@ -125,13 +156,15 @@
     const mode = typeof m === 'string' ? m : (m?.digiMode || 'konan-paper-shield');
 
     if (mode === 'konan-paper-shield') {
-      // Primary Core Output + Consumable Paper Shield Swarm (Gaara-style real shield absorption + Quantity +3/pick up to 80!)
+      // Primary Core Output + Consumable Paper Shield Swarm (Gaara-style real shield absorption + Quantity +3/pick up to 88!)
       const angelLvl = moveByMode(a, 'konan-angel')?.lvl || 0;
-      const count = Math.min(80, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + Q * 3);
-      const perSheetShield = Math.round(14 + (L - 1) * 4 + Math.max(1, a?.level || 1) * 1.6);
+      const tp = thunderProfile(a);
+      const count = Math.min(88, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + tp.bonusSheets + Q * 3);
+      const perSheetShield = Math.round(14 + (L - 1) * 4 + tp.bonusShield + Math.max(1, a?.level || 1) * 1.6);
       return {
         kind: 'paperShield', L, Q, count,
         perSheetShield,
+        thunder: tp,
         cd: 0,
         dmg: [24, 32, 41, 52, 66][L - 1] * atk,
         popDmg: [145, 190, 246, 315, 405][L - 1] * atk,
@@ -141,6 +174,10 @@
         rechargeShield: Math.max(2.4, (5.4 - (L - 1) * 0.35) * cdMul),
         range: 315,
       };
+    }
+    if (mode === 'konan-thunder-shield') {
+      const tp = thunderProfile(a);
+      return { kind: 'thunderShield', L, Q, ...tp, cd: 0 };
     }
     if (mode === 'konan-shuriken') {
       const count = Math.min(14, [4, 5, 6, 7, 8][L - 1] + Q);
@@ -990,11 +1027,19 @@
       }
     }
 
-    // Update Primary Core Skill: Consumable Paper Shield Swarm (8..80 fluttering white origami sheets — real Gaara-style consumption & Quantity scaling!)
+    // Update Lightning Arcs (Thunder Paper Shield)
+    for (let li = s.lightningArcs.length - 1; li >= 0; li--) {
+      s.lightningArcs[li].age += dt;
+      if (s.lightningArcs[li].age >= s.lightningArcs[li].life) s.lightningArcs.splice(li, 1);
+    }
+
+    // Update Primary Core Skill: Consumable Paper Shield Swarm (8..88 fluttering white origami sheets — real Gaara-style consumption & Quantity scaling!)
     if (s.shieldFlash > 0) s.shieldFlash = Math.max(0, s.shieldFlash - dt);
     const mShield = moveByMode(owner, 'konan-paper-shield');
+    const tp = thunderProfile(owner);
     const shieldP = mShield ? profile(owner, mShield) : {
-      count: 8, perSheetShield: 16, dmg: 24 * (owner.atk || 1), atkCd: 0.56,
+      count: 8 + tp.bonusSheets, perSheetShield: 16 + tp.bonusShield, thunder: tp,
+      dmg: 24 * (owner.atk || 1), atkCd: 0.56,
       hitsPerSheet: 2, rechargeAttack: 2.4, rechargeShield: 5.4, range: 315,
     };
     const wantGuards = shieldP.count;
@@ -1099,8 +1144,28 @@
         playSfxThrottled(s, 'hit', 0.16);
       } else if (attackTgt && g.atkCd <= 0 && dist(g.x, g.y, attackTgt.x, attackTgt.y) <= 28) {
         g.atkCd = shieldP.atkCd;
-        deal(s, attackTgt, guardDmg, 'flying', 26, g.x, g.y, guardMoveId, g.fiery ? '#fb923c' : '#f8fafc');
+        deal(s, attackTgt, guardDmg, tp.active ? 'electric' : 'flying', 26, g.x, g.y, guardMoveId, tp.active ? '#7dd3fc' : (g.fiery ? '#fb923c' : '#f8fafc'));
         addPaperTag(s, attackTgt, 1, guardMoveId);
+        // Thunder Paper Shield: bonus electric shock + chain lightning arcs + brief paralysis!
+        if (tp.active) {
+          deal(s, attackTgt, tp.boltDmg, 'electric', 18, g.x, g.y, tp.moveId, '#38bdf8');
+          if (attackTgt.applySlow) attackTgt.applySlow(isStrongEnemy(attackTgt) ? 0.22 : 0.55, 0.45);
+          pushLightningArc(s, g.x, g.y, attackTgt.x, attackTgt.y - 12, { color: '#38bdf8', width: 2.8, life: 0.22 });
+          if (tp.chains > 0) {
+            let prev = attackTgt;
+            const visited = new Set([attackTgt]);
+            for (let ci = 0; ci < tp.chains; ci++) {
+              const next = enemiesIn(prev.x, prev.y, tp.chainR).find(e => !visited.has(e) && clearPath(prev.x, prev.y, e.x, e.y, 1, e));
+              if (!next) break;
+              visited.add(next);
+              deal(s, next, tp.boltDmg * 0.78, 'electric', 14, prev.x, prev.y, tp.moveId, '#fde047');
+              if (next.applySlow) next.applySlow(isStrongEnemy(next) ? 0.18 : 0.48, 0.40);
+              pushLightningArc(s, prev.x, prev.y - 12, next.x, next.y - 12, { color: '#a78bfa', core: '#fef08a', width: 2.6, life: 0.24 });
+              prev = next;
+            }
+          }
+          playSfxThrottled(s, 'hit', 0.12);
+        }
         g.charges = (g.charges ?? shieldP.hitsPerSheet) - 1;
         if (g.charges <= 0) {
           // Consume this paper sheet on attack completion -> bursts into paper flakes & enters regeneration!
@@ -1430,12 +1495,42 @@
       ctx.restore();
     }
 
-    // 8b. Gaara-Inspired Consumable Origami Paper Shield Guardians (only READY sheets render; consumed sheets burst & vanish until regenerated!)
+    function drawJaggedBolt(x1, y1, x2, y2, seed, colorOuter, colorCore, width, alpha = 1) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 4) return;
+      const segs = Math.max(3, Math.min(8, Math.round(len / 26)));
+      const nx = -dy / len, ny = dx / len;
+      const pts = [{ x: x1, y: y1 }];
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const j = Math.sin(seed * 1.7 + i * 9.3 + s.clock * 42) * Math.min(13, len * 0.14);
+        pts.push({ x: x1 + dx * t + nx * j, y: y1 + dy * t + ny * j });
+      }
+      pts.push({ x: x2, y: y2 });
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = colorOuter;
+      ctx.lineWidth = width * 2.2;
+      ctx.stroke();
+      ctx.strokeStyle = colorCore;
+      ctx.lineWidth = Math.max(1.1, width * 0.78);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8b. Gaara-Inspired Consumable Origami Paper Shield Guardians (with live Thunder Paper Shield electric web!)
+    const thunderOn = !!moveByMode(s.owner, 'konan-thunder-shield');
     const totalGuards = s.paperGuards.length;
-    let readyGuardsCount = 0;
+    const readyList = [];
     for (const g of s.paperGuards) {
       if (!g.ready) continue;
-      readyGuardsCount++;
+      readyList.push(g);
       const flutter = 0.55 + Math.abs(Math.sin(s.clock * 9 + g.phase)) * 0.45;
       const popScale = g.spawnPop > 0 ? (1 + (g.spawnPop / 0.28) * 0.45) : 1;
       ctx.save();
@@ -1443,16 +1538,21 @@
       ctx.rotate(g.angle);
       ctx.scale(popScale, flutter * popScale);
       ctx.globalAlpha = 0.96;
-      // Subtle luminous ribbon trail + crisp folded origami paper sheet!
-      ctx.strokeStyle = g.fiery ? 'rgba(251, 146, 60, 0.55)' : 'rgba(224, 242, 254, 0.65)';
-      ctx.lineWidth = 2.4;
+      // Subtle luminous ribbon trail (electric cyan/yellow when Thunder Paper Shield is learned!)
+      ctx.strokeStyle = thunderOn
+        ? (g.fiery ? 'rgba(253, 224, 71, 0.85)' : 'rgba(56, 189, 248, 0.85)')
+        : (g.fiery ? 'rgba(251, 146, 60, 0.55)' : 'rgba(224, 242, 254, 0.65)');
+      ctx.lineWidth = thunderOn ? 2.9 : 2.4;
       ctx.beginPath();
-      ctx.moveTo(-16, 0);
+      ctx.moveTo(thunderOn ? -20 : -16, 0);
+      if (thunderOn) {
+        ctx.lineTo(-13, Math.sin(s.clock * 38 + g.phase) * 3.5);
+      }
       ctx.lineTo(-5, 0);
       ctx.stroke();
-      ctx.fillStyle = g.spawnPop > 0 ? '#fef9c3' : '#ffffff';
-      ctx.strokeStyle = g.fiery ? '#ea580c' : '#475569';
-      ctx.lineWidth = 1.2;
+      ctx.fillStyle = g.spawnPop > 0 ? '#fef9c3' : (thunderOn ? '#f0f9ff' : '#ffffff');
+      ctx.strokeStyle = thunderOn ? (g.fiery ? '#facc15' : '#0284c7') : (g.fiery ? '#ea580c' : '#475569');
+      ctx.lineWidth = thunderOn ? 1.5 : 1.2;
       ctx.beginPath();
       ctx.moveTo(9, 0);
       ctx.lineTo(0, -5.5);
@@ -1461,31 +1561,46 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = g.fiery && g.ready ? '#fdba74' : '#94a3b8';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = thunderOn ? '#38bdf8' : (g.fiery && g.ready ? '#fdba74' : '#94a3b8');
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
       ctx.moveTo(-7, 0);
       ctx.lineTo(7, 0);
       ctx.stroke();
       ctx.restore();
     }
+    const readyGuardsCount = readyList.length;
 
-    // 8c. Gaara-style Paper Shield Reserve Arc & Impact Ripple around Konan
+    // Live crackling electric arcs linking adjacent Thunder Paper Shield sheets!
+    if (thunderOn && readyList.length >= 2) {
+      const step = Math.max(1, Math.floor(readyList.length / 10));
+      for (let i = 0; i < readyList.length; i += step) {
+        const a = readyList[i];
+        const b = readyList[(i + 1) % readyList.length];
+        if (dist(a.x, a.y, b.x, b.y) <= 135) {
+          drawJaggedBolt(a.x, a.y, b.x, b.y, i * 17.3 + Math.floor(s.clock * 14), 'rgba(56, 189, 248, 0.72)', 'rgba(255, 255, 255, 0.90)', 1.6, 0.82);
+        }
+      }
+    }
+
+    // 8c. Gaara-style Paper Shield Reserve Arc & Impact Ripple around Konan (electrified when Thunder Shield is active!)
     if (totalGuards > 0) {
       const ratio = clamp(readyGuardsCount / totalGuards, 0, 1);
       ctx.save();
       ctx.translate(s.owner.x, s.owner.y + 8);
       ctx.scale(1, 0.42);
       // Faint track ring
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.strokeStyle = thunderOn ? 'rgba(56, 189, 248, 0.30)' : 'rgba(148, 163, 184, 0.28)';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(0, 0, 34, 0, TAU);
       ctx.stroke();
-      // Active white origami paper shield arc proportional to ready sheets
+      // Active shield arc proportional to ready sheets
       if (ratio > 0) {
-        ctx.strokeStyle = s.shieldFlash > 0 ? '#fef08a' : 'rgba(248, 250, 252, 0.85)';
-        ctx.lineWidth = s.shieldFlash > 0 ? 5.2 : 3.4;
+        ctx.strokeStyle = s.shieldFlash > 0
+          ? '#fef08a'
+          : (thunderOn ? 'rgba(56, 189, 248, 0.95)' : 'rgba(248, 250, 252, 0.85)');
+        ctx.lineWidth = s.shieldFlash > 0 ? 5.2 : (thunderOn ? 4.0 : 3.4);
         ctx.beginPath();
         ctx.arc(0, 0, 34, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * ratio);
         ctx.stroke();
@@ -1493,13 +1608,48 @@
       // Impact burst ring when paper shield absorbs damage or breaks
       if (s.shieldFlash > 0) {
         const fp = 1 - s.shieldFlash / 0.28;
-        ctx.strokeStyle = s.shieldBroken ? `rgba(252, 165, 165, ${1 - fp})` : `rgba(255, 255, 255, ${1 - fp})`;
-        ctx.lineWidth = 4 * (1 - fp * 0.6);
+        ctx.strokeStyle = s.shieldBroken
+          ? `rgba(252, 165, 165, ${1 - fp})`
+          : (thunderOn ? `rgba(56, 189, 248, ${1 - fp})` : `rgba(255, 255, 255, ${1 - fp})`);
+        ctx.lineWidth = 4.2 * (1 - fp * 0.6);
         ctx.beginPath();
-        ctx.arc(0, 0, 34 + fp * 26, 0, TAU);
+        ctx.arc(0, 0, 34 + fp * 28, 0, TAU);
         ctx.stroke();
       }
       ctx.restore();
+
+      // Orbiting jagged lightning sparks around Konan's Thunder Paper Shield!
+      if (thunderOn && readyGuardsCount > 0) {
+        for (let k = 0; k < 3; k++) {
+          const a1 = s.clock * 4.2 + k * (TAU / 3);
+          const a2 = a1 + 0.72;
+          const x1 = s.owner.x + Math.cos(a1) * 38;
+          const y1 = s.owner.y - 6 + Math.sin(a1) * 18;
+          const x2 = s.owner.x + Math.cos(a2) * 38;
+          const y2 = s.owner.y - 6 + Math.sin(a2) * 18;
+          drawJaggedBolt(x1, y1, x2, y2, k * 31 + Math.floor(s.clock * 16), '#38bdf8', '#fef9c3', 1.8, 0.92);
+        }
+      }
+    }
+
+    // 8c-2. Active High-Contrast Thunder Paper Shield Lightning Arcs (hits, chain bolts, counter-shocks!)
+    if (s.lightningArcs.length) {
+      for (const arc of s.lightningArcs) {
+        const alpha = 1 - clamp(arc.age / arc.life, 0, 1);
+        drawJaggedBolt(arc.x1, arc.y1, arc.x2, arc.y2, arc.seed, arc.color, arc.core, arc.width, alpha);
+        // Electric impact spark cross at target point
+        ctx.save();
+        ctx.translate(arc.x2, arc.y2);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.0;
+        const r = 6 + (1 - alpha) * 9;
+        ctx.beginPath();
+        ctx.moveTo(-r, 0); ctx.lineTo(r, 0);
+        ctx.moveTo(0, -r); ctx.lineTo(0, r);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 8d. 600B Climax Swirling Paper Swarm Mass-Strike (large rectangular fluttering origami sheets + luminous trails!)
@@ -1757,15 +1907,25 @@
           s.shieldBroken = (readyGuards.length - consumed) <= 0;
           spawnPaperFlakes(s, this.x, this.y, Math.min(18, 4 + consumed * 2), s.shieldBroken);
           playSfxThrottled(s, 'hit', 0.12);
+          // Thunder Paper Shield counter-shock on damage absorb!
+          const tpHurt = thunderProfile(this);
+          if (tpHurt.active) {
+            const shockTargets = enemiesIn(this.x, this.y, 195).slice(0, 5);
+            for (const se of shockTargets) {
+              deal(s, se, tpHurt.counterDmg, 'electric', 160, this.x, this.y, tpHurt.moveId, '#38bdf8');
+              if (se.applySlow) se.applySlow(isStrongEnemy(se) ? 0.25 : 0.65, 0.65);
+              pushLightningArc(s, this.x, this.y - 18, se.x, se.y - 12, { color: '#38bdf8', core: '#fef08a', width: 3.4, life: 0.28 });
+            }
+          }
           if (absorbed >= dmg - 1e-6) {
             this.invuln = Math.max(this.invuln || 0, 0.36);
             if (G.FX?.dmgText) {
-              G.FX.dmgText(this.x, this.y - 54, s.shieldBroken ? '紙盾破碎！' : `紙盾 -${consumed}`, s.shieldBroken ? '#fca5a5' : '#e2e8f0');
+              G.FX.dmgText(this.x, this.y - 54, s.shieldBroken ? '紙盾破碎！' : (tpHurt.active ? `雷盾 -${consumed}` : `紙盾 -${consumed}`), s.shieldBroken ? '#fca5a5' : (tpHurt.active ? '#7dd3fc' : '#e2e8f0'));
             }
             return;
           }
           dmg = Math.max(1, dmg - absorbed);
-          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 54, '紙盾破碎！', '#fca5a5');
+          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 54, tpHurt.active ? '雷盾過載破碎！' : '紙盾破碎！', '#fca5a5');
         }
         const mAngel = moveByMode(this, 'konan-angel');
         if (mAngel && !s.angel.saveUsed && rank(mAngel) >= 3 && this.hp - dmg <= 0) {
@@ -1802,7 +1962,11 @@
       if (mode === 'konan-paper-shield') {
         const total = s.paperGuards.length || 1;
         const ready = s.paperGuards.reduce((n, g) => n + (g.ready ? 1 : 0), 0);
-        return { label: `紙片 ${ready}/${total}`, fraction: 1 - ready / total, ready, total };
+        const hasThunder = !!moveByMode(owner, 'konan-thunder-shield');
+        return { label: `${hasThunder ? '雷紙' : '紙片'} ${ready}/${total}`, fraction: 1 - ready / total, ready, total, thunder: hasThunder };
+      }
+      if (mode === 'konan-thunder-shield') {
+        return { label: '雷電啟動', fraction: 0 };
       }
       if (mode === 'konan-600b') {
         if (s.ultSwarm.some(u => !u.fromClone)) return { label: '紙群齊攻', fraction: 0 };
