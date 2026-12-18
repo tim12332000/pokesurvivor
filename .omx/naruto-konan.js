@@ -31,6 +31,7 @@
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
   const alive = a => !!a && !a.dead && a.hp > 0;
   const valid = a => alive(a) && (a === G.Game.player || !!G.SelfClones?.isActor?.(a)) && (a.mon?.dex ?? a.dex) === DEX;
+  const isSelfClone = a => !!G.SelfClones?.isActor?.(a);
   const rank = m => clamp(Math.floor(m?.lvl || 1), 1, 5);
   const isBossEnemy = e => !!(e && (e.boss || e.legend || e.judge));
   const isStrongEnemy = e => !!(e && (e.boss || e.legend || e.judge || e.elite));
@@ -137,7 +138,8 @@
   }
 
   function pushLightningArc(s, x1, y1, x2, y2, opts = {}) {
-    if (s.lightningArcs.length >= 20) s.lightningArcs.shift();
+    const cap = isSelfClone(s.owner) ? 6 : 20;
+    if (s.lightningArcs.length >= cap) s.lightningArcs.shift();
     s.lightningArcs.push({
       x1, y1, x2, y2,
       age: 0,
@@ -160,7 +162,8 @@
       // Primary Core Output + Consumable Paper Shield Swarm (Gaara-style real shield absorption + Quantity +3/pick up to 88!)
       const angelLvl = moveByMode(a, 'konan-angel')?.lvl || 0;
       const tp = thunderProfile(a);
-      const count = Math.min(88, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + tp.bonusSheets + Q * 3);
+      const rawCount = Math.min(88, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + tp.bonusSheets + Q * 3);
+      const count = isSelfClone(a) ? Math.min(12, Math.max(4, Math.round(rawCount * 0.35))) : rawCount;
       const perSheetShield = Math.round(14 + (L - 1) * 4 + tp.bonusShield + Math.max(1, a?.level || 1) * 1.6);
       return {
         kind: 'paperShield', L, Q, count,
@@ -236,7 +239,8 @@
       };
     }
     // Lv.8 Finisher: Paper Person of God (Pure Swirling Paper Swarm Mass-Strike!)
-    const swarmCount = Math.min(72, [28, 34, 40, 48, 56][L - 1] + Q * 3);
+    const rawSwarm = Math.min(72, [28, 34, 40, 48, 56][L - 1] + Q * 3);
+    const swarmCount = isSelfClone(a) ? Math.min(12, Math.max(6, Math.round(rawSwarm * 0.25))) : rawSwarm;
     return {
       kind: 'sea600b', L, Q,
       isMax: L >= 5,
@@ -268,7 +272,7 @@
   }
 
   function pushParticle(s, p) {
-    const cap = (G.Settings?.fx ?? 1) <= 0 ? 80 : 240;
+    const cap = isSelfClone(s.owner) ? 24 : ((G.Settings?.fx ?? 1) <= 0 ? 60 : 140);
     if (s.particles.length >= cap) s.particles.shift();
     s.particles.push(p);
   }
@@ -726,9 +730,12 @@
       }
       if (cl.age >= cl.ttl) {
         // Pure canon Paper Clone Dissolution: NO ugly explosion! Clone dissolves directly into a cloud of white origami sheets that fly to nearby enemies!
-        const cloneSheets = Math.min(28, 10 + cl.p.L * 2 + (cl.p.Q || 0) * 2);
+        const cloneCap = isSelfClone(s.owner) ? 8 : 28;
+        const cloneSheets = Math.min(cloneCap, 10 + cl.p.L * 2 + (cl.p.Q || 0) * 2);
         const sheetDmg = Math.max(115, cl.p.dmg * 0.42);
+        const maxSwarmTotal = isSelfClone(s.owner) ? 24 : 90;
         for (let k = 0; k < cloneSheets; k++) {
+          if (s.ultSwarm.length >= maxSwarmTotal) break;
           const baseAng = (k / cloneSheets) * TAU + Math.random() * 0.25;
           const targetRad = 48 + (k % 3) * 22 + Math.random() * 14;
           s.ultSwarm.push({
@@ -944,7 +951,7 @@
         const up = s.ultSwarm[ui];
         up.age += dt;
         up.trail.push({ x: up.x, y: up.y });
-        if (up.trail.length > 7) up.trail.shift();
+        if (up.trail.length > 4) up.trail.shift();
 
         if (up.phase === 'swirl') {
           const prog = clamp(up.age / up.swirlDur, 0, 1);
@@ -1582,8 +1589,9 @@
     }
     const readyGuardsCount = readyList.length;
 
-    // Live crackling electric arcs linking adjacent Thunder Paper Shield sheets (capped to 6 links for mobile 60fps!)
-    if (thunderOn && readyList.length >= 2) {
+    // Live crackling electric arcs linking adjacent Thunder Paper Shield sheets (main player only; capped to 6 links for mobile 60fps!)
+    const ownerIsClone = isSelfClone(s.owner);
+    if (thunderOn && !ownerIsClone && readyList.length >= 2) {
       const step = Math.max(1, Math.ceil(readyList.length / 6));
       for (let i = 0; i < readyList.length; i += step) {
         const a = readyList[i];
@@ -1629,8 +1637,8 @@
       }
       ctx.restore();
 
-      // Orbiting jagged lightning sparks around Konan's Thunder Paper Shield!
-      if (thunderOn && readyGuardsCount > 0) {
+      // Orbiting jagged lightning sparks around Konan's Thunder Paper Shield (main player only for clone perf!)
+      if (thunderOn && !ownerIsClone && readyGuardsCount > 0) {
         for (let k = 0; k < 3; k++) {
           const a1 = s.clock * 4.2 + k * (TAU / 3);
           const a2 = a1 + 0.72;
