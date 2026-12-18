@@ -378,7 +378,7 @@
       s.clones.push({ m, p, x: cx, y: cy, age: 0, ttl: p.dur, radius: p.radius });
       spawnPaperFlakes(s, cx, cy, 8, false);
     }
-    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '紙分身・起爆！', '#fef08a');
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '式紙分身！', '#f8fafc');
     playSfxThrottled(s, 'level', 0.25);
     return true;
   }
@@ -469,7 +469,7 @@
 
   // --- Skill 7: Ultimate — Paper Person of God (Pure Swirling Wide-Range Synchronized Paper Swarm Mass-Strike!) ---
   function cast600Billion(s, m) {
-    if (s.ultSwarm.length) return false;
+    if (s.ultSwarm.some(u => !u.fromClone)) return false;
     const p = profile(s.owner, m);
     const tgt = densestCluster(s.owner, p.swarmSearchR || 620, 220);
     if (!tgt) return false;
@@ -687,16 +687,42 @@
         }
       }
       if (cl.age >= cl.ttl) {
-        for (const e of enemiesIn(cl.x, cl.y, cl.radius)) {
-          if (clearPath(cl.x, cl.y, e.x, e.y, 1, e)) {
-            deal(s, e, cl.p.dmg, 'fire', 180, cl.x, cl.y, cl.m.id, '#fb923c');
-            addPaperTag(s, e, 3, cl.m.id);
-          }
+        // Pure canon Paper Clone Dissolution: NO ugly explosion! Clone dissolves directly into a cloud of white origami sheets that fly to nearby enemies!
+        const cloneSheets = Math.min(28, 10 + cl.p.L * 2 + (cl.p.Q || 0) * 2);
+        const sheetDmg = Math.max(115, cl.p.dmg * 0.42);
+        for (let k = 0; k < cloneSheets; k++) {
+          const baseAng = (k / cloneSheets) * TAU + Math.random() * 0.25;
+          const targetRad = 48 + (k % 3) * 22 + Math.random() * 14;
+          s.ultSwarm.push({
+            fromClone: true,
+            x: cl.x + (Math.random() - 0.5) * 24,
+            y: cl.y - 18 + (Math.random() - 0.5) * 32,
+            originX: cl.x,
+            originY: cl.y,
+            vx: 0, vy: 0,
+            ang: baseAng,
+            orbitAng: baseAng,
+            orbitSpd: (k % 2 === 0 ? 1 : -1) * 4.8,
+            rad: 14,
+            targetRad,
+            phase: 'swirl',
+            age: 0,
+            swirlDur: 0.28 + (k % 3) * 0.04,
+            maxStrikeAge: 0.65,
+            tgt: null,
+            goalX: cl.x + Math.cos(baseAng) * 220,
+            goalY: cl.y + Math.sin(baseAng) * 160,
+            dmg: sheetDmg,
+            moveId: cl.m.id,
+            searchR: 420,
+            splashR: 54,
+            fiery: false,
+            flutterPhase: Math.random() * TAU,
+            trail: [],
+          });
         }
-        s.bursts.push({ x: cl.x, y: cl.y, size: cl.radius * 1.35, age: 0, life: 0.42, key: 'paperExplosion' });
-        spawnPaperFlakes(s, cl.x, cl.y, 12, true);
-        if (G.FX?.shake) G.FX.shake(4.5, 0.18);
-        playSfxThrottled(s, 'boom', 0.15);
+        spawnPaperFlakes(s, cl.x, cl.y - 16, 16, false);
+        playSfxThrottled(s, 'hit', 0.14);
         s.clones.splice(i, 1);
       }
     }
@@ -894,18 +920,21 @@
           up.y = ny;
 
           if (up.age >= up.swirlDur) {
-            // Transition to synchronized mass-strike: lock onto wide-range targets across the arena!
-            const pool = getWideTargets(owner.x, owner.y, up.searchR);
+            // Transition to synchronized mass-strike: lock onto targets near origin (clone) or player (ult)!
+            const sx = up.fromClone ? up.originX : owner.x;
+            const sy = up.fromClone ? up.originY : owner.y;
+            const pool = up.fromClone
+              ? enemiesIn(sx, sy, up.searchR).sort((a, b) => dist(sx, sy, a.x, a.y) - dist(sx, sy, b.x, b.y))
+              : getWideTargets(sx, sy, up.searchR);
             if (pool.length) {
-              // Concentrate slightly on bosses/elites while spreading cleanly across all enemies in range
               const tgt = pool[ui % pool.length];
               up.tgt = tgt;
               up.goalX = tgt.x;
               up.goalY = tgt.y;
             } else {
               up.tgt = null;
-              up.goalX = owner.x + Math.cos(up.orbitAng) * 320;
-              up.goalY = owner.y + Math.sin(up.orbitAng) * 230;
+              up.goalX = sx + Math.cos(up.orbitAng) * (up.fromClone ? 220 : 320);
+              up.goalY = sy + Math.sin(up.orbitAng) * (up.fromClone ? 160 : 230);
             }
             up.phase = 'strike';
             up.strikeAge = 0;
@@ -920,7 +949,7 @@
           }
           const dx = up.goalX - up.x, dy = up.goalY - up.y;
           const d = Math.hypot(dx, dy) || 1;
-          const spd = 960;
+          const spd = up.fromClone ? 780 : 960;
           const step = Math.min(d, spd * dt);
           up.x += (dx / d) * step;
           up.y += (dy / d) * step;
@@ -928,14 +957,14 @@
 
           if (d <= 28 || up.strikeAge >= up.maxStrikeAge) {
             // One-shot synchronized detonation on impact!
-            const hitList = enemiesIn(up.x, up.y, 95);
+            const hitList = enemiesIn(up.x, up.y, up.splashR || 95);
             let mainDmg = 0;
             for (const e of hitList) {
-              const dVal = deal(s, e, up.dmg, 'fire', 180, up.x, up.y, up.moveId, '#fde047');
-              addPaperTag(s, e, 2, up.moveId);
+              const dVal = deal(s, e, up.dmg, 'fire', up.fromClone ? 110 : 180, up.x, up.y, up.moveId, '#fde047');
+              addPaperTag(s, e, up.fromClone ? 1 : 2, up.moveId);
               if (dVal > mainDmg) mainDmg = dVal;
             }
-            if (mainDmg > 0 && struckThisFrame < 8) {
+            if (!up.fromClone && mainDmg > 0 && struckThisFrame < 8) {
               struckThisFrame++;
               if (s.comboNums.length >= 180) s.comboNums.shift();
               s.comboNums.push({
@@ -946,12 +975,15 @@
                 age: 0, life: 1.05, gold: true, huge: struckThisFrame <= 2, crit: true, seed: Math.random() * 100,
               });
             }
-            if (struckThisFrame <= 6) {
-              s.bursts.push({ x: up.x, y: up.y, size: 96, age: 0, life: 0.32, key: 'paperExplosion' });
+            if (up.fromClone) {
+              spawnPaperFlakes(s, up.x, up.y, 4, false);
+              playSfxThrottled(s, 'hit', 0.08);
+            } else if (struckThisFrame <= 6) {
+              s.bursts.push({ x: up.x, y: up.y, size: 96, age: 0, life: 0.28, key: 'paperExplosion' });
               spawnPaperFlakes(s, up.x, up.y, 3, true);
               playSfxThrottled(s, 'boom', 0.08);
             }
-            if (struckThisFrame === 1 && G.FX?.shake) G.FX.shake(6, 0.20);
+            if (!up.fromClone && struckThisFrame === 1 && G.FX?.shake) G.FX.shake(6, 0.20);
             s.ultSwarm.splice(ui, 1);
           }
         }
@@ -1236,24 +1268,42 @@
       }
     }
 
-    // 2. Active Explosive Paper Clone Decoys (White Konan Silhouette + Whirling Paper Vortex!)
+    // 2. Active Paper Clone Decoys (Gracefully dissolves into white origami sheets — NO ugly explosion!)
     for (const cl of s.clones) {
       const p = clamp(cl.age / cl.ttl, 0, 1);
-      const urgent = p > 0.68;
+      const dissolving = p > 0.70;
+      const dissolveT = dissolving ? clamp((p - 0.70) / 0.30, 0, 1) : 0;
       G.KonanArt?.drawProp(ctx, 'paperVortex', cl.x, cl.y + 4, {
-        size: cl.radius * (0.75 + p * 0.45),
-        tiltY: 0.60,
-        rotation: cl.age * (urgent ? 12 : 5),
-        alpha: 0.78,
+        size: cl.radius * (0.72 + p * 0.32),
+        tiltY: 0.58,
+        rotation: cl.age * (dissolving ? 9 : 4.5),
+        alpha: 0.65 * (1 - dissolveT * 0.75),
         smooth: true,
       });
       G.KonanArt?.draw(ctx, s.owner, {
-        x: cl.x, y: cl.y, height: 64, state: 'idle', time: cl.age,
-        flash: urgent && Math.floor(cl.age * 20) % 2 === 0,
-        alpha: 0.82,
+        x: cl.x, y: cl.y, height: 74, state: 'idle', time: cl.age,
+        alpha: 0.86 * (1 - dissolveT * 0.92),
       });
-      if (urgent) {
-        G.KonanArt?.drawProp(ctx, 'paperTag', cl.x, cl.y - 30, { size: 32, rotation: Math.sin(cl.age * 24) * 0.3, smooth: true });
+      // Rising white rectangular paper sheets peeling directly off the dissolving clone body!
+      if (dissolving) {
+        ctx.save();
+        for (let k = 0; k < 8; k++) {
+          const ang = k * (TAU / 8) + dissolveT * 2.4;
+          const r = 8 + dissolveT * 36;
+          const px = cl.x + Math.cos(ang) * r;
+          const py = cl.y - 22 - dissolveT * 24 + Math.sin(ang) * r * 0.55;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(ang + dissolveT * 4);
+          ctx.globalAlpha = 0.95 * (1 - dissolveT * 0.25);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.1;
+          ctx.fillRect(-7, -4.5, 14, 9);
+          ctx.strokeRect(-7, -4.5, 14, 9);
+          ctx.restore();
+        }
+        ctx.restore();
       }
     }
 
@@ -1463,10 +1513,12 @@
           ctx.beginPath();
           ctx.moveTo(up.trail[0].x, up.trail[0].y);
           for (let ti = 1; ti < up.trail.length; ti++) ctx.lineTo(up.trail[ti].x, up.trail[ti].y);
-          ctx.strokeStyle = isStrike
-            ? (up.fiery ? 'rgba(251, 146, 60, 0.85)' : 'rgba(254, 240, 138, 0.85)')
-            : `rgba(248, 250, 252, ${0.35 + chargeGlow * 0.45})`;
-          ctx.lineWidth = isStrike ? 4.2 : 2.6;
+          ctx.strokeStyle = up.fromClone
+            ? (isStrike ? 'rgba(224, 242, 254, 0.85)' : 'rgba(248, 250, 252, 0.55)')
+            : isStrike
+              ? (up.fiery ? 'rgba(251, 146, 60, 0.85)' : 'rgba(254, 240, 138, 0.85)')
+              : `rgba(248, 250, 252, ${0.35 + chargeGlow * 0.45})`;
+          ctx.lineWidth = isStrike ? (up.fromClone ? 3.2 : 4.2) : 2.6;
           ctx.lineCap = 'round';
           ctx.stroke();
           ctx.restore();
@@ -1476,14 +1528,14 @@
         ctx.save();
         ctx.translate(up.x, up.y);
         ctx.rotate(up.ang);
-        ctx.scale(isStrike ? 1.25 : 1.10, flutter * (isStrike ? 1.10 : 1.0));
-        ctx.fillStyle = isStrike && up.fiery ? '#fef08a' : '#ffffff';
-        ctx.strokeStyle = (isStrike || chargeGlow > 0.3) ? '#ea580c' : '#334155';
-        ctx.lineWidth = 1.5;
+        ctx.scale(isStrike ? 1.20 : 1.05, flutter * (isStrike ? 1.05 : 0.96));
+        ctx.fillStyle = (!up.fromClone && isStrike && up.fiery) ? '#fef08a' : '#ffffff';
+        ctx.strokeStyle = (!up.fromClone && (isStrike || chargeGlow > 0.3)) ? '#ea580c' : '#475569';
+        ctx.lineWidth = 1.4;
         ctx.fillRect(-10, -6.5, 20, 13);
         ctx.strokeRect(-10, -6.5, 20, 13);
-        // Glowing crimson explosive tag seal center
-        if (up.fiery || isStrike || chargeGlow > 0.4) {
+        // Glowing crimson explosive tag seal center (only for 600B ult sheets)
+        if (!up.fromClone && (up.fiery || isStrike || chargeGlow > 0.4)) {
           ctx.fillStyle = isStrike ? '#ef4444' : `rgba(239, 68, 68, ${0.45 + chargeGlow * 0.55})`;
           ctx.fillRect(-3.5, -3.5, 7, 7);
         }
@@ -1753,7 +1805,7 @@
         return { label: `紙片 ${ready}/${total}`, fraction: 1 - ready / total, ready, total };
       }
       if (mode === 'konan-600b') {
-        if (s.ultSwarm.length) return { label: '紙群齊攻', fraction: 0 };
+        if (s.ultSwarm.some(u => !u.fromClone)) return { label: '紙群齊攻', fraction: 0 };
         const rem = Math.max(0, s.cooldowns.sea600b || 0);
         const cd = profile(owner, move).cd || 25.5;
         return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
