@@ -169,10 +169,10 @@
         cd: 0,
         dmg: [24, 32, 41, 52, 66][L - 1] * atk,
         popDmg: [145, 190, 246, 315, 405][L - 1] * atk,
-        atkCd: Math.max(0.32, 0.56 - (L - 1) * 0.04),
+        atkCd: Math.max(0.46, 0.72 - (L - 1) * 0.05),
         hitsPerSheet: 2,
-        rechargeAttack: Math.max(1.15, (2.4 - (L - 1) * 0.15) * cdMul),
-        rechargeShield: Math.max(2.4, (5.4 - (L - 1) * 0.35) * cdMul),
+        rechargeAttack: Math.max(1.80, (3.4 - (L - 1) * 0.22) * cdMul),
+        rechargeShield: Math.max(3.80, (7.6 - (L - 1) * 0.45) * cdMul),
         range: 315,
       };
     }
@@ -184,7 +184,7 @@
       const count = Math.min(14, [4, 5, 6, 7, 8][L - 1] + Q);
       return {
         kind: 'shuriken', L, Q, count,
-        cd: Math.max(3.6, (6.8 - (L - 1) * 0.35) * cdMul),
+        cd: Math.max(5.5, (9.8 - (L - 1) * 0.50) * cdMul),
         dmg: [56, 72, 92, 118, 150][L - 1] * atk,
         range: 380,
       };
@@ -193,7 +193,7 @@
       const count = Math.min(14, [4, 5, 6, 7, 8][L - 1] + Q);
       return {
         kind: 'butterflies', L, Q, count,
-        cd: Math.max(5.5, (10.5 - (L - 1) * 0.55) * cdMul),
+        cd: Math.max(8.5, (15.0 - (L - 1) * 0.75) * cdMul),
         dmg: [125, 162, 208, 265, 340][L - 1] * atk,
         blastR: [76, 86, 96, 106, 118][L - 1],
         range: 430,
@@ -203,7 +203,7 @@
       const count = Math.min(4, (L >= 4 ? 2 : 1) + Q);
       return {
         kind: 'clone', L, Q, count,
-        cd: Math.max(9.0, (16.0 - (L - 1) * 0.70) * cdMul),
+        cd: Math.max(13.5, (23.0 - (L - 1) * 1.00) * cdMul),
         dmg: [680, 880, 1140, 1460, 1880][L - 1] * atk,
         radius: [205, 222, 240, 260, 282][L - 1],
         dur: 1.40,
@@ -228,21 +228,21 @@
       const rainCount = Math.min(18, [6, 8, 10, 12, 14][L - 1] + Q * 2);
       return {
         kind: 'spears', L, Q, count, rainCount,
-        cd: Math.max(8.5, (15.5 - (L - 1) * 0.75) * cdMul),
+        cd: Math.max(13.0, (22.5 - (L - 1) * 1.05) * cdMul),
         dmg: [240, 310, 395, 505, 640][L - 1] * atk,
         rainDmg: [140, 182, 234, 298, 380][L - 1] * atk,
         radius: [170, 188, 205, 224, 245][L - 1],
         range: 460,
       };
     }
-    // Lv.6 Finisher: Paper Person of God (600 Billion Paper Bombs + Climax Swirling Paper Swarm Mass-Strike!)
+    // Lv.8 Finisher: Paper Person of God (Pure Swirling Paper Swarm Mass-Strike!)
     const swarmCount = Math.min(72, [28, 34, 40, 48, 56][L - 1] + Q * 3);
     return {
       kind: 'sea600b', L, Q,
       isMax: L >= 5,
       swarmCount,
       swarmSearchR: 620,
-      cd: Math.max(16.5, (25.5 - (L - 1) * 0.90) * cdMul),
+      cd: Math.max(24.0, (36.0 - (L - 1) * 1.30) * cdMul),
       radius: [405, 440, 475, 515, 560][L - 1],
       barrageDmg: [300, 390, 500, 640, 820][L - 1] * atk,
       finisherDmg: [3800, 4900, 6300, 8100, 10400][L - 1] * atk,
