@@ -1,7 +1,7 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
-  // Public beta roster. Keep all definitions so hidden characters can return later.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024]);
+  // Public beta roster order: Naruto first, Jujutsu middle, LF2 last.
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30013,30014,30015,30018,30019,30020,30021]);
   const available=G.Catalog.isPlayable;
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
@@ -326,8 +326,9 @@
     picker.classList.remove('hidden');document.getElementById('naruto-close').hidden=!G.DB.save.partner;
     for(const b of grid.querySelectorAll('[data-naruto]'))b.classList.toggle('on',+b.dataset.naruto===G.DB.save.partner);
   };
-  for(const record of records.values()) {
-    if(!available(record.dex))continue;
+  for(const dex of availableDexes) {
+    const record=records.get(dex);
+    if(!record||!available(record.dex))continue;
     const button=document.createElement('button');button.className='naruto-card';button.dataset.naruto=record.dex;
     button.append(G.UI.spriteCanvas(record.dex,128,112,{dir:0,shadow:true}));
     button.insertAdjacentHTML('beforeend',`<b>${record.chinese}</b><small>${record.team}</small><span data-naruto-attack="${record.dex}"></span>`);
@@ -451,7 +452,7 @@
   document.getElementById('btn-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').onclick=G.Digimon.openPicker;
   document.getElementById('naruto-to-digimon').hidden=!G.Digimon.enabled;
-  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、乙骨憂太、石流龍、烏鷺亨子、宇智波斑、奈良鹿丸、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人、迪達拉、日向寧次。`;
+  picker.querySelector('.naruto-grid + .note').textContent=`${availableDexes.length} 位角色：鳴人、佐助、小李、我愛羅、天天、沛恩六道、手鞠、君麻呂、宇智波斑、奈良鹿丸、迪達拉、日向寧次、小南、乙骨憂太、石流龍、烏鷺亨子、Freeze 冰人、Firzen 冰火人、Julian 邪鬼、Firen 火人。`;
   document.getElementById('naruto-close').onclick=()=>{hideOverlays();G.Flow.goMenu();};
   const nav=document.createElement('button');nav.id='btn-naruto';nav.className='btn small gold';nav.textContent='跨界角色';nav.translate=true;nav.onclick=openPicker;
   document.getElementById('btn-settings').before(nav);
