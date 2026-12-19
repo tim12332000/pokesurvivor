@@ -24,7 +24,6 @@
     'konan-clone',
     'konan-angel',
     'konan-600b',
-    'konan-spears',
   ]);
 
   const states = new Map();
@@ -174,12 +173,12 @@
         perSheetShield,
         thunder: tp,
         cd: 0,
-        dmg: [24, 32, 41, 52, 66][L - 1] * atk,
+        dmg: [38, 50, 64, 82, 102][L - 1] * atk,
         popDmg: [145, 190, 246, 315, 405][L - 1] * atk,
         atkCd: Math.max(0.46, 0.72 - (L - 1) * 0.05),
-        hitsPerSheet: 2,
-        rechargeAttack: Math.max(1.80, (3.4 - (L - 1) * 0.22) * cdMul),
-        rechargeShield: Math.max(3.80, (7.6 - (L - 1) * 0.45) * cdMul),
+        hitsPerSheet: 1,
+        rechargeAttack: Math.max(2.60, (4.6 - (L - 1) * 0.30) * cdMul),
+        rechargeShield: Math.max(4.40, (8.4 - (L - 1) * 0.45) * cdMul),
         range: 315,
       };
     }
@@ -242,20 +241,7 @@
         unlocksSave: L >= 3,
       };
     }
-    if (mode === 'konan-spears') {
-      // Combined occasional grand skill: Piercing Origami Spears + Vertical Angel's Paper Rain!
-      const count = Math.min(8, [2, 2, 3, 3, 4][L - 1] + Q);
-      const rainCount = Math.min(18, [6, 8, 10, 12, 14][L - 1] + Q * 2);
-      return {
-        kind: 'spears', L, Q, count, rainCount,
-        cd: Math.max(13.0, (22.5 - (L - 1) * 1.05) * cdMul),
-        dmg: [240, 310, 395, 505, 640][L - 1] * atk,
-        rainDmg: [140, 182, 234, 298, 380][L - 1] * atk,
-        radius: [170, 188, 205, 224, 245][L - 1],
-        range: 460,
-      };
-    }
-    // Lv.8 Finisher: Paper Person of God (Pure Swirling Paper Swarm Mass-Strike!)
+    // Lv.7 Finisher: Paper Person of God (Pure Swirling Paper Swarm Mass-Strike!)
     const rawSwarm = Math.min(72, [28, 34, 40, 48, 56][L - 1] + Q * 3);
     const swarmCount = isSelfClone(a) ? Math.min(12, Math.max(6, Math.round(rawSwarm * 0.25))) : rawSwarm;
     return {
@@ -694,13 +680,6 @@
       }
     }
 
-    const mSpear = moveByMode(owner, 'konan-spears');
-    if (mSpear && s.cooldowns.spears <= 0) {
-      const p = profile(owner, mSpear);
-      if (castSpears(s, mSpear)) { s.cooldowns.spears = p.cd; mSpear.t = p.cd; }
-      else s.cooldowns.spears = 0.45;
-    }
-
     const m600 = moveByMode(owner, 'konan-600b');
     if (m600 && s.cooldowns.sea600b <= 0) {
       const p = profile(owner, m600);
@@ -1124,8 +1103,8 @@
     const tp = thunderProfile(owner);
     const shieldP = mShield ? profile(owner, mShield) : {
       count: 8 + tp.bonusSheets, perSheetShield: 16 + tp.bonusShield, thunder: tp,
-      dmg: 24 * (owner.atk || 1), atkCd: 0.56,
-      hitsPerSheet: 2, rechargeAttack: 2.4, rechargeShield: 5.4, range: 315,
+      dmg: 38 * (owner.atk || 1), atkCd: 0.56,
+      hitsPerSheet: 1, rechargeAttack: 4.6, rechargeShield: 8.4, range: 315,
     };
     const wantGuards = shieldP.count;
     while (s.paperGuards.length < wantGuards) {
@@ -2245,7 +2224,6 @@
     G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙飛機齊飛數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
-    G.JujutsuGrowth.registerQuantityConsumer('konan-spears', (player, move) => ({ 紙矛齊射數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-600b', (player, move) => ({ 終結紙群數: profile(player, move).swarmCount }));
   }
 
@@ -2326,7 +2304,6 @@
         'konan-ice-paper': 'icePaper',
         'konan-butterflies': 'butterflies',
         'konan-clone': 'clone',
-        'konan-spears': 'spears',
       };
       const cdKey = cdMap[mode];
       if (cdKey) {
