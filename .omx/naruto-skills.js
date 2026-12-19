@@ -858,14 +858,13 @@
     ['naruto-konan-butterflies','式紙之舞・紙蝶群','butterflies',3,15.0,125,'【Lv.3 偶發追蹤紙蝶】每 15 秒自袖口釋放成群發光純白摺紙蝴蝶（數量卡 +1），優雅追蹤敵群並炸出大片起爆火光！'],
     ['naruto-konan-thunder-shield','式紙雷盾・紫電舞紙','thunder-shield',4,0,34,'【Lv.4 雷系紙盾進化】為舞紙群注入高壓雷電！紙盾上限額外 +1～4 片，紙片斬擊附帶真實雷屬性傷害與 1～3 目標連鎖閃電麻痺；受擊格擋時觸發周身雷電反擊（冷卻 2.5 秒），全身環繞跳動電弧！'],
     ['naruto-konan-clone','紙分身・式紙散化','clone',5,23.0,680,'【Lv.5 偶發聚怪＋式紙散化】每 23 秒原地留下純白紙分身吸引敵潮並賦予 45% 式紙減傷，1.4 秒後優雅散化成 12～28 片純白式紙（吃數量卡）自動飛向附近敵人斬擊！'],
-    ['naruto-konan-spears','式紙之舞・紙矛暴雨','spears',6,22.5,240,'【Lv.6 偶發紙矛齊射＋天降暴雨】每 22.5 秒同步射出貫穿巨型紙矛（吃忍具連彈）並在敵群上方降下垂直紙矛暴雨，雙重引爆全場起爆符！'],
-    ['naruto-konan-angel','神之紙者・天使降臨','angel',7,0,0,'【Lv.7 常駐紙天使雙翼覺醒】永久展開層疊白紙天使雙翼無腳懸浮飛行，舞紙群數量與攻速大幅強化、移速 +14%～26%、暴擊 +18%～38%、全紙技增傷；Lv.3 解鎖致命傷害「式紙散化」無敵重生保命！'],
-    ['naruto-konan-600b','神之紙者・紙海齊攻','600b',8,36.0,3800,'【Lv.8 終極大範圍紙群奧義】每 36 秒召喚 28～72 片巨量起爆式紙群（吃數量卡）在空間成群高速旋轉蓄勢，大範圍鎖定全場敵人一次性齊撲總攻引爆並吸滿寶石！']
+    ['naruto-konan-angel','神之紙者・天使降臨','angel',6,0,0,'【Lv.6 常駐紙天使雙翼覺醒】永久展開層疊白紙天使雙翼無腳懸浮飛行，舞紙群數量與攻速大幅強化、移速 +14%～26%、暴擊 +18%～38%、全紙技增傷；Lv.3 解鎖致命傷害「式紙散化」無敵重生保命！'],
+    ['naruto-konan-600b','神之紙者・紙海齊攻','600b',7,36.0,3800,'【Lv.7 終極大範圍紙群奧義】每 36 秒召喚 28～72 片巨量起爆式紙群（吃數量卡）在空間成群高速旋轉蓄勢，大範圍鎖定全場敵人一次性齊撲總攻引爆並吸滿寶石！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of konanDesigns){
     const design={
-      name,mode:'konan-'+key,icon:id,type:key==='ice-paper'?'ice':key==='thunder-shield'?'electric':key==='angel'||key==='paper-shield'||key==='spears'?'flying':'fire',learnLevel,cd,dmg,
-      range:key==='600b'||key==='spears'?450:key==='butterflies'?420:360,
+      name,mode:'konan-'+key,icon:id,type:key==='ice-paper'?'ice':key==='thunder-shield'?'electric':key==='angel'||key==='paper-shield'?'flying':'fire',learnLevel,cd,dmg,
+      range:key==='600b'?450:key==='butterflies'?420:360,
       radius:key==='600b'?270:key==='clone'?185:key==='paper-shield'||key==='thunder-shield'?165:key==='ice-paper'?145:115,
       passive:true,autoCast:key!=='angel'&&key!=='paper-shield'&&key!=='thunder-shield',
       ups:konanUps.map((u,idx)=>({...u,t:
@@ -876,7 +875,6 @@
         key==='butterflies'?'追蹤紙蝶數量、爆破半徑與火焰傷害提升':
         key==='clone'?'紙分身誘餌聚怪範圍與散化紙片威力大幅提升；Lv.4 雙分身':
         key==='angel'?(idx===1?'【Lv.3 覺醒】解鎖致命傷害「式紙散化・天使重生」保命；舞紙群強化':'天使雙翼移速、暴擊、全紙技與舞紙群威力強化'):
-        key==='spears'?'貫穿紙矛與天降紙矛暴雨波數與爆破傷害大幅提升':
         '紙海齊攻召喚紙片數量、大範圍索敵與總攻爆破傷害大幅提升',
         m:key==='angel'||key==='thunder-shield'||key==='ice-paper'?{}:{...u.m}
       })),
@@ -893,7 +891,6 @@
       'butterflies':['.kk......kk.','kwwk....kwwk','kwwwk..kwwwk','kwwwwkkwwwwk','.kwwrwwrwwk.','..kwwkkwwk..','.kwwrwwrwwk.','kwwwwkkwwwwk','kwwwk..kwwwk','.kwwk..kwwk.','..kk....kk..','............'],
       'clone':['....kkkk....','...kwwwwk...','..kwppppwk..','..kwwwwwwk..','...kwwwwk...','..kkwwwwkk..','.kwwrwwrwwk.','.kwwwwwwwwk.','..kwwkkwwk..','..kww..wwk..','...kk..kk...','............'],
       'angel':['kk........kk','kwwk....kwwk','kwwwk..kwwwk','kwwwwkkwwwwk','kwwwwwwwwwwk','.kwwwwwwwwk.','.kwwwkkwwwk.','..kww..wwk..','..kww..wwk..','...kk..kk...','............','............'],
-      'spears':['.........kk.','........kwwk','.......kwwwk','......kwwwwk','.....kwwwwwk','....kwwwwkk.','...kwwwwk...','..kwwwwk....','.kwwwwk.....','kwwwwk......','.kkkk.......','............'],
       '600b':['..kkkkkkkk..','.krrrrrrrrk.','kryyyyyyyyrk','kryrkrrkryrk','kryrrkkrryrk','kryrkrrkryrk','kryrrkkrryrk','kryrkrrkryrk','kryyyyyyyyrk','.krrrrrrrrk.','..kkkkkkkk..','............']
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#bae6fd',p:'#a78bfa',r:'#ef4444',y:'#fde047'},outline:true,rows:konanIcons[key]};

@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.19-7e74663d",
-  "sourceCommit": "a45923caf6e38236356ce4d7fafc13a45459c939",
+  "version": "v2026.12.19-a5e8751d",
+  "sourceCommit": "665f01342a2b35c2fcd8f223d8f593a3746ea79e",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "78f2118ef799322487b9730b05d83acf737e2163",
+  "previousStaticCommit": "73ebe1c5f166ec81f41f96e57c2cdc2b016efdd4",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "52f92635e4bc688e5367e8f77d33738577e896cd7c89945fc33d5a2c82190371",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "75fe92fb3eb4d7819c597d9e8d27d322d3249e95881470a3fa1e7f0cf63cac52",
+    ".omx/digimon.html": "8196331ed94e283e35d989bf0b83977328f1dfdfe56bd03c629ab1d2ec446608",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -51,7 +51,7 @@
     ".omx/naruto-gaara.js": "a631705db86b3548027e3ca5cb138aae68b040f9437af651a82324dc0781ecd1",
     ".omx/naruto-gates.js": "7dd727fe6456fa7d8782f2a9597e61e9257a34eb09c2d7f53a6bb3ce3c10334f",
     ".omx/naruto-kimimaro.js": "2146743c86658103bfd6aaf09b337e12dc516405c2f5a842b3d2ecdbf2f5e2f6",
-    ".omx/naruto-konan.js": "478e1304e700c7c21afac6ab4e6a4394b12575881d90462fa24ca0e2c501cc61",
+    ".omx/naruto-konan.js": "6ef0bf45acc2e3dacd23f78446c12d687fd23fc659bd5e3adc142e437c7a53e7",
     ".omx/naruto-kusanagi.js": "6692edcb87fa5cc295a6af9c3e18a2b3c5bd169b206b27dd9fa6c13f1c596a5e",
     ".omx/naruto-lee-drunken.js": "bc9f87a1590310ed7e964d8c4be0e96df8467f69793914a97ebc495cefdc2346",
     ".omx/naruto-lee-pursuit.js": "5c3c184edbfc4731999f6743d127fee6bb70b22d566b4b32674b99ef7d2cee5e",
@@ -77,7 +77,7 @@
     ".omx/naruto-shikamaru-orbs.js": "770ca70857486270591e09a69530e38b1e3f94afaba0c547efc826eae168b205",
     ".omx/naruto-shikamaru.js": "9410c655d60b87d92626e9273266f5e7a16c33d02a059a903787f0966480b69c",
     ".omx/naruto-skills-en.js": "ecb8a09f496db0c122260f9934d9380422843e6fb3d4ecba6ba252d13d184fe0",
-    ".omx/naruto-skills.js": "a54afbd27996b363d0f857f0a0300b20aece7aea2ca9d8e060c11b0b4bdadcb0",
+    ".omx/naruto-skills.js": "4c856606853c556514a4644d9deff70738a7138139354b65fc02ab5464dab514",
     ".omx/naruto-summoning.js": "a679aca6f2c73b85c3d799774036a872aba557c93706a0cbe613a4681ab676fe",
     ".omx/naruto-support.js": "cf3754461200d5540097c65aa0a920dd229e4335bf42aca9fa3a4bd47bb94ed9",
     ".omx/naruto-temari-reflect.js": "fb28d72e12a5894f1f7e42230d6472e104e2a9a75b86a45a78d42f3c7381e029",
@@ -168,7 +168,7 @@
     "js/systems/interact.js": "32e393649cc40431f515ef4ccc65f754cf0489369f0b0e947a17a1b0bc7f8fb2",
     "js/systems/judgment.js": "a92b09a88d04946407b6a6400093daf658711cbb23cd5b53b69583b5b359be2a",
     "js/systems/levelup.js": "0677efe20592f0a4ce1bb80122b68650c77b62ce70989d02ad2450e2d408e9d2",
-    "js/systems/ninja-tool-bounce.js": "cc6b5d91d5b3fe88b6995b1d04e04ca77b243e5e1b0f8c9e6555b1ea765e8ddf",
+    "js/systems/ninja-tool-bounce.js": "9d782ff509767e2173b2d1ee7433ad62c1cd35deeb01cc8f41b2312646934d99",
     "js/systems/pain-vfx/absorb.js": "079a7229f2c1cf61b4b6e5fd347887257afc56e322aeeffafd59bdb14bd2d52d",
     "js/systems/pain-vfx/basic.js": "9e9378a8a285918281543b24ef04444216ac530becccc2a1ed123f31a6050003",
     "js/systems/pain-vfx/gravity.js": "40f8c692c177a4617d771f07025076bd21d131425f1f3b87040716f11c0e6d42",
@@ -202,6 +202,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "470ecb755df67757ab5eaf16e9e66583eff4508954fa00cfb4b3cb2d43426988"
+    "version.json": "d98bf3fff9cbe74c228bbeb871ba02c76a13737f0fbf14a2608889b78024aa49"
   }
 }
