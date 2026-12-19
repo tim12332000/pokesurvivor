@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'neji-frames.json?v=neji20261216v3';
+  const META_URL = BASE + 'neji-frames.json?v=neji20261220v4';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
   const BACK_WALK = ['backIdle', 'backRun1', 'backIdle', 'backRun2'];
@@ -28,7 +28,7 @@
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(async meta => {
         metadata = meta;
-        const ver = '?v=neji20261216v2';
+        const ver = '?v=neji20261220v4';
         const [bodyImg, propsImg] = await Promise.all([
           loadImage(BASE + meta.sheets.body.source + ver),
           loadImage(BASE + meta.sheets.props.source + ver),
@@ -117,7 +117,8 @@
     ctx.globalAlpha *= options.alpha ?? 1;
     if (facing.flipX) ctx.scale(-1, 1);
     if (state === 'faint') ctx.scale(1, 0.45);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     const src = options.flash ? whiteSheet(images.body) : images.body;
     ctx.drawImage(
       src, sx, sy, sw, sh,

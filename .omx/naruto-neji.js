@@ -31,6 +31,7 @@
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
   const alive = a => !!a && !a.dead && a.hp > 0;
   const valid = a => alive(a) && (a === G.Game.player || !!G.SelfClones?.isActor?.(a)) && (a.mon?.dex ?? a.dex) === DEX;
+  const isSelfClone = a => !!G.SelfClones?.isActor?.(a);
   const rank = m => clamp(Math.floor(m?.lvl || 1), 1, 5);
   const isBossEnemy = e => !!(e && (e.boss || e.legend || e.judge));
   const isStrongEnemy = e => !!(e && (e.boss || e.legend || e.judge || e.elite));
@@ -138,8 +139,8 @@
       return {
         kind: 'gentle', L, Q, count,
         cd: Math.max(1.15, (2.25 - (L - 1) * 0.12) * cdMul),
-        dmg: [36, 46, 58, 72, 90][L - 1] * atk,
-        popDmg: [90, 118, 152, 195, 250][L - 1] * atk,
+        dmg: [28, 40, 56, 76, 102][L - 1] * atk,
+        popDmg: [68, 102, 148, 210, 290][L - 1] * atk,
         range: 165, // Authentic close-range Gentle Fist!
       };
     }
@@ -266,8 +267,8 @@
     const sealedMul = (s.byakugan.active && mk && mk.until > s.clock) ? (1 + s.byakugan.sealedBonus * (boss ? 0.35 : 1)) : 1;
     // Standard 10s-20s first-boss TTK scaling while keeping 100% full horde-clearing dopamine!
     const bossScale = boss
-      ? (moveId === 'naruto-neji-64palms' ? 0.17 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm') ? 0.32 : 0.38)
-      : (strong ? 0.70 : 1);
+      ? (moveId === 'naruto-neji-64palms' ? 0.16 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm') ? 0.24 : 0.26)
+      : (strong ? 0.72 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
     // Martial-Arts Close-Combat Mastery: +30% bonus damage when striking enemies within melee range (<=165px)!
@@ -298,11 +299,7 @@
         deal(s, e, popDmg, 'fighting', 65, enemy.x, enemy.y, moveId, '#38bdf8');
         if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.30 : 0.85, 1.0);
       }
-      // Close-combat sustain: bursting Tenketsu restores 1.2% max HP (throttled to 1.5s for balanced tension)
-      if (s.clock - s.lastHealAt >= 1.5 && s.owner && s.owner.hp > 0 && s.owner.hp < s.owner.maxHp) {
-        s.lastHealAt = s.clock;
-        s.owner.hp = Math.min(s.owner.maxHp, s.owner.hp + Math.max(1, s.owner.maxHp * 0.012));
-      }
+      // Balanced combat tension: Tenketsu burst no longer grants free full-run sustain (Kaiten 65% DR & Lv.3 Byakugan save handle defense!)
       // Byakugan Meridian Chain: rupture arcs to nearest neighbor within 155px!
       if (allowChain && s.byakugan.active) {
         const nextTgt = enemiesIn(enemy.x, enemy.y, 155)
@@ -512,42 +509,42 @@
       pulseRing: 0,
     };
     spawnBaguaPillars(s, cx, cy, p.radius, false);
-    s.darkSky = { age: 0, life: s.domain.life * 0.90 };
+    if (!isSelfClone(s.owner)) s.darkSky = { age: 0, life: s.domain.life * 0.90 };
     setPose(s, 'palms64', s.domain.life * 0.88, 0);
     playSfxThrottled(s, 'level', 0.3);
     return true;
   }
 
-  // True Anime Kaiten: Reflects enemy projectiles 180 degrees BACK at enemies!
+  // True Anime Kaiten & Air Wall: Reflects/Crushes REAL hostile G.Projectiles.all() 180 degrees BACK at enemies!
   function reflectEnemyBulletsIn(s, cx, cy, r, mRot, destroyOnly = false) {
-    const pools = [G.Combat?.projs, G.Combat?.enemyProjs, G.EnemyMgr?.projs];
+    const projAll = G.Projectiles?.all?.();
+    if (!projAll) return 0;
     let reflected = 0;
-    for (const arr of pools) {
-      if (!Array.isArray(arr)) continue;
-      for (let i = arr.length - 1; i >= 0; i--) {
-        const b = arr[i];
-        if (!b || b.friendly || b.owner === G.Game.player) continue;
-        if (b.enemy || b.fromEnemy || b.hostile) {
-          if (dist(cx, cy, b.x, b.y) <= r) {
-            if (!destroyOnly) {
-              const ang = Math.atan2(b.y - cy, b.x - cx);
-              const spd = Math.max(320, Math.hypot(b.vx || 0, b.vy || 0) * 1.4);
-              s.shots.push({
-                kind: 'reflected', m: mRot, dmg: 120 * (s.owner.atk || 1),
-                x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-                angle: ang, age: 0, maxAge: 1.0, radius: 24, size: 42, pierce: 2, knock: 90,
-                tenketsuAdd: 1, hitSet: new Set(),
-              });
-              reflected++;
-            }
-            spawnSpark(s, b.x, b.y, '#fef08a', 5);
-            arr.splice(i, 1);
-          }
+    for (const b of [...projAll]) {
+      if (!b || b.friendly !== false || b.unblockable || b.guardUnblockable || b.uninterceptable ||
+          b.hazard || b.laser || b.beam || b.ground || b.orb) continue;
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+      const hitR = r + Math.max(0, b.r || 6);
+      if (dist(cx, cy, b.x, b.y) <= hitR) {
+        if (!destroyOnly) {
+          // Aim reflected golden-cyan chakra bolt at nearest enemy within 360px, or 180 degrees back!
+          const retarget = enemiesIn(b.x, b.y, 360).sort((a, e2) => dist(b.x, b.y, a.x, a.y) - dist(b.x, b.y, e2.x, e2.y))[0];
+          const ang = retarget ? Math.atan2(retarget.y - b.y, retarget.x - b.x) : Math.atan2(b.y - cy, b.x - cx);
+          const spd = Math.max(380, Math.hypot(b.vx || 0, b.vy || 0) * 1.55);
+          s.shots.push({
+            kind: 'reflected', m: mRot, dmg: 145 * (s.owner.atk || 1),
+            x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            angle: ang, age: 0, maxAge: 1.05, radius: 26, size: 46, pierce: 2, knock: 105,
+            tenketsuAdd: 1, hitSet: new Set(),
+          });
+          reflected++;
         }
+        spawnSpark(s, b.x, b.y, destroyOnly ? '#bae6fd' : '#fde047', 6);
+        G.Projectiles.remove(b);
       }
     }
-    if (reflected > 0 && G.FX?.dmgText) {
-      G.FX.dmgText(cx, cy - 58, '彈反！', '#fde047');
+    if (reflected > 0 && G.FX?.dmgText && !isSelfClone(s.owner)) {
+      G.FX.dmgText(cx, cy - 58, '回天彈反！', '#fde047');
     }
     return reflected;
   }
@@ -1228,16 +1225,22 @@
         alpha: 0.90 * fade,
         smooth: true,
       });
-      // Dual high-speed 2.5D chakra spiral ribbons orbiting the Kaiten dome (turns golden when charged!)
+      // Triple high-speed 2.5D chakra spiral ribbons + outer wind-pressure ring orbiting the Kaiten dome (turns golden when charged!)
       ctx.save();
-      ctx.globalAlpha = 0.78 * fade;
-      const charged = rot.charge >= 5;
-      for (let k = 0; k < 2; k++) {
-        const startA = rot.age * (13 + rot.charge * 0.6) + k * Math.PI;
-        ctx.strokeStyle = charged ? (k === 0 ? '#fef08a' : '#f59e0b') : (k === 0 ? '#e0f2fe' : '#38bdf8');
-        ctx.lineWidth = charged ? 4.5 : 3.5;
+      ctx.globalAlpha = 0.84 * fade;
+      const charged = rot.charge >= 4;
+      // Expanding ground wind dust ring
+      ctx.strokeStyle = charged ? 'rgba(253, 224, 71, 0.55)' : 'rgba(186, 230, 253, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(s.owner.x, s.owner.y + 4, rot.radius * 1.08 * pulse, rot.radius * 0.58 * pulse, 0, 0, TAU);
+      ctx.stroke();
+      for (let k = 0; k < 3; k++) {
+        const startA = rot.age * (14 + rot.charge * 0.7) * (k === 1 ? -1 : 1) + k * 2.1;
+        ctx.strokeStyle = charged ? (k === 0 ? '#fef08a' : k === 1 ? '#38bdf8' : '#f59e0b') : (k === 0 ? '#ffffff' : k === 1 ? '#38bdf8' : '#bae6fd');
+        ctx.lineWidth = charged ? 4.8 : 3.8;
         ctx.beginPath();
-        ctx.ellipse(s.owner.x, s.owner.y - 16 - k * 14, rot.radius * 0.98, rot.radius * 0.44, 0, startA, startA + 2.0);
+        ctx.ellipse(s.owner.x, s.owner.y - 12 - k * 12, rot.radius * (1.02 - k * 0.14), rot.radius * (0.46 - k * 0.06), 0, startA, startA + 2.3);
         ctx.stroke();
       }
       ctx.restore();
@@ -1267,11 +1270,17 @@
     for (const fx of s.execFx) {
       const p = clamp(fx.age / fx.life, 0, 1);
       const a = 1 - p;
-      const len = 38 + p * 54;
+      const len = 42 + p * 64;
       ctx.save();
       ctx.globalAlpha = a;
+      // Expanding emerald-gold meridian rupture ring
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 4 * a + 1;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y + 8, 22 + p * 68, (22 + p * 68) * 0.58, 0, 0, TAU);
+      ctx.stroke();
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 6 * a + 1.5;
+      ctx.lineWidth = 7 * a + 1.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(fx.x - len, fx.y - len * 0.65);
@@ -1280,7 +1289,7 @@
       ctx.lineTo(fx.x - len, fx.y + len * 0.65);
       ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5 * a + 0.8;
+      ctx.lineWidth = 3 * a + 0.8;
       ctx.stroke();
       ctx.restore();
     }
@@ -1331,12 +1340,42 @@
         const wx = w.cx + nx * curDist * side;
         const wy = w.cy + ny * curDist * side;
         const faceAng = Math.atan2(-ny * side, -nx * side);
+        // Translucent glowing cyan-white compressed air barrier wall
+        ctx.save();
+        ctx.translate(wx, wy - 10);
+        ctx.rotate(faceAng);
+        ctx.globalAlpha = 0.68 * fade;
+        const wallH = 128 + prog * 36;
+        const grad = ctx.createLinearGradient(-22, 0, 18, 0);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        grad.addColorStop(0.55, 'rgba(125, 211, 252, 0.72)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0.96)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-22, -wallH * 0.5, 40, wallH);
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(16, -wallH * 0.52);
+        ctx.lineTo(16, wallH * 0.52);
+        ctx.stroke();
+        ctx.restore();
         G.NejiArt?.drawProp(ctx, 'vacuumWall', wx, wy - 10, {
-          size: 118 + prog * 28,
+          size: 124 + prog * 30,
           rotation: faceAng,
-          alpha: 0.92 * fade,
+          alpha: 0.94 * fade,
           smooth: true,
         });
+      }
+      if (w.clashed) {
+        const cp = clamp((w.age - w.clashAt) / Math.max(0.05, w.life - w.clashAt), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = (1 - cp) * 0.85;
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 6 * (1 - cp) + 1.5;
+        ctx.beginPath();
+        ctx.ellipse(w.cx, w.cy, w.radius * (0.35 + cp * 0.75), w.radius * (0.22 + cp * 0.45), 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -1518,9 +1557,41 @@
   const prevTick = C.tick, prevClear = C.clearFields;
   const prevDrawGround = C.drawGroundFields, prevDrawAir = C.drawAirFields;
 
+  // Pre-resolve bullet reflection/crushing so hostile projectiles hitting active Kaiten or Air Wall are deflected BEFORE hurting Neji!
+  function preResolveReflect(owner) {
+    if (!valid(owner) || G.Game?.state !== 'playing' || owner.frozen) return;
+    const s = stateFor(owner);
+    if (!s) return;
+    if (s.rotation) {
+      const ref = reflectEnemyBulletsIn(s, owner.x, owner.y, s.rotation.radius, s.rotation.m, false);
+      if (ref > 0) {
+        s.rotation.charge = Math.min(12, s.rotation.charge + ref * 2);
+        s.rotation.radius = s.rotation.baseRadius * (1 + s.rotation.charge * 0.042);
+      }
+    }
+    for (const w of s.airWalls) {
+      if (w.clashed) continue;
+      const prog = clamp(w.age / w.clashAt, 0, 1);
+      const curDist = w.radius * (1 - prog * 0.92);
+      const nx = Math.cos(w.axis), ny = Math.sin(w.axis);
+      for (const side of [-1, 1]) {
+        reflectEnemyBulletsIn(s, w.cx + nx * curDist * side, w.cy + ny * curDist * side, 62, w.m, true);
+      }
+    }
+  }
+
+  const prevResolve = C.resolve;
   C.clearFields = function (...args) {
     clear();
     return prevClear.apply(this, args);
+  };
+  C.resolve = function (dt, pl, ...rest) {
+    const p = pl || G.Game?.player;
+    if (valid(p)) preResolveReflect(p);
+    if (p === G.Game?.player) {
+      for (const cl of G.SelfClones?.actors?.() || []) if (valid(cl)) preResolveReflect(cl);
+    }
+    return prevResolve.call(this, dt, pl, ...rest);
   };
   C.tick = function (dt, pl, ...rest) {
     const res = prevTick.call(this, dt, pl, ...rest);
@@ -1559,8 +1630,8 @@
       const s = stateFor(this);
       if (s) {
         if (s.clock < s.invulnUntil) return;
-        // Close-combat Gentle Fist deflection: -18% damage taken while fighting enemies up close!
-        if (enemiesIn(this.x, this.y, 165).length) dmg = dmg * 0.82;
+        // Close-combat Gentle Fist deflection: -10% damage taken while fighting enemies up close!
+        if (enemiesIn(this.x, this.y, 165).length) dmg = dmg * 0.90;
         if (s.rotation) dmg = dmg * (1 - s.rotation.p.dr);
         const mBya = moveByMode(this, 'neji-byakugan');
         if (mBya && !s.byakugan.saveUsed && rank(mBya) >= 3 && this.hp - dmg <= 0) {
@@ -1586,11 +1657,29 @@
     statusFor: (owner, move) => {
       const s = stateFor(owner);
       if (!s) return null;
-      if (move?.digiMode === 'neji-rotation' && s.rotation) {
-        return { label: '回天彈反', fraction: 1 - s.rotation.age / s.rotation.ttl };
+      const mode = move?.digiMode;
+      if (mode === 'neji-rotation' && s.rotation) {
+        return { label: `回天 ${s.rotation.charge > 0 ? '+' + s.rotation.charge : '彈反'}`, fraction: 1 - s.rotation.age / s.rotation.ttl };
       }
-      if (move?.digiMode === 'neji-64palms' && s.domain) {
-        return { label: '八卦領域', fraction: 1 - s.domain.age / s.domain.life };
+      if (mode === 'neji-64palms' && s.domain) {
+        return { label: `${s.domain.hitCount}掌`, fraction: 1 - s.domain.age / s.domain.life };
+      }
+      if (mode === 'neji-byakugan') {
+        return { label: s.byakugan.active ? '白眼開' : '待機', fraction: 0 };
+      }
+      const cdMap = {
+        'neji-gentle-fist': 'gentle',
+        'neji-air-palm': 'airPalm',
+        'neji-rotation': 'rotation',
+        'neji-vacuum-wall': 'vacuum',
+        'neji-64palms': 'palms64',
+        'neji-air-wall': 'airWall',
+      };
+      const cdKey = cdMap[mode];
+      if (cdKey) {
+        const rem = Math.max(0, s.cooldowns[cdKey] || 0);
+        const cd = profile(owner, move).cd || 5;
+        return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
       }
       return { label: s.byakugan.active ? '白眼開' : '柔拳', fraction: 0 };
     },
