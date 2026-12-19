@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'konan-frames.json?v=konan20261219v7';
+  const META_URL = BASE + 'konan-frames.json?v=konan20261219v36';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1'];
   const BACK_WALK = ['backIdle', 'backRun1'];

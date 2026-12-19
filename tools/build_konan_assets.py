@@ -21,6 +21,7 @@ SOURCES = {
     'body': ('body-v3-chibi.jpg', BRAIN_DIR / 'konan_body_v3_chibi_1797622554467.jpg'),
     'angel': ('angel-v3-chibi.jpg', BRAIN_DIR / 'angel_v3_chibi_v3_1797622637209.jpg'),
     'props': ('props-v1.jpg', SRC_DIR / 'props-v1.jpg'),
+    'plane': ('plane-v1.jpg', Path(r'C:\Users\Tim\.gemini\antigravity\brain\510c346e-9678-4f30-beb3-f2b0b420a631\konan_paper_airplane_v1_1797685710269.jpg')),
 }
 
 BODY_GRID_KEYS = [
@@ -207,14 +208,18 @@ def pack_char_sheet(
     return sheet_meta, portrait_cell
 
 
-def pack_props(src: Path) -> dict:
+def pack_props(src: Path, plane_src: Path) -> dict:
     rgba = remove_magenta_bg_flood(Image.open(src), aggressive_holes=True)
     cells = extract_grid(rgba, 4, 2, min_area=14)
     assert len(cells) == len(PROP_KEYS) == 8
+    plane_rgba = remove_magenta_bg_flood(Image.open(plane_src), aggressive_holes=True)
+    plane_cells = extract_grid(plane_rgba, 1, 1, min_area=20)
+    all_keys = PROP_KEYS + ['paperPlane']
+    all_cells = cells + [plane_cells[0]]
     cw, ch = 128, 128
-    atlas = Image.new('RGBA', (cw * 4, ch * 2), (0, 0, 0, 0))
+    atlas = Image.new('RGBA', (cw * 4, ch * 3), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
-    for idx, (key, arr) in enumerate(zip(PROP_KEYS, cells)):
+    for idx, (key, arr) in enumerate(zip(all_keys, all_cells)):
         ah, aw, _ = arr.shape
         fit = min((cw - 6) / aw, (ch - 6) / ah)
         nw, nh = max(1, round(aw * fit)), max(1, round(ah * fit))
@@ -242,7 +247,7 @@ def main() -> None:
     paths = ensure_sources()
     body, portrait_cell = pack_char_sheet(paths['body'], paths['angel'], 'atlas-v1.png', body_height=90)
     portrait = pack_portrait_from_cell(portrait_cell, paths['body'])
-    props = pack_props(paths['props'])
+    props = pack_props(paths['props'], paths['plane'])
     meta = {
         'version': 3,
         'dex': 30024,
