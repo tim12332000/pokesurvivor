@@ -109,6 +109,7 @@
         shieldBroken: false,
         lastHealAt: -99,
         lastChainAt: -99,
+        lastCounterAt: -99,
         darkSky: null,
         lastSfxAt: new Map(),
       };
@@ -131,12 +132,12 @@
     const atk = a?.atk ?? 1;
     return {
       active: true, L, moveId: m.id,
-      bonusSheets: [3, 4, 5, 6, 7][L - 1],
-      bonusShield: [4, 6, 8, 10, 12][L - 1],
-      boltDmg: [22, 30, 40, 52, 68][L - 1] * atk,
+      bonusSheets: [1, 2, 2, 3, 4][L - 1],
+      bonusShield: 0,
+      boltDmg: [14, 19, 25, 33, 43][L - 1] * atk,
       chains: [1, 1, 2, 2, 3][L - 1],
-      chainR: [135, 148, 162, 176, 192][L - 1],
-      counterDmg: [95, 130, 170, 220, 285][L - 1] * atk,
+      chainR: [125, 136, 148, 160, 175][L - 1],
+      counterDmg: [55, 75, 100, 130, 165][L - 1] * atk,
     };
   }
 
@@ -167,7 +168,7 @@
       const tp = thunderProfile(a);
       const rawCount = Math.min(88, [8, 11, 14, 18, 22][L - 1] + angelLvl * 2 + tp.bonusSheets + Q * 3);
       const count = isSelfClone(a) ? Math.min(12, Math.max(4, Math.round(rawCount * 0.35))) : rawCount;
-      const perSheetShield = Math.round(14 + (L - 1) * 4 + tp.bonusShield + Math.max(1, a?.level || 1) * 1.6);
+      const perSheetShield = Math.round(6 + (L - 1) * 1.8 + Math.max(1, a?.level || 1) * 0.45);
       return {
         kind: 'paperShield', L, Q, count,
         perSheetShield,
@@ -2094,10 +2095,7 @@
 
   // Register Quantity +1 consumers for Konan skills (Paper Shield Swarm gets +3 sheets/pick up to 80!)
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('konan-paper-shield', (player, move) => {
-      const p = profile(player, move);
-      return { 舞紙盾紙片數: p.count, 紙盾總承傷: Math.round(p.count * p.perSheetShield) };
-    });
+    G.JujutsuGrowth.registerQuantityConsumer('konan-paper-shield', (player, move) => ({ 舞紙盾紙片數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙飛機齊飛數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
@@ -2105,7 +2103,8 @@
     G.JujutsuGrowth.registerQuantityConsumer('konan-600b', (player, move) => ({ 終結紙群數: profile(player, move).swarmCount }));
   }
 
-  // Gaara-Style Real Consumable Paper Shield Absorption + Paper Decoy 45% DR + Lv.3 Paper Angel "Paper Scatter" lethal-save!
+  // Paper Decoy 45% DR + Thunder Shield counter-shock (2.5s CD) + Lv.3 Paper Angel "Paper Scatter" lethal-save!
+  // (Paper Shield guardians intercept hostile projectiles in mid-air like Gaara's sand guards; direct body hits deal normal damage!)
   if (G.Player?.prototype?.hurt) {
     const origHurt = G.Player.prototype.hurt;
     G.Player.prototype.hurt = function (dmg, ...rest) {
@@ -2113,42 +2112,18 @@
       if (s) {
         if (s.clock < s.invulnUntil) return;
         if (s.clock < s.paperDrUntil) dmg = dmg * 0.55;
-        // Real Gaara-style shield consumption: ready paper sheets absorb 100% incoming damage until broken!
-        const readyGuards = s.paperGuards.filter(g => g.ready);
-        if (readyGuards.length > 0 && dmg > 0 && !(this.invuln > 0)) {
-          const mShield = moveByMode(this, 'konan-paper-shield');
-          const sp = mShield ? profile(this, mShield) : { perSheetShield: 16, rechargeShield: 5.4 };
-          const totalShield = readyGuards.length * sp.perSheetShield;
-          const absorbed = Math.min(totalShield, dmg);
-          const consumed = Math.min(readyGuards.length, Math.max(1, Math.ceil(absorbed / sp.perSheetShield)));
-          for (let k = 0; k < consumed; k++) {
-            readyGuards[k].ready = false;
-            readyGuards[k].recharge = sp.rechargeShield;
-            readyGuards[k].maxRecharge = sp.rechargeShield;
-          }
-          s.shieldFlash = 0.28;
-          s.shieldBroken = (readyGuards.length - consumed) <= 0;
-          spawnPaperFlakes(s, this.x, this.y, Math.min(18, 4 + consumed * 2), s.shieldBroken);
-          playSfxThrottled(s, 'hit', 0.12);
-          // Thunder Paper Shield counter-shock on damage absorb!
+        if (dmg > 0 && !(this.invuln > 0)) {
           const tpHurt = thunderProfile(this);
-          if (tpHurt.active) {
-            const shockTargets = enemiesIn(this.x, this.y, 195).slice(0, 5);
+          if (tpHurt.active && s.clock - s.lastCounterAt >= 2.5) {
+            s.lastCounterAt = s.clock;
+            s.shieldFlash = 0.24;
+            const shockTargets = enemiesIn(this.x, this.y, 175).slice(0, 3);
             for (const se of shockTargets) {
-              deal(s, se, tpHurt.counterDmg, 'electric', 160, this.x, this.y, tpHurt.moveId, '#38bdf8');
-              if (se.applySlow) se.applySlow(isStrongEnemy(se) ? 0.25 : 0.65, 0.65);
-              pushLightningArc(s, this.x, this.y - 18, se.x, se.y - 12, { color: '#38bdf8', core: '#fef08a', width: 3.4, life: 0.28 });
+              deal(s, se, tpHurt.counterDmg, 'electric', 130, this.x, this.y, tpHurt.moveId, '#38bdf8');
+              if (se.applySlow) se.applySlow(isStrongEnemy(se) ? 0.20 : 0.50, 0.50);
+              pushLightningArc(s, this.x, this.y - 18, se.x, se.y - 12, { color: '#38bdf8', core: '#fef08a', width: 3.2, life: 0.26 });
             }
           }
-          if (absorbed >= dmg - 1e-6) {
-            this.invuln = Math.max(this.invuln || 0, 0.36);
-            if (G.FX?.dmgText) {
-              G.FX.dmgText(this.x, this.y - 54, s.shieldBroken ? '紙盾破碎！' : (tpHurt.active ? `雷盾 -${consumed}` : `紙盾 -${consumed}`), s.shieldBroken ? '#fca5a5' : (tpHurt.active ? '#7dd3fc' : '#e2e8f0'));
-            }
-            return;
-          }
-          dmg = Math.max(1, dmg - absorbed);
-          if (G.FX?.dmgText) G.FX.dmgText(this.x, this.y - 54, tpHurt.active ? '雷盾過載破碎！' : '紙盾破碎！', '#fca5a5');
         }
         const mAngel = moveByMode(this, 'konan-angel');
         if (mAngel && !s.angel.saveUsed && rank(mAngel) >= 3 && this.hp - dmg <= 0) {
