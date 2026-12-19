@@ -493,8 +493,11 @@
         m, p: { dmg: p.rainDmg },
         x: tgt.x + Math.cos(ang) * rr,
         y: tgt.y + Math.sin(ang) * rr * 0.65,
-        delay: 0.12 + i * 0.055,
-        fallAge: 0, fallDur: 0.24, hit: false,
+        delay: 0.14 + i * 0.065,
+        maxDelay: 0.14 + i * 0.065,
+        fallAge: 0, fallDur: 0.46,
+        stickAge: 0, stickDur: 0.65,
+        hit: false,
       });
     }
     if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 64, '式紙・紙矛暴雨！', '#f8fafc');
@@ -838,21 +841,29 @@
       }
     }
 
-    // Update Falling Paper Rain Spears
+    // Update Falling Paper Rain Spears (fall -> impact -> stick into ground as a spear forest -> dissolve!)
     for (let i = s.rains.length - 1; i >= 0; i--) {
       const rn = s.rains[i];
       if (rn.delay > 0) { rn.delay -= dt; continue; }
-      rn.fallAge += dt;
-      if (rn.fallAge >= rn.fallDur) {
-        for (const e of enemiesIn(rn.x, rn.y, 76)) {
-          deal(s, e, rn.p.dmg, 'fire', 65, rn.x, rn.y, rn.m.id, '#fb923c');
-          addPaperTag(s, e, 2, rn.m.id);
-          if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.20 : 0.65, 1.2);
+      if (!rn.hit) {
+        rn.fallAge += dt;
+        if (rn.fallAge >= rn.fallDur) {
+          rn.hit = true;
+          for (const e of enemiesIn(rn.x, rn.y, 76)) {
+            deal(s, e, rn.p.dmg, 'fire', 65, rn.x, rn.y, rn.m.id, '#fb923c');
+            addPaperTag(s, e, 2, rn.m.id);
+            if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.20 : 0.65, 1.2);
+          }
+          s.bursts.push({ x: rn.x, y: rn.y, size: 84, age: 0, life: 0.30, key: 'paperExplosion' });
+          spawnPaperFlakes(s, rn.x, rn.y, 5, false);
+          playSfxThrottled(s, 'hit', 0.10);
         }
-        s.bursts.push({ x: rn.x, y: rn.y, size: 78, age: 0, life: 0.30, key: 'paperExplosion' });
-        spawnPaperFlakes(s, rn.x, rn.y, 4, true);
-        playSfxThrottled(s, 'hit', 0.10);
-        s.rains.splice(i, 1);
+      } else {
+        rn.stickAge = (rn.stickAge || 0) + dt;
+        if (rn.stickAge >= (rn.stickDur || 0.65)) {
+          spawnPaperFlakes(s, rn.x, rn.y - 18, 3, false);
+          s.rains.splice(i, 1);
+        }
       }
     }
 
@@ -1695,24 +1706,91 @@
       ctx.restore();
     }
 
-    // 6. Vertical Falling Angel's Paper Rain Spears!
+    // 6. High-Visibility Slanted Paper Spear Rain + Grounded Spear Forest!
+    const rainAng = Math.PI * 0.44; // dramatic slanted rainstorm angle (~79 deg)
+    const rainCos = Math.cos(rainAng), rainSin = Math.sin(rainAng);
     for (const rn of s.rains) {
-      if (rn.delay > 0) continue;
-      const p = clamp(rn.fallAge / rn.fallDur, 0, 1);
-      // Target ground shadow ring
-      ctx.save();
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(rn.x, rn.y, 18 * p + 6, (18 * p + 6) * 0.6, 0, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
-      const sy = rn.y - (1 - p) * 210;
-      G.KonanArt?.drawProp(ctx, 'paperSpear', rn.x, sy, {
-        size: 64,
-        rotation: Math.PI * 0.5,
-        smooth: true,
-      });
+      if (rn.delay > 0) {
+        // Early telegraph ring on ground before spear drops
+        const dp = 1 - clamp(rn.delay / Math.max(0.14, rn.maxDelay || 0.4), 0, 1);
+        ctx.save();
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.30 + dp * 0.45})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(rn.x, rn.y, 26 - dp * 8, (26 - dp * 8) * 0.54, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (!rn.hit) {
+        const p = clamp(rn.fallAge / rn.fallDur, 0, 1);
+        const ease = p * p; // accelerates as it plunges down!
+        const distBack = (1 - ease) * 380;
+        const sx = rn.x - rainCos * distBack;
+        const sy = rn.y - rainSin * distBack;
+        // Ground target ring + inner shadow
+        ctx.save();
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.15 + ease * 0.28})`;
+        ctx.beginPath();
+        ctx.ellipse(rn.x, rn.y, 14 + ease * 8, (14 + ease * 8) * 0.54, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(rn.x, rn.y, 22 - ease * 8, (22 - ease * 8) * 0.54, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+        // Bright 140px sky-piercing white/cyan wind streak behind each plunging spear!
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(sx - rainCos * 140, sy - rainSin * 140);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(sx - rainCos * 115, sy - rainSin * 115);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.restore();
+        G.KonanArt?.drawProp(ctx, 'paperSpear', sx, sy, {
+          size: 92,
+          rotation: rainAng,
+          smooth: true,
+        });
+      } else {
+        // Spear stuck firmly in the ground, vibrating slightly before dissolving into paper flakes!
+        const sp = clamp((rn.stickAge || 0) / (rn.stickDur || 0.65), 0, 1);
+        const alpha = sp > 0.68 ? (1 - sp) / 0.32 : 1;
+        const vib = sp < 0.18 ? Math.sin(sp * 90) * 0.06 * (1 - sp / 0.18) : 0;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Ground impact shock ring
+        if (sp < 0.32) {
+          const rp = sp / 0.32;
+          ctx.strokeStyle = `rgba(248, 250, 252, ${0.85 * (1 - rp)})`;
+          ctx.lineWidth = 2.6 * (1 - rp * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(rn.x, rn.y, 12 + rp * 34, (12 + rp * 34) * 0.52, 0, 0, TAU);
+          ctx.stroke();
+        }
+        // Dark ground crack / shadow at spear base
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(rn.x, rn.y, 14, 7, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        // Draw spear embedded tip-down into (rn.x, rn.y)
+        G.KonanArt?.drawProp(ctx, 'paperSpear', rn.x - rainCos * 26, rn.y - rainSin * 26, {
+          size: 88,
+          rotation: rainAng + vib,
+          alpha,
+          smooth: true,
+        });
+      }
     }
 
     // 7. Paper Explosion & Detonation Shockwaves
