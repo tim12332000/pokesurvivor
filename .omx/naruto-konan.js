@@ -1564,89 +1564,31 @@
     // 4. Flying Origami Paper Planes & Massive Piercing Paper Spears
     for (const sh of s.shots) {
       if (sh.kind === 'plane') {
-        const bank = 1 - Math.abs(Math.sin(sh.age * 6.5)) * 0.14;
+        const bank = 1 - Math.abs(Math.sin(sh.age * 6.5)) * 0.12;
         ctx.save();
         ctx.translate(sh.x, sh.y);
         ctx.rotate(sh.angle);
-        // Subtle ground shadow offset underneath for unmistakable 2.5D gliding presence
-        ctx.save();
-        ctx.translate(0, 14);
-        ctx.scale(1, 0.45);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        // Soft 2.5D ground shadow underneath
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
         ctx.beginPath();
-        ctx.moveTo(24, 0);
-        ctx.lineTo(-18, 16);
-        ctx.lineTo(-11, 0);
-        ctx.lineTo(-18, -16);
-        ctx.closePath();
+        ctx.ellipse(-2, 13, 20, 7, 0, 0, TAU);
         ctx.fill();
-        ctx.restore();
-        // Bright wind slipstream ribbons trailing off both wingtips
+        // Clean twin wingtip wind slipstream ribbons
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.80)';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(-54, -10 * bank); ctx.lineTo(-16, -12 * bank);
-        ctx.moveTo(-54, 10 * bank); ctx.lineTo(-16, 12 * bank);
+        ctx.moveTo(-48, -9 * bank); ctx.lineTo(-16, -9 * bank);
+        ctx.moveTo(-48, 9 * bank); ctx.lineTo(-16, 9 * bank);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.60)';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(-42, 0); ctx.lineTo(-14, 0);
-        ctx.stroke();
-        // Large, high-contrast folded white origami paper airplane
-        ctx.scale(1, bank);
-        // Outer luminous rim for clear visibility over grass & dirt
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.lineWidth = 4.6;
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.lineTo(-20, 19);
-        ctx.lineTo(-12, 0);
-        ctx.lineTo(-20, -19);
-        ctx.closePath();
-        ctx.stroke();
-        // Lower shaded wing (crisp cool ice-white)
-        ctx.fillStyle = '#dbeafe';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.lineTo(-20, 19);
-        ctx.lineTo(-11, 3.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Upper bright wing (pure white)
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.lineTo(-20, -19);
-        ctx.lineTo(-11, -3.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Center fuselage fold crease
-        ctx.fillStyle = '#93c5fd';
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.lineTo(-12, 4.5);
-        ctx.lineTo(-16, 0);
-        ctx.lineTo(-12, -4.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        // Small crimson origami seal stripe near nose for anime Konan flair & contrast
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.moveTo(14, 0);
-        ctx.lineTo(6, -4.2);
-        ctx.lineTo(3, 0);
-        ctx.lineTo(6, 4.2);
-        ctx.closePath();
-        ctx.fill();
         ctx.restore();
+        // High-res cel-shaded folded white origami paper airplane sprite!
+        G.KonanArt?.drawProp(ctx, 'paperPlane', sh.x, sh.y, {
+          size: 62,
+          rotation: sh.angle,
+          tiltY: 1,
+          smooth: true,
+        });
         continue;
       }
       const len = sh.kind === 'spear' ? 54 : 26;
@@ -2156,7 +2098,7 @@
       const p = profile(player, move);
       return { 舞紙盾紙片數: p.count, 紙盾總承傷: Math.round(p.count * p.perSheetShield) };
     });
-    G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙手裡劍齊射數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('konan-shuriken', (player, move) => ({ 紙飛機齊飛數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-butterflies', (player, move) => ({ 追蹤紙蝶數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-clone', (player, move) => ({ 紙分身誘餌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('konan-spears', (player, move) => ({ 紙矛齊射數: profile(player, move).count }));

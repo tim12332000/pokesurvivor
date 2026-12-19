@@ -280,7 +280,7 @@
     },
     "props": {
       "source": "konan/props-v1.png",
-      "sha256": "f0aed282706484bebcab4c0fd1b65b42c37daea177460fe276918fe3790c2072",
+      "sha256": "99c5d17d2c4301173fdfd06cb5abc36431bed4fa1453527274c1f179a968e3a5",
       "frames": {
         "paperShuriken": {
           "rect": [
@@ -393,6 +393,20 @@
           ],
           "visibleWidth": 122,
           "visibleHeight": 121
+        },
+        "paperPlane": {
+          "rect": [
+            0,
+            256,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 57
         }
       }
     }
