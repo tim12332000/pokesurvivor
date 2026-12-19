@@ -1131,20 +1131,38 @@
     }
     if (s.paperGuards.length > wantGuards) s.paperGuards.length = wantGuards;
 
-    // Collect blockable hostile projectiles within 260px for paper sheet interception
+    // Collect blockable hostile projectiles from G.Projectiles.all() (exact Gaara NarutoSandGuard criteria!)
     const hostileProjs = [];
-    for (const arr of [G.Combat?.projs, G.Combat?.enemyProjs, G.EnemyMgr?.projs]) {
-      if (!Array.isArray(arr)) continue;
-      for (const b of arr) {
-        if (b && !b.friendly && b.owner !== owner && (b.enemy || b.fromEnemy || b.hostile) && dist(owner.x, owner.y, b.x, b.y) <= 260) {
-          hostileProjs.push({ arr, b });
+    const projAll = G.Projectiles?.all?.();
+    if (projAll) {
+      for (const b of projAll) {
+        if (b && b.friendly === false && !b.unblockable && !b.guardUnblockable && !b.uninterceptable &&
+            !b.hazard && !b.laser && !b.beam && !b.ground && !b.orb &&
+            Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.vx) && Number.isFinite(b.vy) &&
+            dist(owner.x, owner.y, b.x, b.y) <= 360) {
+          hostileProjs.push(b);
         }
       }
     }
     const guardTargets = enemiesIn(owner.x, owner.y, shieldP.range).filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e));
     const guardDmg = shieldP.dmg;
     const guardMoveId = mShield ? mShield.id : 'naruto-konan';
-    const claimedBullets = new Set();
+
+    // Pair each hostile projectile with the nearest available ready paper sheet (like Gaara's sand guard!)
+    const projAssign = new Map();
+    const assignedSheets = new Set();
+    for (const b of hostileProjs) {
+      let bestG = null, bestD = Infinity;
+      for (const g of s.paperGuards) {
+        if (!g.ready || assignedSheets.has(g)) continue;
+        const dd = dist(g.x, g.y, b.x, b.y);
+        if (dd < bestD) { bestD = dd; bestG = g; }
+      }
+      if (bestG) {
+        projAssign.set(bestG, b);
+        assignedSheets.add(bestG);
+      }
+    }
 
     let readyCountNow = 0;
     for (let gi = 0; gi < s.paperGuards.length; gi++) {
@@ -1169,20 +1187,18 @@
       readyCountNow++;
       if (g.atkCd > 0) g.atkCd = Math.max(0, g.atkCd - dt);
 
-      // Priority 1: Intercept incoming hostile projectile!
-      let goalX = null, goalY = null, interceptObj = null;
-      for (const item of hostileProjs) {
-        if (claimedBullets.has(item.b)) continue;
-        if (dist(g.x, g.y, item.b.x, item.b.y) <= 185) {
-          claimedBullets.add(item.b);
-          interceptObj = item;
-          goalX = item.b.x; goalY = item.b.y;
-          break;
-        }
+      // Priority 1: Intercept assigned incoming hostile projectile!
+      let goalX = null, goalY = null;
+      const interceptBullet = projAssign.get(g) || null;
+      if (interceptBullet) {
+        // Lead the projectile slightly for crisp mid-air interception
+        const lead = Math.min(0.14, dist(g.x, g.y, interceptBullet.x, interceptBullet.y) / Math.max(200, (owner.spd || 130) + 380));
+        goalX = interceptBullet.x + (interceptBullet.vx || 0) * lead;
+        goalY = interceptBullet.y + (interceptBullet.vy || 0) * lead;
       }
       // Priority 2: Swoop in graceful streams to slash nearby enemies & stick paper tags!
       let attackTgt = null;
-      if (!interceptObj && guardTargets.length) {
+      if (!interceptBullet && guardTargets.length) {
         attackTgt = guardTargets[gi % guardTargets.length];
         const swirlA = s.clock * 4.5 + gi * 1.1;
         goalX = attackTgt.x + Math.cos(swirlA) * 14;
@@ -1197,25 +1213,33 @@
         goalY = owner.y - 18 + Math.sin(oa) * rad * 0.64;
       }
 
-      const spd = (owner.spd || 130) + (interceptObj ? 290 : 225);
+      const spd = (owner.spd || 130) + (interceptBullet ? 380 : 225);
       const dx = goalX - g.x, dy = goalY - g.y;
       const d = Math.hypot(dx, dy) || 1;
       const desiredVx = (dx / d) * spd;
       const desiredVy = (dy / d) * spd;
-      g.vx += (desiredVx - g.vx) * Math.min(1, dt * 8.5);
-      g.vy += (desiredVy - g.vy) * Math.min(1, dt * 8.5);
+      const accel = interceptBullet ? 18 : 8.5;
+      g.vx += (desiredVx - g.vx) * Math.min(1, dt * accel);
+      g.vy += (desiredVy - g.vy) * Math.min(1, dt * accel);
       g.x += g.vx * dt;
       g.y += g.vy * dt;
       g.angle = Math.atan2(g.vy, g.vx);
 
-      if (interceptObj && dist(g.x, g.y, interceptObj.b.x, interceptObj.b.y) <= 24) {
-        const idxB = interceptObj.arr.indexOf(interceptObj.b);
-        if (idxB >= 0) interceptObj.arr.splice(idxB, 1);
+      const hitR = interceptBullet ? (26 + Math.max(0, interceptBullet.r || 6)) : 0;
+      if (interceptBullet && dist(g.x, g.y, interceptBullet.x, interceptBullet.y) <= hitR) {
+        G.Projectiles?.remove?.(interceptBullet);
         g.ready = false;
         g.recharge = shieldP.rechargeShield;
         g.maxRecharge = shieldP.rechargeShield;
-        spawnPaperFlakes(s, g.x, g.y, 5, false);
-        playSfxThrottled(s, 'hit', 0.16);
+        s.shieldFlash = 0.22;
+        spawnPaperFlakes(s, interceptBullet.x, interceptBullet.y, 7, false);
+        if (tp.active) {
+          pushLightningArc(s, owner.x, owner.y - 16, interceptBullet.x, interceptBullet.y, { color: '#38bdf8', core: '#ffffff', width: 2.4, life: 0.18 });
+        }
+        if (G.FX?.dmgText && !isSelfClone(owner)) {
+          G.FX.dmgText(interceptBullet.x, interceptBullet.y - 14, tp.active ? '雷紙攔截！' : '紙盾攔截！', tp.active ? '#7dd3fc' : '#e2e8f0');
+        }
+        playSfxThrottled(s, 'hit', 0.14);
       } else if (attackTgt && g.atkCd <= 0 && dist(g.x, g.y, attackTgt.x, attackTgt.y) <= 28) {
         g.atkCd = shieldP.atkCd;
         deal(s, attackTgt, guardDmg, tp.active ? 'electric' : 'flying', 26, g.x, g.y, guardMoveId, tp.active ? '#7dd3fc' : (g.fiery ? '#fb923c' : '#f8fafc'));
@@ -2064,14 +2088,58 @@
     }
   }
 
+  // Pre-resolve projectile sweep so fast hostile bullets crossing any ready Paper Shield guardian are intercepted BEFORE hitting Konan!
+  function preResolveIntercept(owner) {
+    if (!valid(owner) || G.Game?.state !== 'playing' || owner.frozen) return;
+    const s = stateFor(owner);
+    if (!s || !s.paperGuards.length) return;
+    const projAll = G.Projectiles?.all?.();
+    if (!projAll) return;
+    const mShield = moveByMode(owner, 'konan-paper-shield');
+    const sp = mShield ? profile(owner, mShield) : { rechargeShield: 7.6 };
+    const tp = thunderProfile(owner);
+    for (const b of [...projAll]) {
+      if (!b || b.friendly !== false || b.unblockable || b.guardUnblockable || b.uninterceptable ||
+          b.hazard || b.laser || b.beam || b.ground || b.orb) continue;
+      const hitR = 26 + Math.max(0, b.r || 6);
+      for (const g of s.paperGuards) {
+        if (!g.ready) continue;
+        if (dist(g.x, g.y, b.x, b.y) <= hitR) {
+          G.Projectiles.remove(b);
+          g.ready = false;
+          g.recharge = sp.rechargeShield;
+          g.maxRecharge = sp.rechargeShield;
+          s.shieldFlash = 0.22;
+          spawnPaperFlakes(s, b.x, b.y, 7, false);
+          if (tp.active) {
+            pushLightningArc(s, owner.x, owner.y - 16, b.x, b.y, { color: '#38bdf8', core: '#ffffff', width: 2.4, life: 0.18 });
+          }
+          if (G.FX?.dmgText && !isSelfClone(owner)) {
+            G.FX.dmgText(b.x, b.y - 14, tp.active ? '雷紙攔截！' : '紙盾攔截！', tp.active ? '#7dd3fc' : '#e2e8f0');
+          }
+          playSfxThrottled(s, 'hit', 0.14);
+          break;
+        }
+      }
+    }
+  }
+
   // Hook G.Combat lifecycle (forwarding ALL arguments!)
   const C = G.Combat;
-  const prevTick = C.tick, prevClear = C.clearFields;
+  const prevTick = C.tick, prevResolve = C.resolve, prevClear = C.clearFields;
   const prevDrawGround = C.drawGroundFields, prevDrawAir = C.drawAirFields;
 
   C.clearFields = function (...args) {
     clear();
     return prevClear.apply(this, args);
+  };
+  C.resolve = function (dt, pl, ...rest) {
+    const p = pl || G.Game?.player;
+    if (valid(p)) preResolveIntercept(p);
+    if (p === G.Game?.player) {
+      for (const cl of G.SelfClones?.actors?.() || []) if (valid(cl)) preResolveIntercept(cl);
+    }
+    return prevResolve.call(this, dt, pl, ...rest);
   };
   C.tick = function (dt, pl, ...rest) {
     const res = prevTick.call(this, dt, pl, ...rest);
