@@ -1219,16 +1219,33 @@
         alpha: 0.55 * fade,
         smooth: true,
       });
+      // Semi-transparent 3D Kaiten chakra dome so Neji remains clearly visible spinning inside!
       G.NejiArt?.drawProp(ctx, 'kaitenDome', s.owner.x, s.owner.y - 24, {
         size: rot.radius * 1.78 * pulse,
         flipX: Math.floor(rot.age * 18) % 2 === 1,
-        alpha: 0.90 * fade,
+        alpha: 0.36 * fade,
         smooth: true,
       });
-      // Triple high-speed 2.5D chakra spiral ribbons + outer wind-pressure ring orbiting the Kaiten dome (turns golden when charged!)
+      // Translucent radial glass-shell rim + triple high-speed outer chakra spiral ribbons (clear center, vivid rim!)
       ctx.save();
-      ctx.globalAlpha = 0.84 * fade;
       const charged = rot.charge >= 4;
+      const domeG = ctx.createRadialGradient(
+        s.owner.x, s.owner.y - 22, rot.radius * 0.28,
+        s.owner.x, s.owner.y - 22, rot.radius * 0.98 * pulse
+      );
+      domeG.addColorStop(0, 'rgba(224, 242, 254, 0.03)');
+      domeG.addColorStop(0.68, charged ? 'rgba(253, 224, 71, 0.14)' : 'rgba(56, 189, 248, 0.14)');
+      domeG.addColorStop(1, charged ? 'rgba(253, 224, 71, 0.46)' : 'rgba(186, 230, 253, 0.48)');
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = domeG;
+      ctx.beginPath();
+      ctx.arc(s.owner.x, s.owner.y - 22, rot.radius * 0.96 * pulse, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = charged ? 'rgba(254, 240, 138, 0.78)' : 'rgba(224, 242, 254, 0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.86 * fade;
       // Expanding ground wind dust ring
       ctx.strokeStyle = charged ? 'rgba(253, 224, 71, 0.55)' : 'rgba(186, 230, 253, 0.45)';
       ctx.lineWidth = 3;

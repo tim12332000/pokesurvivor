@@ -24,7 +24,7 @@ OUT_DIR = ROOT / 'art-review' / 'neji'
 PORTRAIT_OUT = ROOT / '.omx' / 'naruto' / 'portraits' / 'neji.png'
 
 SOURCES = {
-    'body': ('body-v2-cel.jpg', BRAIN / 'neji_shippuden_sprite_sheet_1797707869937.jpg'),
+    'body': ('body-v3-chibi.jpg', BRAIN / 'neji_shippuden_super_chibi_sheet_v2_1797749021110.jpg'),
     'props': ('props-v2.jpg', BRAIN / 'neji_vfx_sheet_1797423772218.jpg'),
 }
 
