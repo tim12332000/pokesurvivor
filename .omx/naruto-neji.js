@@ -1212,52 +1212,89 @@
       const p = clamp(rot.age / rot.ttl, 0, 1);
       const fade = p > 0.82 ? (1 - p) / 0.18 : 1;
       const pulse = 1 + Math.sin(rot.age * 28) * 0.04;
-      G.NejiArt?.drawProp(ctx, 'tenketsuMark', s.owner.x, s.owner.y + 4, {
-        size: rot.radius * 1.85,
-        tiltY: 0.56,
-        rotation: rot.age * 11,
-        alpha: 0.55 * fade,
-        smooth: true,
-      });
-      // Semi-transparent 3D Kaiten chakra dome so Neji remains clearly visible spinning inside!
-      G.NejiArt?.drawProp(ctx, 'kaitenDome', s.owner.x, s.owner.y - 24, {
-        size: rot.radius * 1.78 * pulse,
-        flipX: Math.floor(rot.age * 18) % 2 === 1,
-        alpha: 0.36 * fade,
-        smooth: true,
-      });
-      // Translucent radial glass-shell rim + triple high-speed outer chakra spiral ribbons (clear center, vivid rim!)
-      ctx.save();
+      // True 2.5D Semi-Transparent Hemispherical Kaiten Dome resting on an elliptical ground base!
+      const cx = s.owner.x;
+      const baseY = s.owner.y + 6;
+      const rx = rot.radius * 0.98 * pulse;
+      const ryBase = rx * 0.52;      // Ground ellipse vertical radius (2.5D perspective foreshortening)
+      const domeH = rx * 0.92;       // Hemisphere height rising above ground base
       const charged = rot.charge >= 4;
+
+      // 1. Ground-plane rotating chakra wind ring + subtle prop aura
+      G.NejiArt?.drawProp(ctx, 'tenketsuMark', cx, baseY, {
+        size: rot.radius * 1.92,
+        tiltY: 0.52,
+        rotation: rot.age * 11,
+        alpha: 0.52 * fade,
+        smooth: true,
+      });
+
+      // 2. Soft translucent prop vortex compressed into 2.5D dome proportion (keeps center Neji clearly visible!)
+      G.NejiArt?.drawProp(ctx, 'kaitenDome', cx, baseY - domeH * 0.42, {
+        size: rot.radius * 1.72 * pulse,
+        tiltY: 0.78,
+        flipX: Math.floor(rot.age * 18) % 2 === 1,
+        alpha: 0.28 * fade,
+        smooth: true,
+      });
+
+      ctx.save();
+      // 3. True 2.5D hemispherical glass shell path: upper dome arch + front elliptical ground curve
+      const traceDome = () => {
+        ctx.beginPath();
+        // Upper hemisphere arch from right ground edge (0) over top (-PI/2) to left ground edge (-PI)
+        ctx.ellipse(cx, baseY, rx, domeH, 0, 0, Math.PI, true);
+        // Front half of elliptical ground base from left (PI) across front (+PI/2) back to right (0)
+        ctx.ellipse(cx, baseY, rx, ryBase, 0, Math.PI, 0, true);
+        ctx.closePath();
+      };
+
       const domeG = ctx.createRadialGradient(
-        s.owner.x, s.owner.y - 22, rot.radius * 0.28,
-        s.owner.x, s.owner.y - 22, rot.radius * 0.98 * pulse
+        cx, baseY - domeH * 0.48, rx * 0.14,
+        cx, baseY - domeH * 0.22, rx * 1.04
       );
-      domeG.addColorStop(0, 'rgba(224, 242, 254, 0.03)');
-      domeG.addColorStop(0.68, charged ? 'rgba(253, 224, 71, 0.14)' : 'rgba(56, 189, 248, 0.14)');
-      domeG.addColorStop(1, charged ? 'rgba(253, 224, 71, 0.46)' : 'rgba(186, 230, 253, 0.48)');
+      domeG.addColorStop(0, 'rgba(240, 249, 255, 0.04)');
+      domeG.addColorStop(0.58, charged ? 'rgba(253, 224, 71, 0.12)' : 'rgba(56, 189, 248, 0.14)');
+      domeG.addColorStop(0.86, charged ? 'rgba(251, 191, 36, 0.30)' : 'rgba(125, 211, 252, 0.32)');
+      domeG.addColorStop(1, charged ? 'rgba(254, 240, 138, 0.56)' : 'rgba(224, 242, 254, 0.58)');
+
       ctx.globalAlpha = fade;
+      traceDome();
       ctx.fillStyle = domeG;
-      ctx.beginPath();
-      ctx.arc(s.owner.x, s.owner.y - 22, rot.radius * 0.96 * pulse, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = charged ? 'rgba(254, 240, 138, 0.78)' : 'rgba(224, 242, 254, 0.72)';
-      ctx.lineWidth = 2.6;
+
+      // Crisp luminous 2.5D dome rim highlight
+      ctx.strokeStyle = charged ? 'rgba(254, 240, 138, 0.85)' : 'rgba(224, 242, 254, 0.80)';
+      ctx.lineWidth = 2.8;
       ctx.stroke();
 
-      ctx.globalAlpha = 0.86 * fade;
-      // Expanding ground wind dust ring
-      ctx.strokeStyle = charged ? 'rgba(253, 224, 71, 0.55)' : 'rgba(186, 230, 253, 0.45)';
-      ctx.lineWidth = 3;
+      // 4. Elliptical ground-contact dust & wind pressure ring
+      ctx.globalAlpha = 0.72 * fade;
+      ctx.strokeStyle = charged ? 'rgba(253, 224, 71, 0.65)' : 'rgba(186, 230, 253, 0.62)';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.ellipse(s.owner.x, s.owner.y + 4, rot.radius * 1.08 * pulse, rot.radius * 0.58 * pulse, 0, 0, TAU);
+      ctx.ellipse(cx, baseY, rx * 1.06, ryBase * 1.06, 0, 0, TAU);
       ctx.stroke();
-      for (let k = 0; k < 3; k++) {
-        const startA = rot.age * (14 + rot.charge * 0.7) * (k === 1 ? -1 : 1) + k * 2.1;
-        ctx.strokeStyle = charged ? (k === 0 ? '#fef08a' : k === 1 ? '#38bdf8' : '#f59e0b') : (k === 0 ? '#ffffff' : k === 1 ? '#38bdf8' : '#bae6fd');
-        ctx.lineWidth = charged ? 4.8 : 3.8;
+
+      // 5. Stacked 2.5D latitude chakra swirl ribbons wrapping around the hemisphere from base to crown!
+      ctx.lineCap = 'round';
+      const levels = [
+        { hFrac: 0.06, rFrac: 0.99, spd: 14.5, w: 4.4, col: charged ? '#fef08a' : '#ffffff' },
+        { hFrac: 0.36, rFrac: 0.91, spd: -12.5, w: 4.0, col: charged ? '#38bdf8' : '#38bdf8' },
+        { hFrac: 0.66, rFrac: 0.70, spd: 16.0, w: 3.4, col: charged ? '#f59e0b' : '#bae6fd' },
+        { hFrac: 0.88, rFrac: 0.38, spd: -18.0, w: 2.6, col: '#ffffff' },
+      ];
+      for (let k = 0; k < levels.length; k++) {
+        const lv = levels[k];
+        const ly = baseY - domeH * lv.hFrac;
+        const lrx = rx * lv.rFrac;
+        const lry = ryBase * lv.rFrac;
+        const a0 = rot.age * (lv.spd + (lv.spd > 0 ? 1 : -1) * rot.charge * 0.6) + k * 1.7;
+        ctx.globalAlpha = 0.84 * fade;
+        ctx.strokeStyle = lv.col;
+        ctx.lineWidth = charged ? lv.w + 0.8 : lv.w;
         ctx.beginPath();
-        ctx.ellipse(s.owner.x, s.owner.y - 12 - k * 12, rot.radius * (1.02 - k * 0.14), rot.radius * (0.46 - k * 0.06), 0, startA, startA + 2.3);
+        ctx.ellipse(cx, ly, lrx, lry, 0, a0, a0 + 2.45);
         ctx.stroke();
       }
       ctx.restore();
