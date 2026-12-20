@@ -4,8 +4,8 @@
   "slug": "neji",
   "portrait": {
     "source": ".omx/naruto/portraits/neji.png",
-    "sourceSha256": "f88dceac693f111e3f44308679672dd8a70f0be7aedb4120554d832dbe12acce",
-    "sha256": "702cbc76b0951e42b300595e1ee0c34f06fa6424ab719ee1994b0fed34c8c970",
+    "sourceSha256": "dccd15a5f4c6627936b6951dedc525d8ce0462735eb18ecb8190c5e6f7bc0a4b",
+    "sha256": "768df45f351f7dc570933f9c654223e347bf0623b7092286027c1adc091b1e02",
     "size": [
       96,
       112
@@ -19,7 +19,7 @@
     "body": {
       "source": "neji/atlas-v1.png",
       "bodyHeight": 140,
-      "sha256": "b8d3f4716986c5667802dbf285fa0a8449ca3a5dcbda0b6976d076763e209cf0",
+      "sha256": "2845db37db7f151c54941b01debd29f0004c393890cb0d5e06fcacc787835471",
       "frames": {
         "idle": {
           "rect": [
@@ -33,8 +33,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 90,
-          "visibleHeight": 138
+          "visibleWidth": 101,
+          "visibleHeight": 136
         },
         "run1": {
           "rect": [
@@ -48,8 +48,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 88,
-          "visibleHeight": 137
+          "visibleWidth": 98,
+          "visibleHeight": 136
         },
         "run2": {
           "rect": [
@@ -63,8 +63,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 96,
-          "visibleHeight": 133
+          "visibleWidth": 97,
+          "visibleHeight": 136
         },
         "cast": {
           "rect": [
@@ -78,7 +78,7 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 102,
+          "visibleWidth": 113,
           "visibleHeight": 136
         },
         "frontIdle": {
@@ -93,8 +93,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 65,
-          "visibleHeight": 142
+          "visibleWidth": 67,
+          "visibleHeight": 141
         },
         "frontRun1": {
           "rect": [
@@ -109,7 +109,7 @@
           ],
           "bodyHeight": 140,
           "visibleWidth": 68,
-          "visibleHeight": 143
+          "visibleHeight": 141
         },
         "frontRun2": {
           "rect": [
@@ -123,8 +123,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 73,
-          "visibleHeight": 140
+          "visibleWidth": 68,
+          "visibleHeight": 142
         },
         "frontCast": {
           "rect": [
@@ -138,8 +138,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 96,
-          "visibleHeight": 134
+          "visibleWidth": 124,
+          "visibleHeight": 141
         },
         "backIdle": {
           "rect": [
@@ -168,8 +168,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 69,
-          "visibleHeight": 141
+          "visibleWidth": 67,
+          "visibleHeight": 140
         },
         "backRun2": {
           "rect": [
@@ -183,7 +183,7 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 68,
+          "visibleWidth": 67,
           "visibleHeight": 141
         },
         "hurt": {
@@ -198,8 +198,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 84,
-          "visibleHeight": 136
+          "visibleWidth": 93,
+          "visibleHeight": 137
         }
       }
     },

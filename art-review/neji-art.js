@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'neji-frames.json?v=neji20261220v4';
+  const META_URL = BASE + 'neji-frames.json?v=neji20261220v5';
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
   const BACK_WALK = ['backIdle', 'backRun1', 'backIdle', 'backRun2'];
@@ -28,7 +28,7 @@
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(async meta => {
         metadata = meta;
-        const ver = '?v=neji20261220v4';
+        const ver = '?v=neji20261220v5';
         const [bodyImg, propsImg] = await Promise.all([
           loadImage(BASE + meta.sheets.body.source + ver),
           loadImage(BASE + meta.sheets.props.source + ver),
