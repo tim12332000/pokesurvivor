@@ -1,11 +1,11 @@
 {
-  "version": 3,
+  "version": 4,
   "dex": 30001,
-  "provenance": "Naruto v3 unified chibi pixel-art: base body, 3-stage Kyuubi/KCM2/Six Paths forms, 8 jutsu VFX props, standing portrait & matching Naruko.",
+  "provenance": "Naruto v4 unified 2.0-head super-chibi cel-shaded art (Konan/Neji head ratio): Part 1 Kid Naruto base & Stage 1 One-Tail, Stage 2 KCM2, Stage 3 Six Paths Sage Mode, 8 jutsu VFX props, standing portrait & Naruko.",
   "portrait": {
     "source": ".omx/naruto/portraits/naruto.png",
-    "sourceSha256": "bf9f52aa3d5fb0bd5a5f3d3058b6131f1755724e502b20119cbfdb0941f33eca",
-    "sha256": "2cf312698b96d889d4a2a491ba203e2145dcae8d23dbfac29080a34c8232c9d9",
+    "sourceSha256": "f6ba60b401ddaf72c382bab51e7e4e0b45f36fbc30a9d28167fb441b8512c3c2",
+    "sha256": "d58ba9e3c0d83d7f3b6c04ce7501232a1430ceaad98ddb64713471aefd2f39b3",
     "size": [
       96,
       112
@@ -18,375 +18,375 @@
   "sheets": {
     "body": {
       "source": "naruto/atlas-v1.png",
-      "bodyHeight": 90,
-      "sha256": "9b0ceca061dcd18d5afb2ae62a48e4c51e1ad32a288d4b519e437a1ca56e620c",
+      "bodyHeight": 140,
+      "sha256": "30cbfc84fccaf59b7a4be27ff5eba297b4b9ecea5af1a5c7988e57ba4263db6a",
       "frames": {
         "idle": {
           "rect": [
             0,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 49,
-          "visibleHeight": 91
+          "bodyHeight": 140,
+          "visibleWidth": 80,
+          "visibleHeight": 140
         },
         "run1": {
           "rect": [
-            128,
+            192,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 60,
-          "visibleHeight": 83
+          "bodyHeight": 140,
+          "visibleWidth": 81,
+          "visibleHeight": 138
         },
         "run2": {
           "rect": [
-            256,
+            384,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 63,
-          "visibleHeight": 83
+          "bodyHeight": 140,
+          "visibleWidth": 86,
+          "visibleHeight": 137
         },
         "cast": {
           "rect": [
-            384,
+            576,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 55,
-          "visibleHeight": 87
+          "bodyHeight": 140,
+          "visibleWidth": 81,
+          "visibleHeight": 138
         },
         "frontIdle": {
           "rect": [
             0,
-            108,
-            128,
-            108
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 43,
-          "visibleHeight": 90
+          "bodyHeight": 140,
+          "visibleWidth": 69,
+          "visibleHeight": 141
         },
         "frontRun1": {
           "rect": [
-            128,
-            108,
-            128,
-            108
+            192,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 45,
-          "visibleHeight": 89
+          "bodyHeight": 140,
+          "visibleWidth": 69,
+          "visibleHeight": 141
         },
         "frontRun2": {
           "rect": [
-            256,
-            108,
-            128,
-            108
+            384,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 45,
-          "visibleHeight": 89
+          "bodyHeight": 140,
+          "visibleWidth": 69,
+          "visibleHeight": 141
         },
         "frontCast": {
           "rect": [
-            384,
-            108,
-            128,
-            108
+            576,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 47,
-          "visibleHeight": 86
+          "bodyHeight": 140,
+          "visibleWidth": 68,
+          "visibleHeight": 140
         },
         "backIdle": {
           "rect": [
             0,
-            216,
-            128,
-            108
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 44,
-          "visibleHeight": 90
+          "bodyHeight": 140,
+          "visibleWidth": 66,
+          "visibleHeight": 139
         },
         "backRun1": {
           "rect": [
-            128,
-            216,
-            128,
-            108
+            192,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 45,
-          "visibleHeight": 89
+          "bodyHeight": 140,
+          "visibleWidth": 68,
+          "visibleHeight": 139
         },
         "backRun2": {
           "rect": [
-            256,
-            216,
-            128,
-            108
+            384,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 46,
-          "visibleHeight": 89
+          "bodyHeight": 140,
+          "visibleWidth": 68,
+          "visibleHeight": 139
         },
         "hurt": {
           "rect": [
-            384,
-            216,
-            128,
-            108
+            576,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 90,
-          "visibleWidth": 69,
-          "visibleHeight": 86
+          "bodyHeight": 140,
+          "visibleWidth": 94,
+          "visibleHeight": 139
         }
       }
     },
     "forms": {
       "source": "naruto/forms-v1.png",
-      "bodyHeight": 92,
-      "sha256": "c4eda83e39b469599e4f65ece592beac4f1a542ed71fe5d12c3fc018d4155a3a",
+      "bodyHeight": 140,
+      "sha256": "eb8a8d2b5f97c618758aa532c2fd51cfabd9851d4dab0556c21b42c37b19a8f4",
       "frames": {
         "s1_idle": {
           "rect": [
             0,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 66,
-          "visibleHeight": 100
+          "bodyHeight": 140,
+          "visibleWidth": 109,
+          "visibleHeight": 149
         },
         "s1_run1": {
           "rect": [
-            128,
+            192,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 83,
-          "visibleHeight": 95
+          "bodyHeight": 140,
+          "visibleWidth": 128,
+          "visibleHeight": 146
         },
         "s1_run2": {
           "rect": [
-            256,
+            384,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 92,
-          "visibleHeight": 93
+          "bodyHeight": 140,
+          "visibleWidth": 127,
+          "visibleHeight": 144
         },
         "s1_frontIdle": {
           "rect": [
-            384,
+            576,
             0,
-            128,
-            108
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 63,
-          "visibleHeight": 98
+          "bodyHeight": 140,
+          "visibleWidth": 103,
+          "visibleHeight": 149
         },
         "s2_idle": {
           "rect": [
             0,
-            108,
-            128,
-            108
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 59,
-          "visibleHeight": 92
+          "bodyHeight": 140,
+          "visibleWidth": 81,
+          "visibleHeight": 140
         },
         "s2_run1": {
           "rect": [
-            128,
-            108,
-            128,
-            108
+            192,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 74,
-          "visibleHeight": 85
+          "bodyHeight": 140,
+          "visibleWidth": 95,
+          "visibleHeight": 133
         },
         "s2_run2": {
           "rect": [
-            256,
-            108,
-            128,
-            108
+            384,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 74,
-          "visibleHeight": 84
+          "bodyHeight": 140,
+          "visibleWidth": 91,
+          "visibleHeight": 132
         },
         "s2_frontIdle": {
           "rect": [
-            384,
-            108,
-            128,
-            108
+            576,
+            168,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 49,
-          "visibleHeight": 93
+          "bodyHeight": 140,
+          "visibleWidth": 75,
+          "visibleHeight": 140
         },
         "s3_idle": {
           "rect": [
             0,
-            216,
-            128,
-            108
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 58,
-          "visibleHeight": 92
+          "bodyHeight": 140,
+          "visibleWidth": 101,
+          "visibleHeight": 146
         },
         "s3_run1": {
           "rect": [
-            128,
-            216,
-            128,
-            108
+            192,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 73,
-          "visibleHeight": 86
+          "bodyHeight": 140,
+          "visibleWidth": 102,
+          "visibleHeight": 141
         },
         "s3_run2": {
           "rect": [
-            256,
-            216,
-            128,
-            108
+            384,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 73,
-          "visibleHeight": 85
+          "bodyHeight": 140,
+          "visibleWidth": 98,
+          "visibleHeight": 141
         },
         "s3_frontIdle": {
           "rect": [
-            384,
-            216,
-            128,
-            108
+            576,
+            336,
+            192,
+            168
           ],
           "anchor": [
-            64,
-            104
+            96,
+            162
           ],
-          "bodyHeight": 92,
-          "visibleWidth": 74,
-          "visibleHeight": 92
+          "bodyHeight": 140,
+          "visibleWidth": 104,
+          "visibleHeight": 146
         }
       }
     },
