@@ -1,8 +1,8 @@
 {
-  "version": "v2026.12.21-ade420e6",
-  "sourceCommit": "4c55a62af7c6433fc0e26eec0826fe4ba07a62a1",
+  "version": "v2026.12.21-1c57d238",
+  "sourceCommit": "dd5b43451973601f31070a1b57460f86793b2c63",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "a0d67ce438fc41988a3d5bcefb72456cdda815c5",
+  "previousStaticCommit": "b64988a348afa425e412f365a0620990e21442cd",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "52f92635e4bc688e5367e8f77d33738577e896cd7c89945fc33d5a2c82190371",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "d3c5ea24ff6f3beba14acd4e304e1ae9d3a165534cf2e125112b55abc4fe6290",
+    ".omx/digimon.html": "89fbb9cff74e17da7cb62128ec5c71200872e0507a969fefaf5c902f0463cc30",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -106,7 +106,7 @@
     "art-review/konan-art.js": "90b347dd5567cf54ab32e1707bdd7b0a9ab178620598cb47d0916b2bf737a185",
     "art-review/kyuubi-form.js": "c027e8be9ac1967f7652d2897983a386d3a6dfa7d690bd22db7ad93d45baa27f",
     "art-review/madara/runtime.js": "86d63f432feb39c82089e81bcda553eb984004799c6bf3b90862855a42162735",
-    "art-review/naruto-art.js": "0b6ad3c19191650d394a5f636660f28b811bb730fa201b8ce6c3dd60a419f9a5",
+    "art-review/naruto-art.js": "8f591f89d156c2521ed8394d3502e37f989a6f222c8d295fff0b3b620ce583cb",
     "art-review/neji-art.js": "fa8228469fa9be897490f388689dfff6334d46b4f6355cc98cd28bd83ade40e8",
     "art-review/pain-art.js": "bbfe19a03856aa2e33070f78c0b1407a5bc8324a9425b3e2b235c54b06ce6245",
     "art-review/shikamaru-art.js": "6a40e5364ec8c609d5a09c6a8491f41550bffb3677697247606d4d11290b8eec",
@@ -202,6 +202,6 @@
     "js/world/tiles.js": "1460736fa12766af5c390f595145e68e6f88997baa0dd82b8bb3a69a2f0869f1",
     "js/world/world.js": "756328611985564f76ba90096ca3732ef49bf55b77fab93a3b4a91dff07f96cb",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "5c4762a4e1f00595a1f9d8c3bce4260744ce3f0ec81d76d2731f3e5e2054f702"
+    "version.json": "f1c5556e7fc9a6404efd5994771bbe627edb70729c44fadf77f932cedb6c602b"
   }
 }

@@ -20,7 +20,7 @@
   async function load() {
     if (pending) return pending;
     pending = (async () => {
-      const response = await fetch(new URL('naruto-frames.json?v=naruto20261222v4', base));
+      const response = await fetch(new URL('naruto-frames.json?v=naruto20261222v5', base));
       if (!response.ok) throw Error('鳴人 v3 動畫資料載入失敗');
       metadata = await response.json();
       await Promise.all(Object.entries(metadata.sheets).map(async ([key, sheet]) => {
