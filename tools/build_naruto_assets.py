@@ -29,7 +29,7 @@ NARUKO_OUT = ROOT / 'art-review' / 'naruto-sexy-jutsu' / 'naruko-sprite.png'
 
 SOURCES = {
     'body': ('body-v4-kid-chibi.jpg', BRAIN / 'naruto_part1_atlas_v2_1797872512582.jpg'),
-    'forms': ('forms-v4-chibi.jpg', BRAIN / 'naruto_3stages_spritesheet_v3_1797872562271.jpg'),
+    'forms': ('forms-v5-bighead.jpg', BRAIN / 'naruto_stages_atlas_v4_1797875669096.jpg'),
     'props': ('props-v3.jpg', SRC_DIR / 'props-v3.jpg'),
     'naruko': ('naruko-v3.jpg', SRC_DIR / 'naruko-v3.jpg'),
 }
@@ -305,9 +305,9 @@ def main():
     props_sheet = pack_props(paths['props'])
 
     meta = {
-        'version': 4,
+        'version': 5,
         'dex': 30001,
-        'provenance': 'Naruto v4 unified 2.0-head super-chibi cel-shaded art (Konan/Neji head ratio): Part 1 Kid Naruto base & Stage 1 One-Tail, Stage 2 KCM2, Stage 3 Six Paths Sage Mode, 8 jutsu VFX props, standing portrait & Naruko.',
+        'provenance': 'Naruto v5 unified 2.0-head super-chibi cel-shaded art (locked to Part 1 Kid Naruto & Konan big-head ratio across all 4 stages): Part 1 Kid Naruto base & Stage 1 One-Tail, Stage 2 KCM2, Stage 3 Six Paths Sage Mode, 8 jutsu VFX props, standing portrait & Naruko.',
         'portrait': portrait_meta,
         'sheets': {
             'body': body_sheet,

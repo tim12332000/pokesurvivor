@@ -1,7 +1,7 @@
 {
-  "version": 4,
+  "version": 5,
   "dex": 30001,
-  "provenance": "Naruto v4 unified 2.0-head super-chibi cel-shaded art (Konan/Neji head ratio): Part 1 Kid Naruto base & Stage 1 One-Tail, Stage 2 KCM2, Stage 3 Six Paths Sage Mode, 8 jutsu VFX props, standing portrait & Naruko.",
+  "provenance": "Naruto v5 unified 2.0-head super-chibi cel-shaded art (locked to Part 1 Kid Naruto & Konan big-head ratio across all 4 stages): Part 1 Kid Naruto base & Stage 1 One-Tail, Stage 2 KCM2, Stage 3 Six Paths Sage Mode, 8 jutsu VFX props, standing portrait & Naruko.",
   "portrait": {
     "source": ".omx/naruto/portraits/naruto.png",
     "sourceSha256": "f6ba60b401ddaf72c382bab51e7e4e0b45f36fbc30a9d28167fb441b8512c3c2",
@@ -206,7 +206,7 @@
     "forms": {
       "source": "naruto/forms-v1.png",
       "bodyHeight": 140,
-      "sha256": "eb8a8d2b5f97c618758aa532c2fd51cfabd9851d4dab0556c21b42c37b19a8f4",
+      "sha256": "9e36a9764f679322153ff8c3f158e792b8ea61f5fef9a1afba45344c50cafe26",
       "frames": {
         "s1_idle": {
           "rect": [
@@ -220,8 +220,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 109,
-          "visibleHeight": 149
+          "visibleWidth": 110,
+          "visibleHeight": 156
         },
         "s1_run1": {
           "rect": [
@@ -235,8 +235,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 128,
-          "visibleHeight": 146
+          "visibleWidth": 127,
+          "visibleHeight": 156
         },
         "s1_run2": {
           "rect": [
@@ -250,8 +250,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 127,
-          "visibleHeight": 144
+          "visibleWidth": 132,
+          "visibleHeight": 154
         },
         "s1_frontIdle": {
           "rect": [
@@ -266,7 +266,7 @@
           ],
           "bodyHeight": 140,
           "visibleWidth": 103,
-          "visibleHeight": 149
+          "visibleHeight": 155
         },
         "s2_idle": {
           "rect": [
@@ -280,8 +280,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 81,
-          "visibleHeight": 140
+          "visibleWidth": 86,
+          "visibleHeight": 141
         },
         "s2_run1": {
           "rect": [
@@ -295,8 +295,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 95,
-          "visibleHeight": 133
+          "visibleWidth": 96,
+          "visibleHeight": 139
         },
         "s2_run2": {
           "rect": [
@@ -310,8 +310,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 91,
-          "visibleHeight": 132
+          "visibleWidth": 97,
+          "visibleHeight": 138
         },
         "s2_frontIdle": {
           "rect": [
@@ -325,8 +325,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 75,
-          "visibleHeight": 140
+          "visibleWidth": 72,
+          "visibleHeight": 139
         },
         "s3_idle": {
           "rect": [
@@ -340,8 +340,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 101,
-          "visibleHeight": 146
+          "visibleWidth": 105,
+          "visibleHeight": 143
         },
         "s3_run1": {
           "rect": [
@@ -355,8 +355,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 102,
-          "visibleHeight": 141
+          "visibleWidth": 109,
+          "visibleHeight": 138
         },
         "s3_run2": {
           "rect": [
@@ -370,8 +370,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 98,
-          "visibleHeight": 141
+          "visibleWidth": 110,
+          "visibleHeight": 137
         },
         "s3_frontIdle": {
           "rect": [
@@ -385,8 +385,8 @@
             162
           ],
           "bodyHeight": 140,
-          "visibleWidth": 104,
-          "visibleHeight": 146
+          "visibleWidth": 109,
+          "visibleHeight": 142
         }
       }
     },
