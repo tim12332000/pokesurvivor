@@ -813,22 +813,24 @@
     ['naruto-neji-air-palm','八卦空掌','air-palm',2,5.4,125,'【Lv.2 直線遠程真空砲】以白眼鎖定敵群，超高速壓縮空氣打出純透明三環真空彈（基礎 1～3 道，數量卡每次直接 +1，最高 8 道），長距離貫穿擊退並直接封鎖 2 處穴道！'],
     ['naruto-neji-rotation','八卦掌・回天','rotation',3,11.5,58,'【Lv.3 蓄能彈反＋360° 星爆】展開 3D 立體半球氣罩減傷 65%、180° 反彈敵方子彈！擋住越多攻擊與子彈，回天球體就越轉越大，結束瞬間轟出 360°「回天・星爆破」炸飛全場！'],
     ['naruto-neji-fire-rotation','火遁・回天','fire-rotation',4,12.2,68,'【Lv.4 烈焰攻勢回天・螺旋炎彈＋灼燒炎陣】燃燒些許體力（血量 > 35% 時消耗 8%，不致死）將火遁查克拉化作 3D 烈焰半球高速旋轉，將敵彈反彈成追蹤火球！旋轉期間持續切線甩出螺旋炎彈（吃數量卡 +1）並施加持續灼燒，結束時引爆 360°「火遁・回天炎爆！！」並在腳下殘留八卦炎陣持續焚燒敵潮！'],
-    ['naruto-neji-byakugan','白眼・經絡透視','byakugan',5,0,0,'【Lv.5 常駐開眼・經絡連鎖】學會即永久開啟白眼（360° 銀紫透視聲納掃描環），看穿敵人穴道弱點：暴擊率 +18%～42%、對已封穴敵人額外造成 +25%～65% 破防重擊，且每當 3 層封穴爆裂時自動連鎖震盪鄰近敵人！定期鎖定周遭威脅施加封穴減速（數量卡 +1 目標）；Lv.3 解鎖每局限 1 次瀕死「極限回天」保命！'],
-    ['naruto-neji-vacuum-wall','柔拳・破山突進','vacuum-wall',6,9.4,255,'【Lv.6 近戰體術突進連擊】寧次化作高速殘影直接突進貼臉貫穿敵群，沿途雙掌連拍並於敵陣核心轟出近身重掌「八卦・破山突進！」震飛全場兼引爆封穴（數量卡 +1 次折返連突進）！'],
-    ['naruto-neji-64palms','八卦・六十四掌','64palms',7,21.5,1950,'【Lv.7 終結奧義 → Lv.5 進化一百二十八掌】腳下展開正統翡翠綠八卦太極陣與八方卦象光柱封鎖敵群，寧次高速瞬步穿梭連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），蓄力後終結一掌震飛全場並拉取所有經驗寶石！'],
-    ['naruto-neji-air-wall','八卦・空壁掌','air-wall',8,12.8,340,'【Lv.8 第四次忍戰進階奧義・雙壁夾殺】雙掌併發超壓縮「八卦空壁掌」，於敵群兩側對稱展開巨大青白真空氣壁高速向中心夾擊對撞（數量卡 +1 對四面合圍）！夾碎沿途敵潮、直接粉碎敵方彈幕並於交會點引爆全員封穴破脈！']
+    ['naruto-neji-thunder-rotation','雷遁・回天','thunder-rotation',5,13.0,64,'【Lv.5 高壓電漿回天・連鎖閃電＋天雷落擊】引導高壓雷屬性查克拉（血量 > 35% 時消耗 6%，不致死）化作 3D 藍紫電漿半球高速旋轉，將敵彈反彈成連鎖雷電箭！旋轉期間持續向外劈出多道連鎖閃電（吃數量卡 +1）麻痺敵潮，結束時召喚多道「雷遁・天雷回天破！！」轟炸全場！'],
+    ['naruto-neji-byakugan','白眼・經絡透視','byakugan',6,0,0,'【Lv.6 常駐開眼・經絡連鎖】學會即永久開啟白眼（360° 銀紫透視聲納掃描環），看穿敵人穴道弱點：暴擊率 +18%～42%、對已封穴敵人額外造成 +25%～65% 破防重擊，且每當 3 層封穴爆裂時自動連鎖震盪鄰近敵人！定期鎖定周遭威脅施加封穴減速（數量卡 +1 目標）；Lv.3 解鎖每局限 1 次瀕死「極限回天」保命！'],
+    ['naruto-neji-vacuum-wall','柔拳・破山突進','vacuum-wall',7,9.4,255,'【Lv.7 近戰體術突進連擊】寧次化作高速殘影直接突進貼臉貫穿敵群，沿途雙掌連拍並於敵陣核心轟出近身重掌「八卦・破山突進！」震飛全場兼引爆封穴（數量卡 +1 次折返連突進）！'],
+    ['naruto-neji-64palms','八卦・六十四掌','64palms',8,21.5,1950,'【Lv.8 終結奧義 → Lv.5 進化一百二十八掌】腳下展開正統翡翠綠八卦太極陣與八方卦象光柱封鎖敵群，寧次高速瞬步穿梭連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），蓄力後終結一掌震飛全場並拉取所有經驗寶石！'],
+    ['naruto-neji-air-wall','八卦・空壁掌','air-wall',9,12.8,340,'【Lv.9 第四次忍戰進階奧義・雙壁夾殺】雙掌併發超壓縮「八卦空壁掌」，於敵群兩側對稱展開巨大青白真空氣壁高速向中心夾擊對撞（數量卡 +1 對四面合圍）！夾碎沿途敵潮、直接粉碎敵方彈幕並於交會點引爆全員封穴破脈！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of nejiDesigns){
     const design={
-      name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':key==='fire-rotation'?'fire':'fighting',learnLevel,cd,dmg,
+      name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':key==='fire-rotation'?'fire':key==='thunder-rotation'?'electric':'fighting',learnLevel,cd,dmg,
       range:key==='64palms'?360:key==='air-palm'||key==='vacuum-wall'||key==='air-wall'?430:270,
-      radius:key==='64palms'?275:key==='air-wall'?155:key==='fire-rotation'?124:key==='rotation'?110:key==='vacuum-wall'?116:92,
+      radius:key==='64palms'?275:key==='air-wall'?155:key==='thunder-rotation'?126:key==='fire-rotation'?124:key==='rotation'?110:key==='vacuum-wall'?116:92,
       passive:true,autoCast:key!=='byakugan',
       ups:nejiUps.map((u,idx)=>({...u,t:
         key==='gentle-fist'?'柔拳掌波 +1、點穴破脈傷害大幅提升':
         key==='air-palm'?'八卦空掌威力與擊退強化；Lv.2/4 增加掌波數':
         key==='rotation'?'回天半徑、持續時間與彈反斬擊傷害提升':
         key==='fire-rotation'?'火遁回天半徑、螺旋炎彈數、灼燒與殘留炎陣威力大幅提升':
+        key==='thunder-rotation'?'雷遁回天半徑、連鎖閃電數、麻痺與天雷落擊傷害大幅提升':
         key==='byakugan'?(idx===1?'【Lv.3 覺醒】解鎖瀕死極限回天保命；暴擊率 +25%、經絡連鎖強化':'白眼暴擊率、移速、經絡連鎖與破穴掃描強化'):
         key==='vacuum-wall'?'破山擊氣浪波寬與威力提升；Lv.3 雙重破山浪':
         key==='air-wall'?'空壁掌夾擊範圍與對撞爆破大幅提升；Lv.3 追加四面合圍夾殺':
@@ -837,7 +839,7 @@
       })),
       source_url:nejiSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='fire-rotation'||key==='64palms'||key==='air-wall'?'aura':'projectile';
+    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='fire-rotation'||key==='thunder-rotation'||key==='64palms'||key==='air-wall'?'aura':'projectile';
     if(key==='gentle-fist')profiles.push([30023,'neji',name,'Neji Hyuga','01_1668',{...design,count:2}]);
     else extra.push([id,[30023],design]);
     const nejiIcons={
@@ -845,12 +847,13 @@
       'air-palm':['......kk....','....kkwwk...','..kkwbbwwk..','.kwbbwwwwbk.','kwbwwwwwbbwk','kwbwwwwwbbwk','.kwbbwwwwbk.','..kkwbbwwk..','....kkwwk...','......kk....','............','............'],
       'rotation':['...kkkkkk...','.kkbbwwbbkk.','kbbwwbbwwbbk','kbwwbwwbwwbk','kbwbbwwbbwbk','kwwbwwwwbwwk','kwwbwwwwbwwk','kbwbbwwbbwbk','kbwwbwwbwwbk','kbbwwbbwwbbk','.kkbbwwbbkk.','...kkkkkk...'],
       'fire-rotation':['...kkkkkk...','.kkrooyorkk.','krooyyyoorkk','kroyywwyyork','kryywyywyyok','koyywwwwyyok','koyywwwwyyok','kryywyywyyok','kroyywwyyork','krooyyyoorkk','.kkrooyorkk.','...kkkkkk...'],
+      'thunder-rotation':['...kkkkkk...','.kkveeyevkk.','kveeyyyeevk.','kvyewwyyevk.','kveywywyeek.','keeywwyyeek.','keeyyywyeek.','kveywywyeek.','kvyewwyyevk.','kveeyyyeevk.','.kkveeyevkk.','...kkkkkk...'],
       'byakugan':['............','..kkkkkkkk..','.kwwwwwwwwk.','kwwppppppwwk','kwppwwwwppwk','kwpwwppwwpwk','kwppwwwwppwk','kwwppppppwwk','.kwwwwwwwwk.','..kkkkkkkk..','............','............'],
       'vacuum-wall':['.....kkk....','...kkwwwk...','..kwwbbbkk..','.kwbbwwwbbk.','kwbbwwwwwbbk','kwbbwwwwwbbk','kwbbwwwwwbbk','.kwbbwwwbbk.','..kwwbbbkk..','...kkwwwk...','.....kkk....','............'],
       '64palms':['...kkkkkk...','.kkggkkggkk.','kggwggggwggk','kgkggwwggkgk','kgwggwwggwgk','kggwwggwwggk','kggwwggwwggk','kgwggwwggwgk','kgkggwwggkgk','kggwggggwggk','.kkggkkggkk.','...kkkkkk...'],
       'air-wall':['..kk....kk..','.kwwk..kwwk.','kbbwk..kwbbk','kbwwk..kwwbk','kbwwkbbkwwbk','kbwwkwwkwwbk','kbwwkwwkwwbk','kbwwkbbkwwbk','kbwwk..kwwbk','kbbwk..kwbbk','.kwwk..kwwk.','..kk....kk..']
     };
-    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8',p:'#c4b5fd',g:'#4ade80',r:'#ef4444',o:'#f97316',y:'#fde047'},outline:true,rows:nejiIcons[key]};
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8',p:'#c4b5fd',g:'#4ade80',r:'#ef4444',o:'#f97316',y:'#fde047',e:'#60a5fa',v:'#a855f7'},outline:true,rows:nejiIcons[key]};
   }
   const konanSource='https://naruto.fandom.com/wiki/Konan';
   const konanUps=Array.from({length:4},(_,i)=>({t:'式紙威力與起爆傷害大幅提升',m:{dmg:[1.26,1.58/1.26,1.98/1.58,2.48/1.98][i]}}));
