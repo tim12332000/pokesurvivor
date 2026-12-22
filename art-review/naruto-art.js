@@ -20,7 +20,7 @@
   async function load() {
     if (pending) return pending;
     pending = (async () => {
-      const response = await fetch(new URL('naruto-frames.json?v=naruto20261222v5', base));
+      const response = await fetch(new URL('naruto-frames.json?v=naruto20261222v6', base));
       if (!response.ok) throw Error('鳴人 v3 動畫資料載入失敗');
       metadata = await response.json();
       await Promise.all(Object.entries(metadata.sheets).map(async ([key, sheet]) => {
@@ -162,7 +162,7 @@
     if (options.rotation) ctx.rotate(options.rotation);
     ctx.scale(k * sxMul * (options.flipX ? -1 : 1), k * syMul);
     ctx.globalAlpha *= options.alpha ?? 1;
-    const smooth = !!(options.smooth ?? (options.rotation || k < 0.9));
+    const smooth = options.smooth !== false;
     ctx.imageSmoothingEnabled = smooth;
     if (smooth) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(images.props, sx, sy, sw, sh, -frame.anchor[0], -frame.anchor[1], sw, sh);
