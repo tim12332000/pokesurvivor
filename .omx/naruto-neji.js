@@ -170,31 +170,26 @@
       };
     }
     if (mode === 'neji-fire-rotation') {
-      const fireballs = Math.min(10, [2, 3, 3, 4, 5][L - 1] + Q);
-      const ticks = Math.min(9, [4, 5, 5, 6, 7][L - 1]);
+      const ticks = Math.min(10, [4, 5, 5, 6, 7][L - 1] + Q);
       return {
-        kind: 'fireRotation', L, Q, fireballs, ticks,
+        kind: 'fireRotation', L, Q, ticks,
         cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
         duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1],
-        radius: [122, 136, 150, 164, 180][L - 1],
-        tickDmg: [68, 88, 112, 142, 178][L - 1] * atk,
-        fireballDmg: [92, 118, 150, 190, 238][L - 1] * atk,
-        burnDps: [46, 62, 82, 106, 136][L - 1] * atk,
+        radius: [128, 142, 156, 170, 186][L - 1],
+        tickDmg: [84, 108, 138, 176, 222][L - 1] * atk,
+        burnDps: [54, 72, 96, 124, 160][L - 1] * atk,
         ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1],
         dr: 0,
       };
     }
     if (mode === 'neji-thunder-rotation') {
-      const chains = Math.min(12, [3, 4, 4, 5, 6][L - 1] + Q);
-      const ticks = Math.min(9, [4, 5, 5, 6, 7][L - 1]);
+      const ticks = Math.min(10, [4, 5, 5, 6, 7][L - 1] + Q);
       return {
-        kind: 'thunderRotation', L, Q, chains, ticks,
+        kind: 'thunderRotation', L, Q, ticks,
         cd: Math.max(7.6, (13.0 - (L - 1) * 0.48) * cdMul),
         duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1],
-        radius: [126, 140, 154, 168, 184][L - 1],
-        tickDmg: [64, 82, 106, 134, 168][L - 1] * atk,
-        boltDmg: [108, 138, 176, 224, 282][L - 1] * atk,
-        skyDmg: [185, 238, 305, 388, 490][L - 1] * atk,
+        radius: [132, 146, 160, 174, 190][L - 1],
+        tickDmg: [88, 114, 146, 186, 234][L - 1] * atk,
         dr: 0,
       };
     }
@@ -841,47 +836,13 @@
         }
         if (hitCount > 0) rot.charge = Math.min(12, rot.charge + Math.min(3, hitCount));
         if (isFire) {
-          // Tangential spinning spiral fireballs flung outward from the blazing Kaiten rim!
-          const fbCount = rot.p.fireballs || 3;
-          const spinOffset = rot.age * 7.2;
-          for (let k = 0; k < fbCount; k++) {
-            const a = spinOffset + (k / fbCount) * TAU;
-            const sx = owner.x + Math.cos(a) * (rot.radius * 0.62);
-            const sy = owner.y - 12 + Math.sin(a) * (rot.radius * 0.40);
-            const tangA = a + 0.36;
-            s.shots.push({
-              kind: 'fireSpiral', m: rot.m, dmg: rot.p.fireballDmg,
-              x: sx, y: sy, vx: Math.cos(tangA) * 330, vy: Math.sin(tangA) * 330,
-              angle: tangA, age: 0, maxAge: 0.92, radius: 30, size: 52, pierce: 3, knock: 95,
-              tenketsuAdd: 1, isFire: true, burnDps: rot.p.burnDps, hitSet: new Set(),
-            });
-          }
-          spawnSpark(s, owner.x, owner.y, '#fb923c', 10);
+          spawnSpark(s, owner.x, owner.y, '#fb923c', 9);
           spawnSpark(s, owner.x, owner.y, '#fef08a', 5);
         } else if (isThunder) {
-          // High-voltage chain lightning bolts arcing outward from the plasma dome rim!
-          const chainCount = rot.p.chains || 3;
-          const pool = enemiesIn(owner.x, owner.y, rot.radius + 230)
-            .filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e))
-            .sort((a, b) => dist(owner.x, owner.y, a.x, a.y) - dist(owner.x, owner.y, b.x, b.y));
-          const picked = pool.slice(0, chainCount);
-          for (const tgt of picked) {
-            const a = Math.atan2(tgt.y - owner.y, tgt.x - owner.x);
-            const rx = owner.x + Math.cos(a) * (rot.radius * 0.72);
-            const ry = owner.y - 16 + Math.sin(a) * (rot.radius * 0.42);
-            pushLightningBolt(s, rx, ry, tgt.x, tgt.y - 12, false);
-            deal(s, tgt, rot.p.boltDmg, 'electric', 60, owner.x, owner.y, rot.m.id, '#a78bfa');
-            addTenketsu(s, tgt, 1, rot.m.id);
-            if (tgt.applySlow) tgt.applySlow(isStrongEnemy(tgt) ? 0.25 : 0.78, 0.95);
-            spawnSpark(s, tgt.x, tgt.y, '#c084fc', 5);
-            // Chain hop to 1 nearby enemy within 155px!
-            const hop = enemiesIn(tgt.x, tgt.y, 155)
-              .filter(e => e !== tgt && targetable(e))
-              .sort((a2, b2) => dist(tgt.x, tgt.y, a2.x, a2.y) - dist(tgt.x, tgt.y, b2.x, b2.y))[0];
-            if (hop) {
-              pushLightningBolt(s, tgt.x, tgt.y - 12, hop.x, hop.y - 12, false);
-              deal(s, hop, rot.p.boltDmg * 0.65, 'electric', 45, tgt.x, tgt.y, rot.m.id, '#60a5fa');
-              if (hop.applySlow) hop.applySlow(isStrongEnemy(hop) ? 0.20 : 0.70, 0.80);
+          // Local crackling arcs only to enemies already inside the Kaiten dome (no outward firing!)
+          for (const e of enemiesIn(owner.x, owner.y, rot.radius)) {
+            if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
+              pushLightningBolt(s, owner.x, owner.y - 14, e.x, e.y - 10, false);
             }
           }
           spawnSpark(s, owner.x, owner.y, '#60a5fa', 9);
@@ -892,80 +853,19 @@
         playSfxThrottled(s, 'hit', 0.16);
       }
       if (rot.age >= rot.ttl) {
+        // Pure Kaiten finish: no outward projectiles fired when rotation ends (reflection happens only when hit by enemy projectiles!)
         if (isFire) {
-          // Fire Release: Kaiten Blazing Nova + Lingering Ground Bagua Flame Ring!
-          const novaCount = 8 + Math.min(10, rot.charge);
-          const novaDmg = rot.p.fireballDmg * (1.28 + rot.charge * 0.08);
-          for (let i = 0; i < novaCount; i++) {
-            const a = (i / novaCount) * TAU + s.clock * 0.6;
-            s.shots.push({
-              kind: 'fireWave', m: rot.m, dmg: novaDmg,
-              x: owner.x + Math.cos(a) * 26, y: owner.y - 14 + Math.sin(a) * 18,
-              vx: Math.cos(a) * 355, vy: Math.sin(a) * 355,
-              angle: a, age: 0, maxAge: 0.80, radius: 36, size: 62, pierce: 5, knock: 160,
-              tenketsuAdd: 1, isFire: true, burnDps: rot.p.burnDps * 1.15, hitSet: new Set(),
-            });
-          }
-          for (const e of enemiesIn(owner.x, owner.y, rot.radius * 1.25)) {
-            if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
-              deal(s, e, rot.p.tickDmg * (1.65 + rot.charge * 0.10), 'fire', 180, owner.x, owner.y, rot.m.id, '#f97316');
-              applyBurn(s, e, rot.p.burnDps * 1.25, 3.2, rot.m.id);
-            }
-          }
           s.fireRings.push({
-            m: rot.m, x: owner.x, y: owner.y, radius: rot.radius * 1.18,
+            m: rot.m, x: owner.x, y: owner.y, radius: rot.radius * 1.12,
             age: 0, life: rot.p.ringLife || 3.0, nextTick: 0.25,
             tickDmg: rot.p.burnDps * 0.72, burnDps: rot.p.burnDps,
           });
-          spawnSpark(s, owner.x, owner.y, '#ef4444', 14);
-          spawnSpark(s, owner.x, owner.y, '#fde047', 12);
-          if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 74, '火遁・回天炎爆！！', '#f97316');
-          if (G.FX?.shake) G.FX.shake(rot.charge >= 5 ? 6.5 : 4.5, 0.24);
+          spawnSpark(s, owner.x, owner.y, '#f97316', 12);
         } else if (isThunder) {
-          // Lightning Release: Kaiten Sky Thunder Finisher (calls down pillars of sky lightning on surrounding hordes!)
-          const strikeCount = Math.min(10, 4 + Math.floor(rot.charge * 0.6) + Math.floor(rot.p.L * 0.5));
-          const nearby = enemiesIn(owner.x, owner.y, rot.radius + 210);
-          const targets = [];
-          for (let i = 0; i < strikeCount; i++) {
-            if (nearby[i]) {
-              targets.push({ x: nearby[i].x, y: nearby[i].y });
-            } else {
-              const a = (i / strikeCount) * TAU + s.clock * 0.5;
-              targets.push({ x: owner.x + Math.cos(a) * (rot.radius * 0.95), y: owner.y + Math.sin(a) * (rot.radius * 0.65) });
-            }
-          }
-          for (const t of targets) {
-            pushLightningBolt(s, t.x + (Math.random() - 0.5) * 24, t.y - 240, t.x, t.y, true);
-            for (const e of enemiesIn(t.x, t.y, 88)) {
-              deal(s, e, rot.p.skyDmg * (1 + rot.charge * 0.06), 'electric', 165, t.x, t.y, rot.m.id, '#c084fc');
-              addTenketsu(s, e, 2, rot.m.id);
-              if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.30 : 0.85, 1.35);
-            }
-            spawnSpark(s, t.x, t.y, '#fde047', 8);
-            spawnSpark(s, t.x, t.y, '#60a5fa', 8);
-          }
-          magnetGems(s, owner.x, owner.y, rot.radius * 1.65);
-          if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 76, '雷遁・天雷回天破！！', '#c084fc');
-          if (G.FX?.shake) G.FX.shake(rot.charge >= 5 ? 6.5 : 4.5, 0.24);
+          spawnSpark(s, owner.x, owner.y, '#c084fc', 12);
         } else {
-          // Charged Kaiten Nova Finisher: fires a 360-degree ring of Air Palms scaling with absorbed hits/bullets!
-          const novaCount = 6 + Math.min(10, rot.charge);
-          const novaDmg = rot.p.tickDmg * (1.35 + rot.charge * 0.10);
-          for (let i = 0; i < novaCount; i++) {
-            const a = (i / novaCount) * TAU + s.clock * 0.5;
-            s.shots.push({
-              kind: 'airPalm', m: rot.m, dmg: novaDmg,
-              x: owner.x + Math.cos(a) * 24, y: owner.y - 14 + Math.sin(a) * 16,
-              vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
-              angle: a, age: 0, maxAge: 0.72, radius: 34, size: 64, pierce: 4, knock: 155,
-              tenketsuAdd: 1, hitSet: new Set(),
-            });
-          }
-          s.bursts.push({ x: owner.x, y: owner.y, size: rot.radius * 1.45, age: 0, life: 0.36, key: 'finalBurst' });
-          if (G.FX?.dmgText && rot.charge >= 3) G.FX.dmgText(owner.x, owner.y - 72, '回天・星爆破！！', '#fde047');
-          if (G.FX?.shake) G.FX.shake(rot.charge >= 6 ? 6 : 3.5, 0.20);
+          spawnSpark(s, owner.x, owner.y, '#bae6fd', 10);
         }
-        playSfxThrottled(s, 'boom', 0.15);
         s.rotation = null;
       }
     }
@@ -2158,8 +2058,8 @@
     G.JujutsuGrowth.registerQuantityConsumer('neji-gentle-fist', (player, move) => ({ 柔拳連掌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-palm', (player, move) => ({ 八卦空掌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-rotation', (player, move) => ({ 回天斬擊波次: profile(player, move).ticks }));
-    G.JujutsuGrowth.registerQuantityConsumer('neji-fire-rotation', (player, move) => ({ 火遁回天炎彈數: profile(player, move).fireballs }));
-    G.JujutsuGrowth.registerQuantityConsumer('neji-thunder-rotation', (player, move) => ({ 雷遁回天連鎖數: profile(player, move).chains }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-fire-rotation', (player, move) => ({ 火遁回天斬擊波次: profile(player, move).ticks }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-thunder-rotation', (player, move) => ({ 雷遁回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-byakugan', (player, move) => ({ 白眼鎖定目標: profile(player, move).targets }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-vacuum-wall', (player, move) => ({ 破山擊波數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-wall', (player, move) => ({ 空壁掌合圍組數: profile(player, move).pairs }));
