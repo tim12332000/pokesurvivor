@@ -93,6 +93,7 @@
         cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, fireRotation: 2.8, thunderRotation: 3.4, vacuum: 3.6, palms64: 5.0, airWall: 4.5 },
         pose: null,
         gentleQueue: [],  // Rapid close-range Gentle Fist palm combo beats!
+        airPalmQueue: [], // Close-range 3-hit Air Palm combo beats (usable while moving, no long-range projectile!)
         shots: [],        // Air Palm, Hazan Strike, Fire/Thunder Rotation shots + reflected bullets
         bursts: [],       // Tenketsu Seal Burst & 64-Palm Finisher ground-plane shockwaves
         afterimages: [],  // High-speed Neji white-kimono dash afterimages during 64/128 Palms!
@@ -150,12 +151,12 @@
       };
     }
     if (mode === 'neji-air-palm') {
-      const count = Math.min(8, [1, 2, 2, 3, 3][L - 1] + Q); // +Q direct +1 up to 8
+      const count = Math.min(8, 3 + Q); // Close-range 3-hit combo (+Q direct +1 hit up to 8)
       return {
         kind: 'airPalm', L, Q, count,
-        cd: Math.max(2.9, (5.4 - (L - 1) * 0.24) * cdMul),
-        dmg: [125, 162, 208, 265, 335][L - 1] * atk,
-        range: 440,
+        cd: Math.max(2.6, (4.6 - (L - 1) * 0.24) * cdMul),
+        dmg: [72, 94, 122, 156, 200][L - 1] * atk,
+        range: 170, // Strictly close-range!
       };
     }
     if (mode === 'neji-rotation') {
@@ -363,26 +364,20 @@
     return true;
   }
 
-  // --- Skill 2: Eight Trigrams Air Palm (Pure 2.5D Compressed Air Cannon!) ---
+  // --- Skill 2: Eight Trigrams Air Palm (Close-Range 3-Hit Combo usable while moving, NO long-range projectile!) ---
   function castAirPalm(s, m) {
     const p = profile(s.owner, m);
-    const tgt = densestCluster(s.owner, p.range, 140);
-    if (!tgt) return false;
-    const baseAim = Math.atan2(tgt.y - s.owner.y, tgt.x - s.owner.x);
-    setPose(s, 'airPalm', 0.34, baseAim);
-    const n = p.count;
-    const arc = Math.min(1.10, (n - 1) * 0.22);
-    for (let i = 0; i < n; i++) {
-      const a = baseAim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * arc);
-      s.shots.push({
-        kind: 'airPalm', m, dmg: p.dmg, x: s.owner.x + Math.cos(a) * 18, y: s.owner.y - 18 + Math.sin(a) * 12,
-        vx: Math.cos(a) * 320, vy: Math.sin(a) * 320,
-        angle: a, age: 0, maxAge: 1.30, radius: 36, size: 74, pierce: 5, knock: 110,
-        tenketsuAdd: 2, hitSet: new Set(),
-      });
+    const near = enemiesIn(s.owner.x, s.owner.y, p.range)
+      .filter(e => clearPath(s.owner.x, s.owner.y, e.x, e.y, 1, e))
+      .sort((a, b) => dist(s.owner.x, s.owner.y, a.x, a.y) - dist(s.owner.x, s.owner.y, b.x, b.y));
+    if (!near.length) return false;
+    const baseAim = Math.atan2(near[0].y - s.owner.y, near[0].x - s.owner.x);
+    setPose(s, 'airPalm', Math.min(0.55, 0.16 + p.count * 0.11), baseAim);
+    for (let i = 0; i < p.count; i++) {
+      s.airPalmQueue.push({ m, p, delay: i * 0.115, idx: i, total: p.count, aim: baseAim });
     }
-    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 60, '八卦空掌！', '#bae6fd');
-    playSfxThrottled(s, 'shoot', 0.2);
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 60, '八卦空掌・三連！', '#bae6fd');
+    playSfxThrottled(s, 'hit', 0.16);
     return true;
   }
 
@@ -805,6 +800,45 @@
             tenketsuAdd: 1, hitSet: new Set(),
           });
         }
+      }
+    }
+
+    // Process Close-Range Air Palm 3-Hit Combo Beats (completely non-blocking while moving, no ranged projectiles!)
+    for (let i = s.airPalmQueue.length - 1; i >= 0; i--) {
+      const aq = s.airPalmQueue[i];
+      aq.delay -= dt;
+      if (aq.delay <= 0) {
+        s.airPalmQueue.splice(i, 1);
+        const near = enemiesIn(owner.x, owner.y, aq.p.range + 25)
+          .filter(e => clearPath(owner.x, owner.y, e.x, e.y, 1, e))
+          .sort((a, b) => dist(owner.x, owner.y, a.x, a.y) - dist(owner.x, owner.y, b.x, b.y));
+        const a = near.length ? Math.atan2(near[0].y - owner.y, near[0].x - owner.x) : aq.aim;
+        const isLast = aq.idx === aq.total - 1;
+        const hitR = isLast ? 175 : 155;
+        const hitDmg = isLast ? aq.p.dmg * 1.35 : aq.p.dmg;
+        const hitKnock = isLast ? 145 : 75;
+        const tenketsu = isLast ? 2 : 1;
+        // Close-range compressed air palm visual burst directly in front of moving Neji
+        const fxX = owner.x + Math.cos(a) * (isLast ? 74 : 58);
+        const fxY = owner.y - 12 + Math.sin(a) * (isLast ? 54 : 42);
+        s.palmArcs.push({
+          x: owner.x, y: owner.y - 14, angle: a, radius: isLast ? 142 : 122,
+          side: aq.idx % 2 === 0 ? 1 : -1, age: 0, life: isLast ? 0.28 : 0.22, heavy: isLast,
+        });
+        s.bursts.push({
+          x: fxX, y: fxY, size: isLast ? 116 : 86, age: 0, life: isLast ? 0.30 : 0.22,
+          key: 'airPalm', rot: a,
+        });
+        for (const e of enemiesIn(owner.x, owner.y, hitR)) {
+          const ea = Math.atan2(e.y - owner.y, e.x - owner.x);
+          const diff = Math.abs(Math.atan2(Math.sin(ea - a), Math.cos(ea - a)));
+          if (diff <= 1.15 && clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
+            deal(s, e, hitDmg, 'fighting', hitKnock, owner.x, owner.y, aq.m.id, isLast ? '#e0f2fe' : '#7dd3fc');
+            addTenketsu(s, e, tenketsu, aq.m.id);
+          }
+        }
+        spawnSpark(s, fxX, fxY, '#bae6fd', isLast ? 9 : 5);
+        playSfxThrottled(s, isLast ? 'boom' : 'hit', 0.08);
       }
     }
 
@@ -2056,7 +2090,7 @@
   // Register Quantity +1 consumers per digiMode
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
     G.JujutsuGrowth.registerQuantityConsumer('neji-gentle-fist', (player, move) => ({ 柔拳連掌數: profile(player, move).count }));
-    G.JujutsuGrowth.registerQuantityConsumer('neji-air-palm', (player, move) => ({ 八卦空掌數: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-air-palm', (player, move) => ({ 八卦空掌連擊數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-rotation', (player, move) => ({ 回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-fire-rotation', (player, move) => ({ 火遁回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-thunder-rotation', (player, move) => ({ 雷遁回天斬擊波次: profile(player, move).ticks }));

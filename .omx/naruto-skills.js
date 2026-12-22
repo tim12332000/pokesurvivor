@@ -810,7 +810,7 @@
   const nejiUps=Array.from({length:4},(_,i)=>({t:'柔拳傷害與點穴威力提升',m:{dmg:[1.26,1.58/1.26,1.98/1.58,2.48/1.98][i]}}));
   const nejiDesigns=[
     ['naruto-neji','柔拳・掌底連打','gentle-fist',1,2.25,36,'【Lv.1 近戰格鬥專精＋殘血瞬殺】貼身打出左右雙掌弧斬連擊（近身距離傷害 +30%、近戰減傷 18%、破穴回血）；殘血敵人亮起紅字「破」時自動瞬身一掌「破穴處決！！」打爆並吸滿經驗寶石！'],
-    ['naruto-neji-air-palm','八卦空掌','air-palm',2,5.4,125,'【Lv.2 直線遠程真空砲】以白眼鎖定敵群，超高速壓縮空氣打出純透明三環真空彈（基礎 1～3 道，數量卡每次直接 +1，最高 8 道），長距離貫穿擊退並直接封鎖 2 處穴道！'],
+    ['naruto-neji-air-palm','八卦空掌','air-palm',2,4.6,72,'【Lv.2 近身三連空掌・移動不中斷】近距離對前方敵群連續打出 3 下高壓空氣掌（吃數量卡每次 +1 連擊），移動期間完全不影響走位、無遠程彈道，第三掌重擊擊退並直接封鎖 2 處穴道！'],
     ['naruto-neji-rotation','八卦掌・回天','rotation',3,11.5,58,'【Lv.3 蓄能彈反護體】展開 3D 立體半球氣罩減傷 65%、被敵方投射物擊中時 180° 反射回敵人！擋住越多攻擊與子彈，回天球體就越轉越大，高速旋轉震飛周身敵潮並吸取經驗寶石！'],
     ['naruto-neji-fire-rotation','火遁・回天','fire-rotation',4,12.2,84,'【Lv.4 烈焰旋轉結界＋八卦炎陣】燃燒些許體力（血量 > 35% 時消耗 8%，不致死）化作 3D 烈焰半球高速旋轉，被敵彈擊中時反射成追蹤火球！旋轉灼燒周身敵潮，結束後於腳下殘留八卦炎陣持續焚燒！'],
     ['naruto-neji-thunder-rotation','雷遁・回天','thunder-rotation',5,13.0,88,'【Lv.5 高壓電漿結界＋麻痺反射】引導高壓雷屬性查克拉（血量 > 35% 時消耗 6%，不致死）化作 3D 藍紫電漿半球高速旋轉，被敵彈擊中時反射成連鎖雷電箭！旋轉期間高壓電擊並麻痺周身敵潮！'],
@@ -822,12 +822,12 @@
   for(const [id,name,key,learnLevel,cd,dmg,desc] of nejiDesigns){
     const design={
       name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':key==='fire-rotation'?'fire':key==='thunder-rotation'?'electric':'fighting',learnLevel,cd,dmg,
-      range:key==='64palms'?360:key==='air-palm'||key==='vacuum-wall'||key==='air-wall'?430:270,
-      radius:key==='64palms'?275:key==='air-wall'?155:key==='thunder-rotation'?126:key==='fire-rotation'?124:key==='rotation'?110:key==='vacuum-wall'?116:92,
+      range:key==='64palms'?360:key==='vacuum-wall'||key==='air-wall'?430:key==='air-palm'?170:270,
+      radius:key==='64palms'?275:key==='air-wall'?155:key==='thunder-rotation'?126:key==='fire-rotation'?124:key==='rotation'?110:key==='vacuum-wall'?116:key==='air-palm'?155:92,
       passive:true,autoCast:key!=='byakugan',
       ups:nejiUps.map((u,idx)=>({...u,t:
         key==='gentle-fist'?'柔拳掌波 +1、點穴破脈傷害大幅提升':
-        key==='air-palm'?'八卦空掌威力與擊退強化；Lv.2/4 增加掌波數':
+        key==='air-palm'?'近身八卦空掌三連擊威力與擊退大幅強化':
         key==='rotation'?'回天半徑、持續時間與彈反斬擊傷害提升':
         key==='fire-rotation'?'火遁回天半徑、旋轉灼燒與殘留八卦炎陣威力大幅提升':
         key==='thunder-rotation'?'雷遁回天半徑、旋轉高壓電擊與麻痺控場威力大幅提升':
@@ -839,7 +839,7 @@
       })),
       source_url:nejiSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='fire-rotation'||key==='thunder-rotation'||key==='64palms'||key==='air-wall'?'aura':'projectile';
+    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='fire-rotation'||key==='thunder-rotation'||key==='64palms'||key==='air-wall'?'aura':key==='air-palm'?'melee':'projectile';
     if(key==='gentle-fist')profiles.push([30023,'neji',name,'Neji Hyuga','01_1668',{...design,count:2}]);
     else extra.push([id,[30023],design]);
     const nejiIcons={
