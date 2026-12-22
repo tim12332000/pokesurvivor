@@ -131,7 +131,7 @@ def remove_magenta_bg(im: Image.Image, aggressive_holes: bool = False) -> np.nda
                 q.append((ny, nx))
 
     if aggressive_holes:
-        strict_hole = (m > 48) & (r > 125) & (b > 125) & (g < 150)
+        strict_hole = (m > 32) & (r > 115) & (b > 115) & (g < 165)
     else:
         strict_hole = (m > 135) & (r > 180) & (b > 180) & (g < 85)
     bg = vis | strict_hole
@@ -140,7 +140,7 @@ def remove_magenta_bg(im: Image.Image, aggressive_holes: bool = False) -> np.nda
     dil[:-1, :] |= bg[1:, :]
     dil[:, 1:] |= bg[:, :-1]
     dil[:, :-1] |= bg[:, 1:]
-    bg |= (dil & (~bg) & (m > 35) & (g < 150))
+    bg |= (dil & (~bg) & (m > 22) & (g < 165))
     rgba[bg] = 0
 
     dil2 = bg.copy()
@@ -148,10 +148,10 @@ def remove_magenta_bg(im: Image.Image, aggressive_holes: bool = False) -> np.nda
     dil2[:-1, :] |= bg[1:, :]
     dil2[:, 1:] |= bg[:, :-1]
     dil2[:, :-1] |= bg[:, 1:]
-    edge = dil2 & (~bg) & (m > 20) & (r > 110) & (b > 110)
+    edge = dil2 & (~bg) & (m > 14) & (r > 105) & (b > 105)
     if np.any(edge):
-        rgba[edge, 0] = np.minimum(rgba[edge, 0], np.clip(g[edge] + 25, 0, 255).astype(np.uint8))
-        rgba[edge, 2] = np.minimum(rgba[edge, 2], np.clip(g[edge] + 25, 0, 255).astype(np.uint8))
+        rgba[edge, 0] = np.minimum(rgba[edge, 0], np.clip(g[edge] + 20, 0, 255).astype(np.uint8))
+        rgba[edge, 2] = np.minimum(rgba[edge, 2], np.clip(g[edge] + 20, 0, 255).astype(np.uint8))
     return rgba
 
 
@@ -269,7 +269,7 @@ def pack_props(src: Path) -> dict:
         ah, aw, _ = arr.shape
         fit = min((cw - 6) / aw, (ch - 6) / ah)
         nw, nh = max(1, round(aw * fit)), max(1, round(ah * fit))
-        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.NEAREST)
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
         gx, gy = (idx % 4) * cw, (idx // 4) * ch
         # Anchor pillar at bottom center; all others at center
         if key == 'chakraPillar':

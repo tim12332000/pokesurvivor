@@ -111,6 +111,10 @@
         vulns: new Map(), // enemy -> { bonus, until }
         bijuuShots: [],   // Lv.7 Flying colossal Bijuu Shuriken -> Skyward Pillar
         pillars: [],      // Towering anime Chakra Pillar bursts!
+        rasenganBursts: [], // Crisp 2.5D Rasengan & Planetary Rasengan impact shockwaves!
+        roarWaves: [],      // Stage 1/2/3 evolution & lethal-save chakra roar shockwaves!
+        slashArcs: [],      // Naruto Barrage clone impact slash arcs!
+        splitRings: [],     // Shuriken Shadow Clone mid-air POOF split rings & cross-glints!
         truthOrbs: [],    // Stage 3 Six Paths homing Truth-Seeking Balls
         particles: [],    // Puffy white smoke, hearts, crimson jets, impact sparks
         cloak: { active: false, stage: 0, lastLvl: 0, age: 0, orbT: 0, dmgMul: 1, dr: 0, saveUsed: false },
@@ -490,6 +494,7 @@
       }
       spawnPoof(s, s.owner.x, s.owner.y, true);
       spawnSpark(s, s.owner.x, s.owner.y, col, 12);
+      s.roarWaves.push({ x: s.owner.x, y: s.owner.y, r, age: 0, life: 0.58, col, stage: p.stage, isSave });
       if (G.FX?.dmgText) {
         const label = isSave ? '九喇嘛暴走！！' : (p.stage === 3 ? '進化・六道仙人模式！！' : p.stage === 2 ? '進化・金色九喇嘛模式！' : '常駐・一尾紅蓮外衣！');
         G.FX.dmgText(s.owner.x, s.owner.y - 76, label, col);
@@ -692,6 +697,12 @@
           deal(s, e, c.dmg, 'fighting', 14, c.x, c.y, mClones?.id || 'naruto-shadow-clones', col);
         }
         spawnSpark(s, near.x, near.y, col, 4);
+        if (s.slashArcs.length < 24) {
+          s.slashArcs.push({
+            x: near.x, y: near.y - 16, angle: aim,
+            age: 0, life: 0.22, col, r: 22 + (s.cloak.stage >= 2 ? 6 : 0),
+          });
+        }
       }
     }
 
@@ -712,6 +723,13 @@
         // POOF! Split into a gleaming fan of piercing shurikens!
         spawnPoof(s, f.x, f.y, true);
         spawnSpark(s, f.x, f.y, s.cloak.stage >= 2 ? '#fde047' : '#e0f2fe', 8);
+        if (s.splitRings.length < 16) {
+          s.splitRings.push({
+            x: f.x, y: f.y, age: 0, life: 0.34,
+            col: s.cloak.stage >= 2 ? '#fde047' : '#bae6fd',
+            large: !f.isClone,
+          });
+        }
         if (!f.isClone && G.FX?.dmgText) G.FX.dmgText(f.x, f.y - 28, '影分身手裏劍！', s.cloak.stage >= 2 ? '#fde047' : '#bae6fd');
         const n = f.p.splitCount;
         const arc = Math.min(1.55, 0.50 + n * 0.08);
@@ -795,6 +813,12 @@
         }
         spawnSpark(s, r.tx, r.ty, col, 10);
         spawnPoof(s, r.tx, r.ty, false);
+        if (s.rasenganBursts.length < 18) {
+          s.rasenganBursts.push({
+            x: r.tx, y: r.ty, r: r.p.radius, age: 0, life: 0.44,
+            col, stage: r.stage, planetary: !!r.p.planetary, isClone: !!r.isClone,
+          });
+        }
         if (r.idx === 0 && G.FX?.dmgText) G.FX.dmgText(r.tx, r.ty - 52, r.p.tierName + '！', col);
         playSfxThrottled(s, 'boom', 0.2);
         s.rasengans.splice(i, 1);
@@ -824,6 +848,7 @@
           }
         }
         spawnPoof(s, owner.x, owner.y, true);
+        s.roarWaves.push({ x: owner.x, y: owner.y, r: sx.p.radius * 1.1, age: 0, life: 0.45, col: '#ff5ca8', stage: 0, isSave: false });
         if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 62, '鼻血大噴發！', '#ff5ca8');
         playSfxThrottled(s, 'boom', 0.25);
         s.sexy = null;
@@ -870,6 +895,22 @@
       s.pillars[i].age += dt;
       if (s.pillars[i].age >= s.pillars[i].life) s.pillars.splice(i, 1);
     }
+    for (let i = s.rasenganBursts.length - 1; i >= 0; i--) {
+      s.rasenganBursts[i].age += dt;
+      if (s.rasenganBursts[i].age >= s.rasenganBursts[i].life) s.rasenganBursts.splice(i, 1);
+    }
+    for (let i = s.roarWaves.length - 1; i >= 0; i--) {
+      s.roarWaves[i].age += dt;
+      if (s.roarWaves[i].age >= s.roarWaves[i].life) s.roarWaves.splice(i, 1);
+    }
+    for (let i = s.slashArcs.length - 1; i >= 0; i--) {
+      s.slashArcs[i].age += dt;
+      if (s.slashArcs[i].age >= s.slashArcs[i].life) s.slashArcs.splice(i, 1);
+    }
+    for (let i = s.splitRings.length - 1; i >= 0; i--) {
+      s.splitRings[i].age += dt;
+      if (s.splitRings[i].age >= s.splitRings[i].life) s.splitRings.splice(i, 1);
+    }
     if (s.darkSky) {
       s.darkSky.age += dt;
       if (s.darkSky.age >= s.darkSky.life) s.darkSky = null;
@@ -885,8 +926,11 @@
     }
   }
 
-  // --- Drawing (100% Authored Sprites + Clean Subtle Accents) ---
+  // --- Drawing (100% Authored Sprites + Tactile 2.5D Anime Accents) ---
   function drawGround(ctx, s) {
+    const lowFx = (G.Settings?.fx ?? 1) <= 0;
+    const owner = s.owner;
+
     // Subtle dark-sky contrast ONLY during Lv.7 Skyward Pillar eruption (like Deidara C3)
     if (s.darkSky) {
       const p = clamp(s.darkSky.age / s.darkSky.life, 0, 1);
@@ -897,18 +941,222 @@
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     }
-    // Vacuum wind swirl at Lv.7 target landing zone
+
+    // Permanent 3-Stage Nine-Tails / KCM2 / Six Paths 2.5D ground chakra aura under owner
+    if (s.cloak.active && !s.sexy) {
+      const stg = s.cloak.stage;
+      const pulse = 0.5 + 0.5 * Math.sin(s.clock * 6.5);
+      ctx.save();
+      ctx.translate(owner.x, owner.y);
+      if (stg === 1) {
+        // Stage 1: Bubbling crimson-orange One-Tail chakra ring
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26 + pulse * 3, 15 + pulse * 2, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
+        ctx.lineDashOffset = -s.clock * 36;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 25 + pulse * 2, 14 + pulse * 1.4, 0, 0, TAU);
+        ctx.stroke();
+      } else if (stg === 2) {
+        // Stage 2: Radiant Golden Kurama (KCM2) dual flow aura
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 29 + pulse * 3, 17 + pulse * 2, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28, 16, 0, 0, TAU);
+        ctx.stroke();
+        if (!lowFx) {
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = s.clock * 48;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 34, 20, 0, 0, TAU);
+          ctx.stroke();
+        }
+      } else {
+        // Stage 3: Six Paths Sage Mode golden-black floating seal ring + 6 orbiting magatama glints
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.15)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 32 + pulse * 2.5, 19 + pulse * 1.5, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 31, 18, 0, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -s.clock * 40;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24, 14, 0, 0, TAU);
+        ctx.stroke();
+        if (!lowFx) {
+          for (let k = 0; k < 6; k++) {
+            const a = s.clock * 2.2 + k * TAU / 6;
+            const gx = Math.cos(a) * 34, gy = Math.sin(a) * 20;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(gx, gy, 3.2, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Sexy Jutsu pink 2.5D charm pulse aura matching actual charm radius
+    if (s.sexy) {
+      const sx = s.sexy;
+      const wave = (sx.age * 1.35) % 1;
+      const curR = sx.p.radius * (0.28 + wave * 0.72);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 105, 180, 0.08)';
+      ctx.beginPath();
+      ctx.ellipse(owner.x, owner.y, sx.p.radius, sx.p.radius * 0.65, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#ff77b8';
+      ctx.globalAlpha = (1 - wave) * 0.72;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(owner.x, owner.y, curR, curR * 0.65, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Evolution / Lethal-Save / Sexy-Finisher 2.5D shockwaves
+    for (const rw of s.roarWaves) {
+      const p = clamp(rw.age / rw.life, 0, 1);
+      const ease = 1 - Math.pow(1 - p, 2.6);
+      const curR = rw.r * ease;
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.85;
+      ctx.strokeStyle = rw.col;
+      ctx.lineWidth = (rw.isSave ? 7 : 4.5) * (1 - p * 0.55);
+      ctx.beginPath();
+      ctx.ellipse(rw.x, rw.y, curR, curR * 0.65, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = (1 - p) * 0.7;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(rw.x, rw.y, curR * 0.78, curR * 0.78 * 0.65, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Rasengan / Planetary Rasengan 2.5D impact shockwave rings + swirling wind slices
+    for (const rb of s.rasenganBursts) {
+      const p = clamp(rb.age / rb.life, 0, 1);
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const curR = rb.r * (0.25 + ease * 0.75);
+      ctx.save();
+      // Ground 2.5D blast fill & outer pressure ring
+      ctx.fillStyle = rb.stage >= 2 ? 'rgba(251, 191, 36, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.globalAlpha = (1 - p);
+      ctx.beginPath();
+      ctx.ellipse(rb.x, rb.y, curR, curR * 0.65, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = rb.col;
+      ctx.lineWidth = (rb.isClone ? 2.6 : 4.2) * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(rb.x, rb.y, curR, curR * 0.65, 0, 0, TAU);
+      ctx.stroke();
+      // Rotating spiral wind-shear arcs inside the blast zone
+      if (!lowFx) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = (1 - p) * 0.82;
+        ctx.lineWidth = 2;
+        const arcCount = rb.planetary ? 4 : 3;
+        for (let k = 0; k < arcCount; k++) {
+          const a0 = p * 7.5 + k * (TAU / arcCount);
+          ctx.beginPath();
+          ctx.ellipse(rb.x, rb.y, curR * 0.64, curR * 0.64 * 0.65, 0, a0, a0 + 1.15);
+          ctx.stroke();
+        }
+      }
+      // Core white flash on initial contact
+      if (p < 0.35) {
+        const fp = 1 - p / 0.35;
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = fp * 0.75;
+        ctx.beginPath();
+        ctx.arc(rb.x, rb.y - 12, (rb.isClone ? 18 : 28) * (0.6 + (1 - fp) * 0.6), 0, TAU);
+        ctx.fill();
+      }
+      // Lv.5 Planetary Rasengan: 3 orbiting satellite mini-bursts!
+      if (rb.planetary && !rb.isClone) {
+        for (let k = 0; k < 3; k++) {
+          const a = p * 4.5 + k * (TAU / 3);
+          const mx = rb.x + Math.cos(a) * (curR * 0.58);
+          const my = rb.y + Math.sin(a) * (curR * 0.58 * 0.65);
+          ctx.strokeStyle = rb.col;
+          ctx.globalAlpha = (1 - p) * 0.78;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(mx, my, curR * 0.28, curR * 0.28 * 0.65, 0, 0, TAU);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Vacuum wind swirl at Lv.7 target landing zone (dual counter-rotating rings)
     for (const b of s.bijuuShots) {
       const p = clamp(b.age / b.flyDur, 0, 1);
+      const col = b.stage >= 2 ? '#fbbf24' : '#38bdf8';
       ctx.save();
-      ctx.globalAlpha = 0.45 + p * 0.35;
-      ctx.strokeStyle = b.stage >= 2 ? '#fbbf24' : '#38bdf8';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([12, 10]);
-      ctx.lineDashOffset = -s.clock * 120;
+      ctx.globalAlpha = 0.45 + p * 0.38;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -s.clock * 145;
       const curR = b.p.pullRadius * (1 - p * 0.35);
       ctx.beginPath();
-      ctx.ellipse(b.tx, b.ty, curR, curR * 0.68, 0, 0, TAU);
+      ctx.ellipse(b.tx, b.ty, curR, curR * 0.66, 0, 0, TAU);
+      ctx.stroke();
+      if (!lowFx) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.35 + p * 0.35;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([8, 12]);
+        ctx.lineDashOffset = s.clock * 110;
+        ctx.beginPath();
+        ctx.ellipse(b.tx, b.ty, curR * 0.62, curR * 0.62 * 0.66, 0, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Lv.7 Skyward Pillar 2.5D ground shockwave rings matching actual blastRadius
+    for (const pl of s.pillars) {
+      const p = clamp(pl.age / pl.life, 0, 1);
+      const ease = 1 - Math.pow(1 - p, 2.5);
+      const curR = pl.r * (0.22 + ease * 0.78);
+      const col = pl.stage >= 2 ? '#fbbf24' : '#38bdf8';
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.82;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = (pl.isClone ? 3.2 : 5.5) * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(pl.x, pl.y, curR, curR * 0.65, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = (1 - p) * 0.68;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(pl.x, pl.y, curR * 0.72, curR * 0.72 * 0.65, 0, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
@@ -932,10 +1180,11 @@
       }
     }
 
-    // 2. Owner-only Naruko during Sexy Jutsu
+    // 2. Owner-only Naruko during Sexy Jutsu (high-quality smooth rendering)
     if (s.sexy && narukoReady) {
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const h = 64, w = h * (narukoImg.naturalWidth / narukoImg.naturalHeight);
       const bob = Math.sin(s.clock * 11) * 2.2;
       ctx.drawImage(narukoImg, Math.round(s.owner.x - w / 2), Math.round(s.owner.y - h + bob), Math.round(w), Math.round(h));
@@ -1028,24 +1277,95 @@
       G.NarutoArt?.drawProp(ctx, 'truthOrb', ob.x, ob.y, { size: 30, rotation: ob.age * 10 });
     }
 
-    // 6. Lv.7 Flying Colossal Bijuu / Wind Rasenshuriken (Authored Prop!)
+    // 6. Lv.7 Flying Colossal Bijuu / Wind Rasenshuriken (Authored Prop + Wind-Vortex Trail!)
     for (const b of s.bijuuShots) {
       const p = clamp(b.age / b.flyDur, 0, 1);
       const propKey = b.stage >= 2 ? 'bijuuShuriken' : 'rasenshuriken';
-      G.NarutoArt?.drawProp(ctx, propKey, b.x, b.y, { size: 78 + p * 56, rotation: b.age * 18 });
+      const ang = Math.atan2(b.ty - b.sy, b.tx - b.sx);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = b.stage >= 2 ? '#fbbf24' : '#7dd3fc';
+      ctx.lineWidth = 10 + p * 8;
+      ctx.globalAlpha = 0.42;
+      ctx.beginPath();
+      ctx.moveTo(b.x - Math.cos(ang) * 75, b.y - Math.sin(ang) * 55);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 44 + p * 26, b.age * 16, b.age * 16 + Math.PI * 1.4);
+      ctx.stroke();
+      ctx.restore();
+      G.NarutoArt?.drawProp(ctx, propKey, b.x, b.y, { size: 78 + p * 56, rotation: b.age * 18, smooth: true });
     }
 
-    // 7. Lv.7 Towering Manga-Style Skyward Chakra Pillar (Authored Prop anchored to ground!)
+    // 7. Lv.7 Towering Manga-Style Skyward Chakra Pillar (Authored Prop + Luminous Core Beam!)
     for (const pl of s.pillars) {
       const p = clamp(pl.age / pl.life, 0, 1);
       const grow = Math.min(1, p * 5.5);
       const fade = p > 0.55 ? (1 - (p - 0.55) / 0.45) : 1;
+      // Soft luminous outer beam behind authored pillar for extra anime height & presence
+      ctx.save();
+      const beamW = (pl.isClone ? 38 : 58) * (0.75 + grow * 0.4) * (0.85 + (1 - fade) * 0.25);
+      const beamH = (pl.isClone ? 280 : 420) * (0.35 + grow * 0.65);
+      ctx.globalAlpha = fade * 0.32;
+      ctx.fillStyle = pl.stage >= 2 ? '#fde047' : '#38bdf8';
+      ctx.fillRect(pl.x - beamW * 0.72, pl.y - beamH, beamW * 1.44, beamH + 8);
+      ctx.globalAlpha = fade * 0.58;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pl.x - beamW * 0.26, pl.y - beamH, beamW * 0.52, beamH + 4);
+      ctx.restore();
       G.NarutoArt?.drawProp(ctx, 'chakraPillar', pl.x, pl.y + 12, {
         size: pl.isClone ? 185 : 260,
         scaleX: (0.7 + grow * 0.55) * (0.85 + (1 - fade) * 0.25),
         scaleY: 0.4 + grow * 1.45,
         alpha: fade * 0.96,
+        smooth: true,
       });
+    }
+
+    // 7b. Naruto Barrage Clone Impact Slash Arcs & Shuriken Shadow Clone Mid-Air Split Glints
+    for (const sa of s.slashArcs) {
+      const p = clamp(sa.age / sa.life, 0, 1);
+      ctx.save();
+      ctx.translate(sa.x, sa.y);
+      ctx.rotate(sa.angle);
+      ctx.globalAlpha = (1 - p) * 0.92;
+      ctx.strokeStyle = sa.col;
+      ctx.lineWidth = 4.5 * (1 - p * 0.55);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, sa.r * (0.7 + p * 0.45), -0.95, 0.95);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, sa.r * (0.62 + p * 0.45), -0.75, 0.75);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const sr of s.splitRings) {
+      const p = clamp(sr.age / sr.life, 0, 1);
+      const rad = (sr.large ? 44 : 28) * (0.35 + p * 0.85);
+      ctx.save();
+      ctx.translate(sr.x, sr.y);
+      ctx.globalAlpha = (1 - p) * 0.88;
+      ctx.strokeStyle = sr.col;
+      ctx.lineWidth = (sr.large ? 3.5 : 2.2) * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, TAU);
+      ctx.stroke();
+      // Crisp 4-point steel cross glint at split center
+      const glint = (sr.large ? 26 : 16) * (1 - p * 0.65);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-glint, 0); ctx.lineTo(glint, 0);
+      ctx.moveTo(0, -glint); ctx.lineTo(0, glint);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 8. Crisp Particles (Puffy white smoke, hearts, crimson jets, sparks)

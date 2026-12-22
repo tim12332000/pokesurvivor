@@ -392,7 +392,7 @@
     },
     "props": {
       "source": "naruto/props-v1.png",
-      "sha256": "e6ce249c6193c724eada2c6e5d9d80e5f24e465ce736202dcfc6c38b030a21b9",
+      "sha256": "00793ac425ddf7ff44289b6a38d99407661a9d817052bc73cb14aa28dc06b249",
       "frames": {
         "fumaShuriken": {
           "rect": [
@@ -448,7 +448,7 @@
             64
           ],
           "visibleWidth": 122,
-          "visibleHeight": 121
+          "visibleHeight": 122
         },
         "rasenshuriken": {
           "rect": [
@@ -489,7 +489,7 @@
             64,
             64
           ],
-          "visibleWidth": 121,
+          "visibleWidth": 120,
           "visibleHeight": 122
         },
         "chakraPillar": {
@@ -503,7 +503,7 @@
             64,
             126
           ],
-          "visibleWidth": 111,
+          "visibleWidth": 112,
           "visibleHeight": 122
         }
       }
