@@ -22,6 +22,7 @@
     'neji-vacuum-wall',
     'neji-64palms',
     'neji-air-wall',
+    'neji-fire-rotation',
   ]);
 
   const states = new Map();
@@ -88,14 +89,16 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, vacuum: 3.6, palms64: 5.0, airWall: 4.5 },
+        cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, fireRotation: 2.8, vacuum: 3.6, palms64: 5.0, airWall: 4.5 },
         pose: null,
         gentleQueue: [],  // Rapid close-range Gentle Fist palm combo beats!
-        shots: [],        // Air Palm & Hazan Strike 2.5D shockwaves + reflected enemy bullets
+        shots: [],        // Air Palm, Hazan Strike, Fire Rotation Spiral Fireballs + reflected bullets
         bursts: [],       // Tenketsu Seal Burst & 64-Palm Finisher ground-plane shockwaves
         afterimages: [],  // High-speed Neji white-kimono dash afterimages during 64/128 Palms!
         dashLines: [],    // High-speed chakra dash trails connecting Neji's 64-Palm strikes!
         airWalls: [],     // Lv.7 Eight Trigrams Vacuum Wall Palm (symmetrical crushing chakra walls!)
+        fireRings: [],    // Fire Release: Kaiten lingering ground Bagua flame rings!
+        burns: new Map(), // enemy -> { dps, until, nextTick, moveId }
         scanRings: [],    // Byakugan 360-degree emerald/lavender sonar scan rings
         chainArcs: [],    // Byakugan Tenketsu chain rupture arcs between sealed enemies
         pillars: [],      // 8-direction trigram light pillars during 64/128 Palms deploy & climax
@@ -162,6 +165,21 @@
         radius: [112, 124, 136, 148, 162][L - 1],
         tickDmg: [58, 74, 94, 118, 148][L - 1] * atk,
         dr: 0.65,
+      };
+    }
+    if (mode === 'neji-fire-rotation') {
+      const fireballs = Math.min(10, [2, 3, 3, 4, 5][L - 1] + Q);
+      const ticks = Math.min(9, [4, 5, 5, 6, 7][L - 1]);
+      return {
+        kind: 'fireRotation', L, Q, fireballs, ticks,
+        cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
+        duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1],
+        radius: [122, 136, 150, 164, 180][L - 1],
+        tickDmg: [68, 88, 112, 142, 178][L - 1] * atk,
+        fireballDmg: [92, 118, 150, 190, 238][L - 1] * atk,
+        burnDps: [46, 62, 82, 106, 136][L - 1] * atk,
+        ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1],
+        dr: 0,
       };
     }
     if (mode === 'neji-byakugan') {
@@ -267,7 +285,7 @@
     const sealedMul = (s.byakugan.active && mk && mk.until > s.clock) ? (1 + s.byakugan.sealedBonus * (boss ? 0.35 : 1)) : 1;
     // Standard 10s-20s first-boss TTK scaling while keeping 100% full horde-clearing dopamine!
     const bossScale = boss
-      ? (moveId === 'naruto-neji-64palms' ? 0.16 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm') ? 0.24 : 0.26)
+      ? (moveId === 'naruto-neji-64palms' ? 0.16 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm' || moveId === 'naruto-neji-fire-rotation') ? 0.22 : 0.26)
       : (strong ? 0.72 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
@@ -357,6 +375,17 @@
     return true;
   }
 
+  function applyBurn(s, enemy, dps, duration = 2.6, moveId = 'naruto-neji-fire-rotation') {
+    if (!targetable(enemy) || dps <= 0) return;
+    const prev = s.burns.get(enemy);
+    s.burns.set(enemy, {
+      dps: Math.max(prev?.dps || 0, dps),
+      until: Math.max(prev?.until || 0, s.clock + duration),
+      nextTick: prev ? Math.min(prev.nextTick, 0.35) : 0.35,
+      moveId,
+    });
+  }
+
   // --- Skill 3: Eight Trigrams Palm Rotation (Charged 3D Dome + Bullet Reflection -> 360-deg Air Palm Nova!) ---
   function castRotation(s, m, isSave = false) {
     if (s.rotation && !isSave) return false;
@@ -366,12 +395,32 @@
     const baseR = isSave ? p.radius * 1.25 : p.radius;
     s.rotation = {
       m, p, age: 0, ttl: dur, baseRadius: baseR, radius: baseR, charge: isSave ? 6 : 0,
-      tickInterval: dur / Math.max(3, p.ticks), nextTick: 0.05, isSave,
+      tickInterval: dur / Math.max(3, p.ticks), nextTick: 0.05, isSave, isFire: false,
     };
     setPose(s, 'rotation', dur, 0);
     if (isSave) s.invulnUntil = Math.max(s.invulnUntil, s.clock + 2.2);
     if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 66, isSave ? '極限・八卦掌回天！！' : '八卦掌・回天！', '#7dd3fc');
     playSfxThrottled(s, 'boom', 0.25);
+    return true;
+  }
+
+  // --- Skill 3b: Fire Release: Palm Rotation (火遁・回天 — Blazing 3D Flame Dome + Spiral Fireballs + Lingering Flame Ring!) ---
+  function castFireRotation(s, m) {
+    if (s.rotation) return false;
+    const p = profile(s.owner, m);
+    if (!enemiesIn(s.owner.x, s.owner.y, p.radius + 95).length) return false;
+    // Blazing overdrive cost: burns 8% max HP when above 35% HP (never lethal) in exchange for overwhelming flame output!
+    if (s.owner.maxHp > 0 && s.owner.hp > s.owner.maxHp * 0.35) {
+      s.owner.hp = Math.max(Math.ceil(s.owner.maxHp * 0.30), s.owner.hp - s.owner.maxHp * 0.08);
+    }
+    s.rotation = {
+      m, p, age: 0, ttl: p.duration, baseRadius: p.radius, radius: p.radius, charge: 0,
+      tickInterval: p.duration / Math.max(3, p.ticks), nextTick: 0.05, isSave: false, isFire: true,
+    };
+    setPose(s, 'rotation', p.duration, 0);
+    if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 68, '火遁・回天！！', '#fb923c');
+    spawnSpark(s, s.owner.x, s.owner.y, '#f97316', 14);
+    playSfxThrottled(s, 'boom', 0.22);
     return true;
   }
 
@@ -516,7 +565,7 @@
   }
 
   // True Anime Kaiten & Air Wall: Reflects/Crushes REAL hostile G.Projectiles.all() 180 degrees BACK at enemies!
-  function reflectEnemyBulletsIn(s, cx, cy, r, mRot, destroyOnly = false) {
+  function reflectEnemyBulletsIn(s, cx, cy, r, mRot, destroyOnly = false, isFire = false) {
     const projAll = G.Projectiles?.all?.();
     if (!projAll) return 0;
     let reflected = 0;
@@ -527,24 +576,24 @@
       const hitR = r + Math.max(0, b.r || 6);
       if (dist(cx, cy, b.x, b.y) <= hitR) {
         if (!destroyOnly) {
-          // Aim reflected golden-cyan chakra bolt at nearest enemy within 360px, or 180 degrees back!
+          // Aim reflected chakra/flame bolt at nearest enemy within 360px, or 180 degrees back!
           const retarget = enemiesIn(b.x, b.y, 360).sort((a, e2) => dist(b.x, b.y, a.x, a.y) - dist(b.x, b.y, e2.x, e2.y))[0];
           const ang = retarget ? Math.atan2(retarget.y - b.y, retarget.x - b.x) : Math.atan2(b.y - cy, b.x - cx);
           const spd = Math.max(380, Math.hypot(b.vx || 0, b.vy || 0) * 1.55);
           s.shots.push({
-            kind: 'reflected', m: mRot, dmg: 145 * (s.owner.atk || 1),
+            kind: isFire ? 'fireReflected' : 'reflected', m: mRot, dmg: (isFire ? 175 : 145) * (s.owner.atk || 1),
             x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            angle: ang, age: 0, maxAge: 1.05, radius: 26, size: 46, pierce: 2, knock: 105,
-            tenketsuAdd: 1, hitSet: new Set(),
+            angle: ang, age: 0, maxAge: 1.10, radius: isFire ? 30 : 26, size: isFire ? 50 : 46, pierce: isFire ? 3 : 2, knock: 115,
+            tenketsuAdd: 1, isFire, burnDps: isFire ? 75 * (s.owner.atk || 1) : 0, hitSet: new Set(),
           });
           reflected++;
         }
-        spawnSpark(s, b.x, b.y, destroyOnly ? '#bae6fd' : '#fde047', 6);
+        spawnSpark(s, b.x, b.y, destroyOnly ? '#bae6fd' : isFire ? '#fb923c' : '#fde047', 6);
         G.Projectiles.remove(b);
       }
     }
     if (reflected > 0 && G.FX?.dmgText && !isSelfClone(s.owner)) {
-      G.FX.dmgText(cx, cy - 58, '回天彈反！', '#fde047');
+      G.FX.dmgText(cx, cy - 58, isFire ? '火遁回天彈反！' : '回天彈反！', isFire ? '#fb923c' : '#fde047');
     }
     return reflected;
   }
@@ -605,6 +654,13 @@
       const p = profile(owner, mRot);
       if (castRotation(s, mRot, false)) { s.cooldowns.rotation = p.cd; mRot.t = p.cd; }
       else s.cooldowns.rotation = 0.45;
+    }
+
+    const mFireRot = moveByMode(owner, 'neji-fire-rotation');
+    if (mFireRot && s.cooldowns.fireRotation <= 0) {
+      const p = profile(owner, mFireRot);
+      if (castFireRotation(s, mFireRot)) { s.cooldowns.fireRotation = p.cd; mFireRot.t = p.cd; }
+      else s.cooldowns.fireRotation = 0.35;
     }
 
     const mBya = moveByMode(owner, 'neji-byakugan');
@@ -695,46 +751,99 @@
       }
     }
 
-    // Update Active 3D Kaiten Rotation Dome (Grows bigger as it blocks/reflects -> ends in 360-deg Air Palm Nova!)
+    // Update Active 3D Kaiten Rotation Dome (Regular or Fire Release: Kaiten!)
     if (s.rotation) {
       const rot = s.rotation;
       rot.age += dt;
-      const refCount = reflectEnemyBulletsIn(s, owner.x, owner.y, rot.radius, rot.m);
+      const isFire = !!rot.isFire;
+      const refCount = reflectEnemyBulletsIn(s, owner.x, owner.y, rot.radius, rot.m, false, isFire);
       if (refCount > 0) rot.charge = Math.min(12, rot.charge + refCount * 2);
       rot.radius = rot.baseRadius * (1 + rot.charge * 0.042);
-      magnetGems(s, owner.x, owner.y, rot.radius * 1.30);
+      magnetGems(s, owner.x, owner.y, rot.radius * 1.35);
       rot.nextTick -= dt;
       if (rot.nextTick <= 0) {
         rot.nextTick = rot.tickInterval;
         let hitCount = 0;
         for (const e of enemiesIn(owner.x, owner.y, rot.radius)) {
           if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
-            deal(s, e, rot.p.tickDmg, 'fighting', 135, owner.x, owner.y, rot.m.id, '#7dd3fc');
+            deal(s, e, rot.p.tickDmg, isFire ? 'fire' : 'fighting', isFire ? 80 : 135, owner.x, owner.y, rot.m.id, isFire ? '#fb923c' : '#7dd3fc');
             addTenketsu(s, e, 1, rot.m.id);
+            if (isFire) applyBurn(s, e, rot.p.burnDps, 2.8, rot.m.id);
             hitCount++;
           }
         }
         if (hitCount > 0) rot.charge = Math.min(12, rot.charge + Math.min(3, hitCount));
-        spawnSpark(s, owner.x, owner.y, rot.charge >= 6 ? '#fde047' : '#e0f2fe', 7);
+        if (isFire) {
+          // Tangential spinning spiral fireballs flung outward from the blazing Kaiten rim!
+          const fbCount = rot.p.fireballs || 3;
+          const spinOffset = rot.age * 7.2;
+          for (let k = 0; k < fbCount; k++) {
+            const a = spinOffset + (k / fbCount) * TAU;
+            const sx = owner.x + Math.cos(a) * (rot.radius * 0.62);
+            const sy = owner.y - 12 + Math.sin(a) * (rot.radius * 0.40);
+            const tangA = a + 0.36;
+            s.shots.push({
+              kind: 'fireSpiral', m: rot.m, dmg: rot.p.fireballDmg,
+              x: sx, y: sy, vx: Math.cos(tangA) * 330, vy: Math.sin(tangA) * 330,
+              angle: tangA, age: 0, maxAge: 0.92, radius: 30, size: 52, pierce: 3, knock: 95,
+              tenketsuAdd: 1, isFire: true, burnDps: rot.p.burnDps, hitSet: new Set(),
+            });
+          }
+          spawnSpark(s, owner.x, owner.y, '#fb923c', 10);
+          spawnSpark(s, owner.x, owner.y, '#fef08a', 5);
+        } else {
+          spawnSpark(s, owner.x, owner.y, rot.charge >= 6 ? '#fde047' : '#e0f2fe', 7);
+        }
         playSfxThrottled(s, 'hit', 0.16);
       }
       if (rot.age >= rot.ttl) {
-        // Charged Kaiten Nova Finisher: fires a 360-degree ring of Air Palms scaling with absorbed hits/bullets!
-        const novaCount = 6 + Math.min(10, rot.charge);
-        const novaDmg = rot.p.tickDmg * (1.35 + rot.charge * 0.10);
-        for (let i = 0; i < novaCount; i++) {
-          const a = (i / novaCount) * TAU + s.clock * 0.5;
-          s.shots.push({
-            kind: 'airPalm', m: rot.m, dmg: novaDmg,
-            x: owner.x + Math.cos(a) * 24, y: owner.y - 14 + Math.sin(a) * 16,
-            vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
-            angle: a, age: 0, maxAge: 0.72, radius: 34, size: 64, pierce: 4, knock: 155,
-            tenketsuAdd: 1, hitSet: new Set(),
+        if (isFire) {
+          // Fire Release: Kaiten Blazing Nova + Lingering Ground Bagua Flame Ring!
+          const novaCount = 8 + Math.min(10, rot.charge);
+          const novaDmg = rot.p.fireballDmg * (1.28 + rot.charge * 0.08);
+          for (let i = 0; i < novaCount; i++) {
+            const a = (i / novaCount) * TAU + s.clock * 0.6;
+            s.shots.push({
+              kind: 'fireWave', m: rot.m, dmg: novaDmg,
+              x: owner.x + Math.cos(a) * 26, y: owner.y - 14 + Math.sin(a) * 18,
+              vx: Math.cos(a) * 355, vy: Math.sin(a) * 355,
+              angle: a, age: 0, maxAge: 0.80, radius: 36, size: 62, pierce: 5, knock: 160,
+              tenketsuAdd: 1, isFire: true, burnDps: rot.p.burnDps * 1.15, hitSet: new Set(),
+            });
+          }
+          for (const e of enemiesIn(owner.x, owner.y, rot.radius * 1.25)) {
+            if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
+              deal(s, e, rot.p.tickDmg * (1.65 + rot.charge * 0.10), 'fire', 180, owner.x, owner.y, rot.m.id, '#f97316');
+              applyBurn(s, e, rot.p.burnDps * 1.25, 3.2, rot.m.id);
+            }
+          }
+          s.fireRings.push({
+            m: rot.m, x: owner.x, y: owner.y, radius: rot.radius * 1.18,
+            age: 0, life: rot.p.ringLife || 3.0, nextTick: 0.25,
+            tickDmg: rot.p.burnDps * 0.72, burnDps: rot.p.burnDps,
           });
+          spawnSpark(s, owner.x, owner.y, '#ef4444', 14);
+          spawnSpark(s, owner.x, owner.y, '#fde047', 12);
+          if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 74, '火遁・回天炎爆！！', '#f97316');
+          if (G.FX?.shake) G.FX.shake(rot.charge >= 5 ? 6.5 : 4.5, 0.24);
+        } else {
+          // Charged Kaiten Nova Finisher: fires a 360-degree ring of Air Palms scaling with absorbed hits/bullets!
+          const novaCount = 6 + Math.min(10, rot.charge);
+          const novaDmg = rot.p.tickDmg * (1.35 + rot.charge * 0.10);
+          for (let i = 0; i < novaCount; i++) {
+            const a = (i / novaCount) * TAU + s.clock * 0.5;
+            s.shots.push({
+              kind: 'airPalm', m: rot.m, dmg: novaDmg,
+              x: owner.x + Math.cos(a) * 24, y: owner.y - 14 + Math.sin(a) * 16,
+              vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+              angle: a, age: 0, maxAge: 0.72, radius: 34, size: 64, pierce: 4, knock: 155,
+              tenketsuAdd: 1, hitSet: new Set(),
+            });
+          }
+          s.bursts.push({ x: owner.x, y: owner.y, size: rot.radius * 1.45, age: 0, life: 0.36, key: 'finalBurst' });
+          if (G.FX?.dmgText && rot.charge >= 3) G.FX.dmgText(owner.x, owner.y - 72, '回天・星爆破！！', '#fde047');
+          if (G.FX?.shake) G.FX.shake(rot.charge >= 6 ? 6 : 3.5, 0.20);
         }
-        s.bursts.push({ x: owner.x, y: owner.y, size: rot.radius * 1.45, age: 0, life: 0.36, key: 'finalBurst' });
-        if (G.FX?.dmgText && rot.charge >= 3) G.FX.dmgText(owner.x, owner.y - 72, '回天・星爆破！！', '#fde047');
-        if (G.FX?.shake) G.FX.shake(rot.charge >= 6 ? 6 : 3.5, 0.20);
         playSfxThrottled(s, 'boom', 0.15);
         s.rotation = null;
       }
@@ -903,7 +1012,7 @@
       if (dom.age >= dom.life) s.domain = null;
     }
 
-    // Update Projectiles (Close Gentle Fist thrusts, Air Palms, Hazan Strikes, Reflected Bullets)
+    // Update Projectiles (Close Gentle Fist thrusts, Air Palms, Hazan Strikes, Fire Spirals, Reflected Bullets)
     for (let i = s.shots.length - 1; i >= 0; i--) {
       const sh = s.shots[i];
       sh.age += dt;
@@ -912,12 +1021,40 @@
       for (const e of enemiesIn(sh.x, sh.y, sh.radius)) {
         if (sh.hitSet.has(e)) continue;
         sh.hitSet.add(e);
-        deal(s, e, sh.dmg, 'fighting', sh.knock, sh.x, sh.y, sh.m.id, '#7dd3fc');
+        deal(s, e, sh.dmg, sh.isFire ? 'fire' : 'fighting', sh.knock, sh.x, sh.y, sh.m.id, sh.isFire ? '#fb923c' : '#7dd3fc');
         addTenketsu(s, e, sh.tenketsuAdd, sh.m.id);
-        spawnSpark(s, e.x, e.y, '#bae6fd', 4);
+        if (sh.isFire && sh.burnDps > 0) applyBurn(s, e, sh.burnDps, 2.4, sh.m.id);
+        spawnSpark(s, e.x, e.y, sh.isFire ? '#f97316' : '#bae6fd', sh.isFire ? 6 : 4);
         if (sh.hitSet.size >= sh.pierce) { sh.age = sh.maxAge; break; }
       }
       if (sh.age >= sh.maxAge || G.World?.projectileBlock?.(sh.x, sh.y, 4)) s.shots.splice(i, 1);
+    }
+
+    // Update Fire Release: Kaiten lingering ground Bagua flame rings
+    for (let i = s.fireRings.length - 1; i >= 0; i--) {
+      const fr = s.fireRings[i];
+      fr.age += dt;
+      fr.nextTick -= dt;
+      if (fr.nextTick <= 0) {
+        fr.nextTick = 0.40;
+        for (const e of enemiesIn(fr.x, fr.y, fr.radius)) {
+          deal(s, e, fr.tickDmg, 'fire', 28, fr.x, fr.y, fr.m.id, '#fb923c');
+          applyBurn(s, e, fr.burnDps, 2.0, fr.m.id);
+        }
+        spawnSpark(s, fr.x + (Math.random() - 0.5) * fr.radius, fr.y + (Math.random() - 0.5) * fr.radius * 0.6, '#f97316', 3);
+      }
+      if (fr.age >= fr.life) s.fireRings.splice(i, 1);
+    }
+
+    // Update Fire Release Burn DoT ticks
+    for (const [e, b] of s.burns.entries()) {
+      if (!targetable(e) || b.until <= s.clock) { s.burns.delete(e); continue; }
+      b.nextTick -= dt;
+      if (b.nextTick <= 0) {
+        b.nextTick = 0.40;
+        deal(s, e, b.dps * 0.40, 'fire', 0, e.x, e.y, b.moveId, '#fb923c');
+        spawnSpark(s, e.x, e.y - 6, '#f97316', 2);
+      }
     }
 
     // Update Lv.7 Eight Trigrams Vacuum Wall Palm (symmetrical walls rushing inward to crush enemies & bullets!)
@@ -1047,6 +1184,53 @@
       ctx.beginPath();
       ctx.ellipse(sr.x, sr.y, r, r * 0.62, 0, 0, TAU);
       ctx.stroke();
+      ctx.restore();
+    }
+    // Fire Release: Kaiten lingering ground Bagua flame rings (2.5D burning ground zone!)
+    for (const fr of s.fireRings) {
+      const p = clamp(fr.age / fr.life, 0, 1);
+      const fade = p < 0.10 ? p / 0.10 : (p > 0.78 ? (1 - p) / 0.22 : 1);
+      const rx = fr.radius;
+      const ry = fr.radius * 0.58;
+      ctx.save();
+      ctx.globalAlpha = fade * 0.46;
+      const gr = ctx.createRadialGradient(fr.x, fr.y, rx * 0.15, fr.x, fr.y, rx * 1.04);
+      gr.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+      gr.addColorStop(0.58, 'rgba(249, 115, 22, 0.45)');
+      gr.addColorStop(0.88, 'rgba(239, 68, 68, 0.75)');
+      gr.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(fr.x, fr.y, rx, ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = fade * 0.85;
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([12, 6]);
+      ctx.lineDashOffset = -fr.age * 46;
+      ctx.beginPath();
+      ctx.ellipse(fr.x, fr.y, rx * 0.94, ry * 0.94, 0, 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 8 dancing flame tongues around the Bagua perimeter
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * TAU + fr.age * 1.6;
+        const fx = fr.x + Math.cos(ang) * rx * 0.88;
+        const fy = fr.y + Math.sin(ang) * ry * 0.88;
+        const fh = 14 + Math.sin(fr.age * 18 + k * 2.1) * 5;
+        ctx.fillStyle = k % 2 === 0 ? '#f97316' : '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(fx - 6, fy);
+        ctx.quadraticCurveTo(fx, fy - fh * 1.35, fx + 6, fy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(fx - 2.6, fy);
+        ctx.quadraticCurveTo(fx, fy - fh * 0.78, fx + 2.6, fy);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
     // Flat 2.5D Emerald-Green Ground Bagua Tai Chi Seal (authentic anime green, crisp deploy & charge pause!)
@@ -1218,28 +1402,45 @@
       const rx = rot.radius * 0.98 * pulse;
       const ryBase = rx * 0.52;      // Ground ellipse vertical radius (2.5D perspective foreshortening)
       const domeH = rx * 0.92;       // Hemisphere height rising above ground base
+      const isFire = !!rot.isFire;
       const charged = rot.charge >= 4;
 
-      // 1. Ground-plane rotating chakra wind ring + subtle prop aura
-      G.NejiArt?.drawProp(ctx, 'tenketsuMark', cx, baseY, {
-        size: rot.radius * 1.92,
-        tiltY: 0.52,
-        rotation: rot.age * 11,
-        alpha: 0.52 * fade,
-        smooth: true,
-      });
+      if (!isFire) {
+        // 1. Ground-plane rotating chakra wind ring + subtle prop aura
+        G.NejiArt?.drawProp(ctx, 'tenketsuMark', cx, baseY, {
+          size: rot.radius * 1.92,
+          tiltY: 0.52,
+          rotation: rot.age * 11,
+          alpha: 0.52 * fade,
+          smooth: true,
+        });
 
-      // 2. Soft translucent prop vortex compressed into 2.5D dome proportion (keeps center Neji clearly visible!)
-      G.NejiArt?.drawProp(ctx, 'kaitenDome', cx, baseY - domeH * 0.42, {
-        size: rot.radius * 1.72 * pulse,
-        tiltY: 0.78,
-        flipX: Math.floor(rot.age * 18) % 2 === 1,
-        alpha: 0.28 * fade,
-        smooth: true,
-      });
+        // 2. Soft translucent prop vortex compressed into 2.5D dome proportion (keeps center Neji clearly visible!)
+        G.NejiArt?.drawProp(ctx, 'kaitenDome', cx, baseY - domeH * 0.42, {
+          size: rot.radius * 1.72 * pulse,
+          tiltY: 0.78,
+          flipX: Math.floor(rot.age * 18) % 2 === 1,
+          alpha: 0.28 * fade,
+          smooth: true,
+        });
+      } else {
+        // Fire Release: Kaiten molten ground ring under the blazing dome
+        ctx.save();
+        ctx.globalAlpha = 0.65 * fade;
+        const fg = ctx.createRadialGradient(cx, baseY, rx * 0.25, cx, baseY, rx * 1.15);
+        fg.addColorStop(0, 'rgba(254, 240, 138, 0.12)');
+        fg.addColorStop(0.65, 'rgba(249, 115, 22, 0.36)');
+        fg.addColorStop(0.92, 'rgba(220, 38, 38, 0.62)');
+        fg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY, rx * 1.15, ryBase * 1.15, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.save();
-      // 3. True 2.5D hemispherical glass shell path: upper dome arch + front elliptical ground curve
+      // 3. True 2.5D hemispherical glass/flame shell path: upper dome arch + front elliptical ground curve
       const traceDome = () => {
         ctx.beginPath();
         // Upper hemisphere arch from right ground edge (0) over top (-PI/2) to left ground edge (-PI)
@@ -1253,10 +1454,17 @@
         cx, baseY - domeH * 0.48, rx * 0.14,
         cx, baseY - domeH * 0.22, rx * 1.04
       );
-      domeG.addColorStop(0, 'rgba(240, 249, 255, 0.04)');
-      domeG.addColorStop(0.58, charged ? 'rgba(253, 224, 71, 0.12)' : 'rgba(56, 189, 248, 0.14)');
-      domeG.addColorStop(0.86, charged ? 'rgba(251, 191, 36, 0.30)' : 'rgba(125, 211, 252, 0.32)');
-      domeG.addColorStop(1, charged ? 'rgba(254, 240, 138, 0.56)' : 'rgba(224, 242, 254, 0.58)');
+      if (isFire) {
+        domeG.addColorStop(0, 'rgba(255, 251, 235, 0.06)');
+        domeG.addColorStop(0.52, 'rgba(249, 115, 22, 0.20)');
+        domeG.addColorStop(0.84, 'rgba(239, 68, 68, 0.42)');
+        domeG.addColorStop(1, 'rgba(254, 240, 138, 0.68)');
+      } else {
+        domeG.addColorStop(0, 'rgba(240, 249, 255, 0.04)');
+        domeG.addColorStop(0.58, charged ? 'rgba(253, 224, 71, 0.12)' : 'rgba(56, 189, 248, 0.14)');
+        domeG.addColorStop(0.86, charged ? 'rgba(251, 191, 36, 0.30)' : 'rgba(125, 211, 252, 0.32)');
+        domeG.addColorStop(1, charged ? 'rgba(254, 240, 138, 0.56)' : 'rgba(224, 242, 254, 0.58)');
+      }
 
       ctx.globalAlpha = fade;
       traceDome();
@@ -1264,21 +1472,26 @@
       ctx.fill();
 
       // Crisp luminous 2.5D dome rim highlight
-      ctx.strokeStyle = charged ? 'rgba(254, 240, 138, 0.85)' : 'rgba(224, 242, 254, 0.80)';
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = isFire ? 'rgba(254, 215, 170, 0.92)' : charged ? 'rgba(254, 240, 138, 0.85)' : 'rgba(224, 242, 254, 0.80)';
+      ctx.lineWidth = isFire ? 3.2 : 2.8;
       ctx.stroke();
 
-      // 4. Elliptical ground-contact dust & wind pressure ring
-      ctx.globalAlpha = 0.72 * fade;
-      ctx.strokeStyle = charged ? 'rgba(253, 224, 71, 0.65)' : 'rgba(186, 230, 253, 0.62)';
-      ctx.lineWidth = 3.2;
+      // 4. Elliptical ground-contact dust & wind/flame pressure ring
+      ctx.globalAlpha = 0.78 * fade;
+      ctx.strokeStyle = isFire ? 'rgba(251, 146, 60, 0.85)' : charged ? 'rgba(253, 224, 71, 0.65)' : 'rgba(186, 230, 253, 0.62)';
+      ctx.lineWidth = isFire ? 3.8 : 3.2;
       ctx.beginPath();
       ctx.ellipse(cx, baseY, rx * 1.06, ryBase * 1.06, 0, 0, TAU);
       ctx.stroke();
 
-      // 5. Stacked 2.5D latitude chakra swirl ribbons wrapping around the hemisphere from base to crown!
+      // 5. Stacked 2.5D latitude chakra/flame swirl ribbons wrapping around the hemisphere from base to crown!
       ctx.lineCap = 'round';
-      const levels = [
+      const levels = isFire ? [
+        { hFrac: 0.06, rFrac: 1.00, spd: 16.5, w: 5.4, col: '#fef08a' },
+        { hFrac: 0.34, rFrac: 0.92, spd: -14.5, w: 5.0, col: '#f97316' },
+        { hFrac: 0.64, rFrac: 0.72, spd: 18.0, w: 4.2, col: '#ef4444' },
+        { hFrac: 0.88, rFrac: 0.40, spd: -20.0, w: 3.2, col: '#fffbeb' },
+      ] : [
         { hFrac: 0.06, rFrac: 0.99, spd: 14.5, w: 4.4, col: charged ? '#fef08a' : '#ffffff' },
         { hFrac: 0.36, rFrac: 0.91, spd: -12.5, w: 4.0, col: charged ? '#38bdf8' : '#38bdf8' },
         { hFrac: 0.66, rFrac: 0.70, spd: 16.0, w: 3.4, col: charged ? '#f59e0b' : '#bae6fd' },
@@ -1290,11 +1503,11 @@
         const lrx = rx * lv.rFrac;
         const lry = ryBase * lv.rFrac;
         const a0 = rot.age * (lv.spd + (lv.spd > 0 ? 1 : -1) * rot.charge * 0.6) + k * 1.7;
-        ctx.globalAlpha = 0.84 * fade;
+        ctx.globalAlpha = 0.88 * fade;
         ctx.strokeStyle = lv.col;
         ctx.lineWidth = charged ? lv.w + 0.8 : lv.w;
         ctx.beginPath();
-        ctx.ellipse(cx, ly, lrx, lry, 0, a0, a0 + 2.45);
+        ctx.ellipse(cx, ly, lrx, lry, 0, a0, a0 + (isFire ? 2.85 : 2.45));
         ctx.stroke();
       }
       ctx.restore();
@@ -1433,8 +1646,37 @@
       }
     }
 
-    // 4. Flying Pure 2.5D Air Palms, Hazan Strikes, Close Gentle Fist Thrusts & Reflected Bullets
+    // 4. Flying Pure 2.5D Air Palms, Hazan Strikes, Fire Spirals/Waves, Close Gentle Fist Thrusts & Reflected Bullets
     for (const sh of s.shots) {
+      if (sh.isFire) {
+        const len = sh.kind === 'fireWave' ? 44 : 32;
+        const coreR = sh.kind === 'fireWave' ? 14 : 10;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = sh.kind === 'fireWave' ? 14 : 10;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(sh.x - Math.cos(sh.angle) * len, sh.y - Math.sin(sh.angle) * len);
+        ctx.lineTo(sh.x, sh.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = sh.kind === 'fireWave' ? 8 : 5.5;
+        ctx.globalAlpha = 0.82;
+        ctx.stroke();
+        const fg = ctx.createRadialGradient(sh.x, sh.y, 1, sh.x, sh.y, coreR * 1.5);
+        fg.addColorStop(0, '#fffbeb');
+        fg.addColorStop(0.45, '#fde047');
+        fg.addColorStop(0.78, '#f97316');
+        fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.globalAlpha = 0.96;
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(sh.x, sh.y, coreR * 1.5, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
       const len = sh.kind === 'gentle' ? 24 : sh.kind === 'airPalm' ? 42 : sh.kind === 'reflected' ? 26 : 50;
       ctx.save();
       ctx.lineCap = 'round';
@@ -1449,6 +1691,27 @@
 
       const key = (sh.kind === 'gentle' || sh.kind === 'reflected') ? 'gentlePalm' : sh.kind === 'airPalm' ? 'airPalm' : 'vacuumWall';
       G.NejiArt?.drawProp(ctx, key, sh.x, sh.y, { size: sh.size, rotation: sh.angle, smooth: true });
+    }
+
+    // 4b. Flickering flame indicator on enemies afflicted with Fire Release Burn!
+    for (const e of s.burns.keys()) {
+      if (!targetable(e)) continue;
+      const fh = 10 + Math.sin(s.clock * 22 + e.x * 0.1) * 3;
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(e.x - 5, e.y - 10);
+      ctx.quadraticCurveTo(e.x, e.y - 10 - fh * 1.35, e.x + 5, e.y - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(e.x - 2.4, e.y - 10);
+      ctx.quadraticCurveTo(e.x, e.y - 10 - fh * 0.8, e.x + 2.4, e.y - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     // 5. Tenketsu Seal Bursts & 64-Palm Finisher Shockwaves (flat 2.5D ground plane!)
@@ -1617,7 +1880,7 @@
     const s = stateFor(owner);
     if (!s) return;
     if (s.rotation) {
-      const ref = reflectEnemyBulletsIn(s, owner.x, owner.y, s.rotation.radius, s.rotation.m, false);
+      const ref = reflectEnemyBulletsIn(s, owner.x, owner.y, s.rotation.radius, s.rotation.m, false, !!s.rotation.isFire);
       if (ref > 0) {
         s.rotation.charge = Math.min(12, s.rotation.charge + ref * 2);
         s.rotation.radius = s.rotation.baseRadius * (1 + s.rotation.charge * 0.042);
@@ -1672,6 +1935,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('neji-gentle-fist', (player, move) => ({ 柔拳連掌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-palm', (player, move) => ({ 八卦空掌數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-rotation', (player, move) => ({ 回天斬擊波次: profile(player, move).ticks }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-fire-rotation', (player, move) => ({ 火遁回天炎彈數: profile(player, move).fireballs }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-byakugan', (player, move) => ({ 白眼鎖定目標: profile(player, move).targets }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-vacuum-wall', (player, move) => ({ 破山擊波數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-wall', (player, move) => ({ 空壁掌合圍組數: profile(player, move).pairs }));
@@ -1712,8 +1976,11 @@
       const s = stateFor(owner);
       if (!s) return null;
       const mode = move?.digiMode;
-      if (mode === 'neji-rotation' && s.rotation) {
+      if (mode === 'neji-rotation' && s.rotation && !s.rotation.isFire) {
         return { label: `回天 ${s.rotation.charge > 0 ? '+' + s.rotation.charge : '彈反'}`, fraction: 1 - s.rotation.age / s.rotation.ttl };
+      }
+      if (mode === 'neji-fire-rotation' && s.rotation && s.rotation.isFire) {
+        return { label: `火回天 ${s.rotation.charge > 0 ? '+' + s.rotation.charge : '烈焰'}`, fraction: 1 - s.rotation.age / s.rotation.ttl };
       }
       if (mode === 'neji-64palms' && s.domain) {
         return { label: `${s.domain.hitCount}掌`, fraction: 1 - s.domain.age / s.domain.life };
@@ -1725,6 +1992,7 @@
         'neji-gentle-fist': 'gentle',
         'neji-air-palm': 'airPalm',
         'neji-rotation': 'rotation',
+        'neji-fire-rotation': 'fireRotation',
         'neji-vacuum-wall': 'vacuum',
         'neji-64palms': 'palms64',
         'neji-air-wall': 'airWall',
