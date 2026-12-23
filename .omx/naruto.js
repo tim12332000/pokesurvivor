@@ -31,7 +31,7 @@
     ['neji','Neji Hyuga','日向寧次','第三班・白眼八卦',['fighting','psychic'],5,146,126],
     ['konan','Konan','小南','曉・式紙天使',['flying','fire'],5,142,128],
     ['newton','Isaac Newton','牛頓','經典物理・萬有引力',['psychic','fire'],5,152,126],
-    ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,148,130]
+    ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,118,118]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {

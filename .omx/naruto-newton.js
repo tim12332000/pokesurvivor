@@ -1,11 +1,12 @@
-/* Isaac Newton (dex 30025) v4 — JoJo x One Piece x DBZ Boss-Tier Classical Physics Combat.
+/* Isaac Newton (dex 30025) v5 — Classical Physics Toybox & Celestial Sandbox.
  *
- * Zero textbook labels — pure anime combat impact, kinetic chain reactions & player positioning synergy:
- *   Lv.1 naruto-newton          (newton-apple)    : Meteor Gravity Apples — crimson-black aura apples slam vertically from sky with shockwave cracks, applying Heavy Gravity mark & bouncing parabolically to chain-smash heads (NinjaToolBounce eligible!).
- *   Lv.2 naruto-newton-cradle   (newton-cradle)   : Giant Newton's Cradle Domino Bowling — huge chrome spheres slam & launch momentum waves; struck enemies become LIVE BOWLING BALLS flying backward and triggering explosive momentum-chain domino bursts on every foe they collide into!
- *   Lv.4 naruto-newton-gravity  (newton-gravity)  : Conqueror's Universal Gravitation — black-red haki lightning abyss crushes & swirls hordes inward; colliding enemies violently slam into each other with crimson sparks, then collapse scaled by gathered mass (2x vs Heavy-marked foes!).
- *   Lv.6 naruto-newton-optics   (newton-optics)   : 1666 Prism Aurora Cannon — golden full-sun -> thick pure white beam -> crystal prism -> colossal DBZ-scale 7-spectrum sweeping aurora beams -> twin-prism reconvergence purple-gold supernova wipe!
- *   Lv.8 naruto-newton-calculus (newton-calculus) : Celestial Trajectory Awakening — permanent Boss aura (speed/crit/damage), periodic high-speed golden orbital slashes piercing high-threat targets across the arena, and Lv.3 lethal-save Inertia Rebound!
+ * Built to stand shoulder-to-shoulder with Deidara, Konan, Pain & Naruto — living battlefield entities,
+ * real cross-skill ecosystem synergies, and rich layered 2.5D art (zero textbook text clutter):
+ *   Lv.1 naruto-newton          (newton-apple)    : Gravity Apple Orchard — Newton plants glowing golden apple trees along the battlefield! Enemies near a tree trigger ripe apples to drop vertically & bounce parabolically head-to-head (NinjaToolBounce eligible!).
+ *   Lv.2 naruto-newton-cradle   (newton-cradle)   : Kepler Solar System Orbit — Newton becomes the Sun! 3D shaded planets (Mercury, Venus, Earth+Moon, Mars, Jupiter, ringed Saturn!) orbit on tilted 2.5D ellipses, accelerating at perihelion (Kepler's 2nd Law), smashing foes, magnetizing gems & slicing hostile bullets with Saturn's rings!
+ *   Lv.4 naruto-newton-gravity  (newton-gravity)  : Giant 3D Newton's Cradle Bowling — huge chrome pendulum rack slams enemies into LIVE BOWLING BALLS that domino-explode hordes AND shake any Apple Trees they hit, dropping ALL ripe apples at once!
+ *   Lv.6 naruto-newton-optics   (newton-optics)   : 1666 Tri-Prism Optical Web & Supernova — deploys 3 floating crystal prisms around the arena; pure white sunbeam enters Prism 1 -> splits into 7 rich 2.5D rainbow aurora bands refracting between Prisms 2 & 3 into a full-screen prismatic web -> reconverges into a colossal supernova!
+ *   Lv.8 naruto-newton-calculus (newton-calculus) : Anti-Gravity Sovereign — permanent levitating golden astrolabe aura under Newton + periodic Gravity Inversion that visibly LIFTS nearby hordes high into mid-air (floating!) before slamming them back into the earth! Lv.3 lethal-save anti-gravity burst.
  */
 (() => {
   'use strict';
@@ -20,14 +21,16 @@
     'newton-optics',
     'newton-calculus',
   ]);
-  const SPECTRUM = [
-    { color: '#ff2d55', angleOff: -0.42, lenMul: 1.22, dmgMul: 0.94, crit: 0.08 },
-    { color: '#ff7b00', angleOff: -0.28, lenMul: 1.15, dmgMul: 0.98, crit: 0.12 },
-    { color: '#ffd60a', angleOff: -0.14, lenMul: 1.08, dmgMul: 1.02, crit: 0.16 },
-    { color: '#22c55e', angleOff:  0.00, lenMul: 1.02, dmgMul: 1.06, crit: 0.20 },
-    { color: '#00d2ff', angleOff:  0.14, lenMul: 0.96, dmgMul: 1.12, crit: 0.26 },
-    { color: '#4f46e5', angleOff:  0.28, lenMul: 0.91, dmgMul: 1.18, crit: 0.32 },
-    { color: '#c026d3', angleOff:  0.42, lenMul: 0.86, dmgMul: 1.28, crit: 0.42 },
+  const SPECTRUM = ['#ff2d55', '#ff7b00', '#ffd60a', '#22c55e', '#00d2ff', '#4f46e5', '#c026d3'];
+  const PLANETS = [
+    { name: 'Mercury', r: 8,  orbit: 72,  ecc: 0.24, spd: 3.1, c1: '#e2e8f0', c2: '#64748b', ring: false, moon: false },
+    { name: 'Venus',   r: 10, orbit: 96,  ecc: 0.18, spd: 2.5, c1: '#fef08a', c2: '#d97706', ring: false, moon: false },
+    { name: 'Earth',   r: 12, orbit: 122, ecc: 0.20, spd: 2.1, c1: '#38bdf8', c2: '#15803d', ring: false, moon: true  },
+    { name: 'Mars',    r: 10, orbit: 146, ecc: 0.26, spd: 1.8, c1: '#fb923c', c2: '#b91c1c', ring: false, moon: false },
+    { name: 'Jupiter', r: 16, orbit: 174, ecc: 0.16, spd: 1.45,c1: '#fed7aa', c2: '#9a3412', ring: false, moon: false },
+    { name: 'Saturn',  r: 14, orbit: 204, ecc: 0.20, spd: 1.25,c1: '#fde68a', c2: '#a16207', ring: true,  moon: false },
+    { name: 'Uranus',  r: 12, orbit: 230, ecc: 0.18, spd: 1.1, c1: '#a5f3fc', c2: '#0284c7', ring: true,  moon: false },
+    { name: 'Neptune', r: 12, orbit: 254, ecc: 0.15, spd: 1.0, c1: '#93c5fd', c2: '#1d4ed8', ring: false, moon: false },
   ];
 
   const states = new Map();
@@ -86,17 +89,19 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { apple: 0.35, cradle: 1.5, gravity: 3.4, optics: 7.0, calculus: 5.5 },
+        cooldowns: { tree: 0.4, appleDirect: 0.8, cradle: 2.2, optics: 7.0, invert: 5.5 },
         pose: null,
-        fallingApples: [], // Meteor gravity apples with parabolic 3rd-law chain smashes!
-        cradles: [],       // Giant chrome Newton's Cradle battlefield stages
-        bowlingFoes: [],   // LIVE BOWLING ENEMIES flying backward & domino-exploding other foes!
-        wells: [],         // Conqueror's Haki Universal Gravitation wells
-        crashSparks: [],   // Enemy-enemy collision shock sparks
-        optics: [],        // 1666 Prism Aurora Cannon + Supernova
-        orbitalSlashes: [],// High-speed golden celestial trajectory slashes
+        trees: [],         // Living Golden Apple Trees planted on the battlefield!
+        fallingApples: [], // Ripe apples dropping from trees & bouncing head-to-head!
+        planetAngles: Array.from({ length: 10 }, (_, i) => (i * TAU) / 6),
+        planetHits: new Map(), // "pIdx:eId" -> nextAllowedTime
+        cradles: [],       // Giant 3D chrome Newton's Cradle stages
+        bowlingFoes: [],   // Live bowling enemies that domino-explode & shake apple trees!
+        optics: [],        // 1666 Tri-Prism Optical Web & Supernova
+        inversions: [],    // Anti-gravity lift & slam fields (enemies visibly float up!)
+        liftedFoes: new Map(), // enemy -> { z, vz }
+        crashSparks: [],
         bursts: [],
-        heavyMarks: new Map(), // enemy -> until (2x gravity crush synergy!)
         impactFrame: 0,
         calculus: { active: false, lastLvl: 0, dmgMul: 1, saveUsed: false },
         spdApplied: 0,
@@ -141,51 +146,54 @@
     if (mode === 'newton-apple') {
       const bounces = 1 + Math.floor(lv / 2) + (G.NinjaToolBounce?.count ? G.NinjaToolBounce.count(owner) : 0);
       return {
-        cd: Math.max(1.02, (1.82 - (lv - 1) * 0.14) * cm),
-        count: Math.min(6, 1 + Math.floor((lv - 1) / 2) + qb),
+        cd: Math.max(2.4, (4.4 - (lv - 1) * 0.35) * cm),
+        maxTrees: Math.min(7, 2 + Math.floor(lv / 2) + Math.floor(qb / 2)),
+        treeR: Math.round((145 + lv * 14) * gm),
         bounces: Math.min(8, bounces),
-        dmg: Math.round((24 + (lv - 1) * 8) * atkScale(owner, move)),
-        range: 320 + lv * 22,
-        splashR: Math.round((42 + lv * 4) * gm),
+        dmg: Math.round((30 + (lv - 1) * 9) * atkScale(owner, move)),
+        splashR: Math.round((44 + lv * 4) * gm),
       };
     }
     if (mode === 'newton-cradle') {
+      // Lv.2 Kepler Solar System Planets (visual +1 planet per level!)
       return {
-        cd: Math.max(3.5, (5.9 - (lv - 1) * 0.40) * cm),
-        spheres: Math.min(7, 3 + lv + Math.floor(qb / 3)),
-        dmg: Math.round((76 + (lv - 1) * 24) * atkScale(owner, move)),
-        dominoDmg: Math.round((68 + (lv - 1) * 22) * atkScale(owner, move)),
-        sweepR: Math.round((136 + lv * 14) * gm),
+        cd: 0,
+        planets: Math.min(10, 1 + lv + Math.floor(qb / 2)), // Lv1:2 -> Lv5:6 planets (Mercury..Saturn!)
+        dmg: Math.round((68 + (lv - 1) * 22) * atkScale(owner, move)),
+        scale: gm,
       };
     }
     if (mode === 'newton-gravity') {
+      // Lv.4 Giant 3D Newton's Cradle Bowling (shakes trees & domino-explodes hordes!)
       return {
-        cd: Math.max(7.0, (11.8 - (lv - 1) * 0.78) * cm),
-        wells: Math.min(2, 1 + (qb >= 4 ? 1 : 0)),
-        radius: Math.round((188 + (lv - 1) * 20) * gm),
-        duration: 2.3 + (lv - 1) * 0.18,
-        collideDmg: Math.round((46 + (lv - 1) * 15) * atkScale(owner, move)),
-        collapseBase: Math.round((520 + (lv - 1) * 165) * atkScale(owner, move)),
+        cd: Math.max(4.4, (7.0 - (lv - 1) * 0.48) * cm),
+        spheres: Math.min(7, 3 + lv + Math.floor(qb / 3)),
+        dmg: Math.round((175 + (lv - 1) * 55) * atkScale(owner, move)),
+        dominoDmg: Math.round((145 + (lv - 1) * 44) * atkScale(owner, move)),
+        sweepR: Math.round((158 + lv * 16) * gm),
       };
     }
     if (mode === 'newton-optics') {
+      // Lv.6 1666 Tri-Prism Optical Web & Supernova (Main Climax!)
       return {
-        cd: Math.max(15.5, (23.8 - (lv - 1) * 1.4) * cm),
+        cd: Math.max(15.0, (23.2 - (lv - 1) * 1.4) * cm),
         beams: Math.min(11, 7 + Math.floor(qb / 2)),
-        length: Math.round((465 + (lv - 1) * 44) * gm),
-        beamDmg: Math.round((148 + (lv - 1) * 46) * atkScale(owner, move)),
-        novaRadius: Math.round((430 + (lv - 1) * 40) * gm),
-        novaDmg: Math.round((1380 + (lv - 1) * 420) * atkScale(owner, move)),
+        radius: Math.round((230 + (lv - 1) * 22) * gm),
+        beamDmg: Math.round((145 + (lv - 1) * 45) * atkScale(owner, move)),
+        novaRadius: Math.round((440 + (lv - 1) * 40) * gm),
+        novaDmg: Math.round((1180 + (lv - 1) * 340) * atkScale(owner, move)),
       };
     }
     if (mode === 'newton-calculus') {
+      // Lv.8 Anti-Gravity Sovereign (Lift & Slam!)
       return {
-        cd: Math.max(7.8, (13.0 - (lv - 1) * 0.85) * cm),
-        slashes: Math.min(8, 3 + lv + Math.floor(qb / 2)),
-        dmg: Math.round((145 + (lv - 1) * 45) * atkScale(owner, move)),
-        spdBonus: 0.12 + (lv - 1) * 0.03,
+        cd: Math.max(7.2, (11.8 - (lv - 1) * 0.80) * cm),
+        radius: Math.round((195 + (lv - 1) * 22) * gm),
+        liftDur: 0.78,
+        dmg: Math.round((265 + (lv - 1) * 82) * atkScale(owner, move)),
+        spdBonus: 0.14 + (lv - 1) * 0.03,
         critBonus: 0.15 + (lv - 1) * 0.04,
-        dmgMul: 1.14 + (lv - 1) * 0.06,
+        dmgMul: 1.15 + (lv - 1) * 0.06,
       };
     }
     return { cd: 2, count: 1, dmg: 25 };
@@ -213,7 +221,7 @@
       const e = list[i];
       let score = isBossEnemy(e) ? 3.5 : 1;
       for (let j = 0; j < Math.min(list.length, 24); j++) {
-        if (i !== j && dist(e.x, e.y, list[j].x, list[j].y) <= 120) score += 1;
+        if (i !== j && dist(e.x, e.y, list[j].x, list[j].y) <= 125) score += 1;
       }
       if (score > bestScore) { bestScore = score; best = e; }
     }
@@ -231,7 +239,7 @@
 
     const prevHp = Math.max(0, enemy.hp) + Math.max(0, enemy.shield || 0);
     const moveId = move?.id || 'naruto-newton';
-    const color = opts.color || (move?.digiMode === 'newton-optics' ? '#fde047' : move?.digiMode === 'newton-gravity' ? '#f43f5e' : move?.digiMode === 'newton-calculus' ? '#38bdf8' : '#fca5a5');
+    const color = opts.color || (move?.digiMode === 'newton-optics' ? '#fde047' : move?.digiMode === 'newton-gravity' ? '#fbbf24' : move?.digiMode === 'newton-calculus' ? '#38bdf8' : '#fca5a5');
     const dx = opts.kx ?? (enemy.x - owner.x);
     const dy = opts.ky ?? (enemy.y - owner.y);
     const knock = opts.kb ?? 0;
@@ -269,148 +277,138 @@
     }
   }
 
-  // --- Skill 1: Meteor Gravity Apples ---
-  function castApple(s, move) {
-    const p = profile(s.owner, move);
-    const list = enemiesIn(s.owner.x, s.owner.y, p.range);
-    if (!list.length) { s.cooldowns.apple = 0.28; return; }
-    list.sort((a, b) => dist(s.owner.x, s.owner.y, a.x, a.y) - dist(s.owner.x, s.owner.y, b.x, b.y));
-    setPose(s, 'apple', Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x), 0.28);
-
-    for (let i = 0; i < p.count; i++) {
-      const tgt = list[i % list.length];
-      const tx = tgt.x + (i >= list.length ? (Math.random() - 0.5) * 30 : 0);
-      const ty = tgt.y + (i >= list.length ? (Math.random() - 0.5) * 30 : 0);
-      s.fallingApples.push({
-        id: ++serial, move,
-        phase: 'drop',
-        sx: tx, sy: ty, tx, ty, x: tx, y: ty,
-        z: 185 + i * 20, vz: 260, g: 2600,
-        t: 0, dur: 0.26,
-        bouncesLeft: p.bounces, bounceCount: 0,
-        dmg: p.dmg, splashR: p.splashR,
-        seen: new Set(), arcTrail: [],
-      });
-    }
-    G.Audio?.play?.('hit', 0.22, 1.35);
-    s.cooldowns.apple = p.cd;
+  function spawnAppleDrop(s, move, p, tx, ty, startZ = 92) {
+    s.fallingApples.push({
+      id: ++serial, move,
+      phase: 'drop',
+      sx: tx, sy: ty, tx, ty, x: tx, y: ty,
+      z: startZ, vz: 180, g: 2400,
+      t: 0, dur: 0.25,
+      bouncesLeft: p.bounces, bounceCount: 0,
+      dmg: p.dmg, splashR: p.splashR,
+      seen: new Set(), arcTrail: [],
+    });
   }
 
-  // --- Skill 2: Giant Newton's Cradle DOMINO BOWLING ---
-  function castCradle(s, move) {
+  // --- Skill 1: Plant Living Gravity Apple Trees! ---
+  function plantAppleTree(s, move) {
     const p = profile(s.owner, move);
     const cluster = densestCluster(s.owner.x, s.owner.y, 260);
+    const tx = cluster ? clamp((s.owner.x + cluster.x) * 0.5, 45, (G.World?.w || 2000) - 45) : s.owner.x;
+    const ty = cluster ? clamp((s.owner.y + cluster.y) * 0.5, 45, (G.World?.h || 2000) - 45) : s.owner.y;
+    if (G.World?.isWall?.(tx, ty)) return;
+    if (s.trees.length >= p.maxTrees) s.trees.shift();
+    s.trees.push({
+      move, x: tx, y: ty, r: p.treeR,
+      age: 0, ttl: 15.0,
+      dropCd: 0.35, ripeApples: 4, shakeT: 0,
+    });
+    s.bursts.push({ x: tx, y: ty, r: 44, age: 0, ttl: 0.28, color: '#22c55e', ring: '#fde047', kind: 'tree' });
+    s.cooldowns.tree = p.cd;
+  }
+
+  // --- Skill 3: Giant 3D Newton's Cradle Bowling (Domino Foes + Shakes Apple Trees!) ---
+  function castCradle(s, move) {
+    const p = profile(s.owner, move);
+    const cluster = densestCluster(s.owner.x, s.owner.y, 270);
     if (!cluster) { s.cooldowns.cradle = 0.35; return; }
-    const aim = Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x);
-    setPose(s, 'cradle', aim, 0.55);
+    setPose(s, 'gravity', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.55);
 
     const cx = (s.owner.x + cluster.x) * 0.5;
     const cy = (s.owner.y + cluster.y) * 0.5;
     s.cradles.push({
       move, cx, cy,
-      spheres: p.spheres,
-      dmg: p.dmg, dominoDmg: p.dominoDmg,
-      sweepR: p.sweepR,
-      age: 0, ttl: 1.42,
-      rightHitDone: false, leftHitDone: false,
+      spheres: p.spheres, dmg: p.dmg, dominoDmg: p.dominoDmg, sweepR: p.sweepR,
+      age: 0, ttl: 1.42, rightHitDone: false, leftHitDone: false,
     });
     G.Audio?.play?.('crit', 0.28, 1.15);
     s.cooldowns.cradle = p.cd;
   }
 
   function triggerCradleSweep(s, cr, dirSign) {
-    const hitCenterX = cr.cx + dirSign * 78;
-    const hitCenterY = cr.cy + 14;
-    s.bursts.push({ x: hitCenterX, y: hitCenterY, r: cr.sweepR * 0.78, age: 0, ttl: 0.30, color: '#fbbf24', ring: '#ffffff', kind: 'cradle' });
-    const struck = enemiesIn(hitCenterX, hitCenterY, cr.sweepR);
-    for (const e of struck) {
+    const hx = cr.cx + dirSign * 78, hy = cr.cy + 14;
+    s.bursts.push({ x: hx, y: hy, r: cr.sweepR * 0.78, age: 0, ttl: 0.30, color: '#fbbf24', ring: '#ffffff', kind: 'cradle' });
+
+    // CROSS-SKILL ECOSYSTEM SYNERGY: If Cradle slams near any Gravity Apple Tree, SHAKE ALL RIPE APPLES DOWN AT ONCE!
+    const mApple = moveByMode(s.owner, 'newton-apple');
+    if (mApple) {
+      const pa = profile(s.owner, mApple);
+      for (const tr of s.trees) {
+        if (dist(hx, hy, tr.x, tr.y) <= cr.sweepR + 75) {
+          tr.shakeT = 0.45;
+          const nearby = enemiesIn(tr.x, tr.y, tr.r + 65);
+          for (let k = 0; k < 4; k++) {
+            const tgt = nearby[k % Math.max(1, nearby.length)];
+            const ax = tgt ? tgt.x : tr.x + (Math.random() - 0.5) * 90;
+            const ay = tgt ? tgt.y : tr.y + (Math.random() - 0.5) * 90;
+            spawnAppleDrop(s, mApple, pa, ax, ay, 88 + k * 14);
+          }
+        }
+      }
+    }
+
+    for (const e of enemiesIn(hx, hy, cr.sweepR)) {
       if (!stateLegal(s)) break;
-      dealDamage(s, e, cr.dmg, cr.move, { kb: isBossEnemy(e) ? 20 : 120, kx: dirSign, ky: 0, bossMul: 0.30 });
-      // Turn non-boss struck enemies into LIVE BOWLING BALLS slamming into enemies behind them!
+      dealDamage(s, e, cr.dmg, cr.move, { kb: isBossEnemy(e) ? 20 : 125, kx: dirSign, ky: 0, bossMul: 0.30 });
       if (!isBossEnemy(e) && targetable(e) && s.bowlingFoes.length < 18) {
         s.bowlingFoes.push({
-          enemy: e,
-          move: cr.move,
-          vx: dirSign * 440,
-          vy: (e.y - hitCenterY) * 1.4,
-          age: 0, ttl: 0.36,
-          dmg: cr.dominoDmg,
-          hit: new Set([e]),
-          chainDepth: 0,
+          enemy: e, move: cr.move,
+          vx: dirSign * 450, vy: (e.y - hy) * 1.4,
+          age: 0, ttl: 0.36, dmg: cr.dominoDmg,
+          hit: new Set([e]), chainDepth: 0,
         });
       }
     }
     G.Audio?.play?.('crit', 0.32, dirSign > 0 ? 1.25 : 1.02);
   }
 
-  // --- Skill 3: Conqueror's Universal Gravitation ---
-  function castGravity(s, move) {
-    const p = profile(s.owner, move);
-    const cluster = densestCluster(s.owner.x, s.owner.y, 330);
-    if (!cluster) { s.cooldowns.gravity = 0.5; return; }
-    setPose(s, 'gravity', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.55);
-
-    for (let i = 0; i < p.wells; i++) {
-      const offA = i === 0 ? 0 : (i * TAU) / p.wells;
-      const wx = i === 0 ? cluster.x : clamp(cluster.x + Math.cos(offA) * 95, 40, (G.World?.w || 2000) - 40);
-      const wy = i === 0 ? cluster.y : clamp(cluster.y + Math.sin(offA) * 95, 40, (G.World?.h || 2000) - 40);
-      s.wells.push({
-        move, x: wx, y: wy, r: p.radius,
-        age: 0, ttl: p.duration,
-        collideT: 0.26, collideDmg: p.collideDmg, collapseBase: p.collapseBase,
-        capturedMass: 0, collapsed: false,
-      });
-    }
-    G.Audio?.play?.('boss', 0.28, 0.72);
-    s.cooldowns.gravity = p.cd;
-  }
-
-  // --- Skill 4: 1666 Prism Aurora Cannon (DBZ-scale 7-Spectrum Beam + Supernova!) ---
+  // --- Skill 4: 1666 Tri-Prism Optical Web & Supernova ---
   function castOptics(s, move) {
     const p = profile(s.owner, move);
     const cluster = densestCluster(s.owner.x, s.owner.y, 380);
-    const aim = cluster ? Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x) : (s.owner.facingAngle || 0);
-    setPose(s, 'optics', aim, 1.55);
+    const cx = cluster ? cluster.x : s.owner.x + Math.cos(s.owner.facingAngle || 0) * 100;
+    const cy = cluster ? cluster.y : s.owner.y + Math.sin(s.owner.facingAngle || 0) * 100;
+    setPose(s, 'optics', Math.atan2(cy - s.owner.y, cx - s.owner.x), 1.55);
     s.impactFrame = 0.14;
 
+    // 3 floating crystal prisms arranged in an equilateral optical triangle around the enemy horde!
+    const baseA = Math.atan2(cy - s.owner.y, cx - s.owner.x) + Math.PI;
+    const prisms = [0, 1, 2].map(k => ({
+      x: cx + Math.cos(baseA + (k * TAU) / 3) * p.radius * 0.78,
+      y: cy + Math.sin(baseA + (k * TAU) / 3) * p.radius * 0.62,
+    }));
     s.optics.push({
-      move, cx: s.owner.x, cy: s.owner.y, baseAim: aim,
-      beams: p.beams, length: p.length,
-      beamDmg: p.beamDmg, novaRadius: p.novaRadius, novaDmg: p.novaDmg,
-      age: 0, incidentT: 0.42, disperseT: 1.25, ttl: 2.05,
-      nextTick: 0.42, novaDone: false,
+      move, cx, cy, prisms,
+      beams: p.beams, beamDmg: p.beamDmg,
+      novaRadius: p.novaRadius, novaDmg: p.novaDmg,
+      age: 0, incidentT: 0.38, webT: 1.25, ttl: 2.02,
+      nextTick: 0.38, novaDone: false,
     });
-    G.Audio?.play?.('level', 0.36, 0.85);
+    G.Audio?.play?.('level', 0.38, 0.85);
     s.cooldowns.optics = p.cd;
   }
 
-  // --- Skill 5: Celestial Trajectory Slashes (Boss Awakening!) ---
-  function castCalculus(s, move) {
+  // --- Skill 5: Anti-Gravity Inversion (Visibly LIFTS enemies into mid-air then SLAMS them down!) ---
+  function castGravityInvert(s, move) {
     const p = profile(s.owner, move);
-    const list = enemiesIn(s.owner.x, s.owner.y, 390).sort((a, b) => (b.hp || 0) - (a.hp || 0));
-    if (!list.length) { s.cooldowns.calculus = 0.6; return; }
-    setPose(s, 'calculus', Math.atan2(list[0].y - s.owner.y, list[0].x - s.owner.x), 0.40);
+    const cluster = densestCluster(s.owner.x, s.owner.y, 340);
+    if (!cluster) { s.cooldowns.invert = 0.5; return; }
+    setPose(s, 'calculus', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.55);
 
-    for (let i = 0; i < Math.min(p.slashes, list.length); i++) {
-      const t = list[i];
-      const ang = (Math.random() - 0.5) * 1.4;
-      const len = 115;
-      s.orbitalSlashes.push({
-        move,
-        x0: t.x - Math.cos(ang) * len * 0.5, y0: t.y - Math.sin(ang) * len * 0.5,
-        x1: t.x + Math.cos(ang) * len * 0.5, y1: t.y + Math.sin(ang) * len * 0.5,
-        dmg: p.dmg, age: 0, delay: i * 0.06, hitDone: false, ttl: 0.42 + i * 0.06,
-      });
-    }
-    G.Audio?.play?.('crit', 0.30, 1.45);
-    s.cooldowns.calculus = p.cd;
+    const victims = enemiesIn(cluster.x, cluster.y, p.radius);
+    s.inversions.push({
+      move, x: cluster.x, y: cluster.y, r: p.radius,
+      victims, age: 0, liftDur: p.liftDur, slammed: false, ttl: p.liftDur + 0.45,
+      dmg: p.dmg,
+    });
+    G.Audio?.play?.('boss', 0.28, 0.78);
+    s.cooldowns.invert = p.cd;
   }
 
   function syncCalculusBuff(s) {
     const m = moveByMode(s.owner, 'newton-calculus');
     if (!m) {
-      s.calculus.active = false;
-      s.calculus.dmgMul = 1;
+      s.calculus.active = false; s.calculus.dmgMul = 1;
       removeCalculusBuffs(s);
       return;
     }
@@ -421,14 +419,8 @@
     if (s.calculus.lastLvl !== lv) {
       s.calculus.lastLvl = lv;
       removeCalculusBuffs(s);
-      if (Number.isFinite(s.owner.spdMul)) {
-        s.owner.spdMul += p.spdBonus;
-        s.spdApplied = p.spdBonus;
-      }
-      if (Number.isFinite(s.owner.critChance)) {
-        s.owner.critChance += p.critBonus;
-        s.critApplied = p.critBonus;
-      }
+      if (Number.isFinite(s.owner.spdMul)) { s.owner.spdMul += p.spdBonus; s.spdApplied = p.spdBonus; }
+      if (Number.isFinite(s.owner.critChance)) { s.owner.critChance += p.critBonus; s.critApplied = p.critBonus; }
     }
   }
 
@@ -448,6 +440,28 @@
     return out;
   }
 
+  // Saturn's rings slice hostile projectiles!
+  function preResolveSaturnRings(owner) {
+    const s = stateFor(owner);
+    const mOrb = moveByMode(owner, 'newton-cradle');
+    if (!s || !mOrb) return;
+    const p = profile(owner, mOrb);
+    const projs = G.Projectiles?.list || G.Combat?.enemyProjectiles;
+    if (!Array.isArray(projs)) return;
+    for (let i = 0; i < p.planets; i++) {
+      const pl = PLANETS[i % PLANETS.length];
+      if (!pl.ring) continue;
+      const ang = s.planetAngles[i];
+      const rx = pl.orbit * p.scale, ry = pl.orbit * 0.68 * p.scale;
+      const px = owner.x + Math.cos(ang) * rx;
+      const py = owner.y + Math.sin(ang) * ry;
+      for (const pr of projs) {
+        if (!pr || pr.dead || pr.friendly || pr.owner === owner) continue;
+        if (dist(px, py, pr.x, pr.y) <= pl.r * 2.2) pr.dead = true;
+      }
+    }
+  }
+
   function tickActor(owner, dt) {
     const s = stateFor(owner);
     if (!s || !stateLegal(s) || dt <= 0) return;
@@ -462,39 +476,100 @@
       s.pose.age += dt;
       if (s.pose.age >= s.pose.ttl) s.pose = null;
     }
-    for (const [e, until] of s.heavyMarks) {
-      if (!targetable(e) || s.clock >= until) s.heavyMarks.delete(e);
-    }
-
     syncCalculusBuff(s);
 
+    // 1. Gravity Apple Orchard (Plant trees + drop ripe apples on enemies walking under them!)
     const mApple = moveByMode(owner, 'newton-apple');
     if (mApple) {
-      s.cooldowns.apple -= dt;
-      if (s.cooldowns.apple <= 0) castApple(s, mApple);
+      const pa = profile(owner, mApple);
+      s.cooldowns.tree -= dt;
+      if (s.cooldowns.tree <= 0) plantAppleTree(s, mApple);
+      // Direct fallback apple drop so Lv.1 feels snappy immediately
+      s.cooldowns.appleDirect -= dt;
+      if (s.cooldowns.appleDirect <= 0) {
+        const list = enemiesIn(owner.x, owner.y, 290);
+        if (list.length) {
+          const t = list[0];
+          spawnAppleDrop(s, mApple, pa, t.x, t.y, 165);
+          s.cooldowns.appleDirect = Math.max(1.05, 1.55 * cdMul(owner));
+        } else {
+          s.cooldowns.appleDirect = 0.35;
+        }
+      }
+      for (let i = s.trees.length - 1; i >= 0; i--) {
+        if (!stateLegal(s)) return;
+        const tr = s.trees[i];
+        tr.age += dt;
+        if (tr.shakeT > 0) tr.shakeT = Math.max(0, tr.shakeT - dt);
+        tr.dropCd -= dt;
+        if (tr.dropCd <= 0) {
+          const under = enemiesIn(tr.x, tr.y, tr.r);
+          if (under.length) {
+            const tgt = under[Math.floor(Math.random() * under.length)];
+            spawnAppleDrop(s, mApple, pa, tgt.x, tgt.y, 82);
+            tr.shakeT = 0.18;
+            tr.dropCd = 1.35 * cdMul(owner);
+          } else {
+            tr.dropCd = 0.25;
+          }
+        }
+        if (tr.age >= tr.ttl) s.trees.splice(i, 1);
+      }
     }
-    const mCradle = moveByMode(owner, 'newton-cradle');
-    if (mCradle) {
-      s.cooldowns.cradle -= dt;
-      if (s.cooldowns.cradle <= 0) castCradle(s, mCradle);
+
+    // 2. Kepler Solar System Orbiting Planets (Kepler's 2nd Law: faster near perihelion!)
+    const mOrb = moveByMode(owner, 'newton-cradle');
+    if (mOrb) {
+      const po = profile(owner, mOrb);
+      for (let i = 0; i < po.planets; i++) {
+        const pl = PLANETS[i % PLANETS.length];
+        // Kepler's 2nd Law: angular speed surges when cos(angle) > 0 (perihelion)!
+        const keplerBoost = 1 + pl.ecc * 1.8 * Math.cos(s.planetAngles[i]);
+        s.planetAngles[i] = (s.planetAngles[i] + pl.spd * keplerBoost * dt) % TAU;
+        const rx = pl.orbit * po.scale;
+        const ry = pl.orbit * 0.68 * po.scale;
+        const px = owner.x + Math.cos(s.planetAngles[i]) * rx;
+        const py = owner.y + Math.sin(s.planetAngles[i]) * ry;
+        magnetGems(px, py, pl.r * 3.8, 1.8);
+        for (const e of enemiesIn(px, py, pl.r + 22)) {
+          if (!stateLegal(s)) break;
+          const key = `${i}:${e.id}`;
+          if ((s.planetHits.get(key) || 0) > s.clock) continue;
+          s.planetHits.set(key, s.clock + 0.36);
+          dealDamage(s, e, po.dmg * (keplerBoost > 1.1 ? 1.25 : 1), mOrb, {
+            kb: isBossEnemy(e) ? 8 : 55,
+            kx: -Math.sin(s.planetAngles[i]), ky: Math.cos(s.planetAngles[i]),
+            color: pl.c1, bossMul: 0.26,
+          });
+        }
+      }
+      if (s.planetHits.size > 160) {
+        for (const [k, until] of s.planetHits) if (until <= s.clock) s.planetHits.delete(k);
+      }
     }
+
+    // 3. Giant 3D Newton's Cradle Bowling
     const mGrav = moveByMode(owner, 'newton-gravity');
     if (mGrav) {
-      s.cooldowns.gravity -= dt;
-      if (s.cooldowns.gravity <= 0) castGravity(s, mGrav);
+      s.cooldowns.cradle -= dt;
+      if (s.cooldowns.cradle <= 0) castCradle(s, mGrav);
     }
+
+    // 4. 1666 Tri-Prism Optical Web & Supernova
     const mOpt = moveByMode(owner, 'newton-optics');
     if (mOpt) {
       s.cooldowns.optics -= dt;
       if (s.cooldowns.optics <= 0) castOptics(s, mOpt);
     }
+
+    // 5. Anti-Gravity Sovereign Lift & Slam
     const mCalc = moveByMode(owner, 'newton-calculus');
     if (mCalc) {
-      s.cooldowns.calculus -= dt;
-      if (s.cooldowns.calculus <= 0) castCalculus(s, mCalc);
+      s.cooldowns.invert -= dt;
+      if (s.cooldowns.invert <= 0) castGravityInvert(s, mCalc);
     }
 
-    // 1. Update Meteor Gravity Apples
+    // Update Falling Apples
     for (let i = s.fallingApples.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const a = s.fallingApples[i];
@@ -503,28 +578,22 @@
         a.z -= a.vz * dt;
         if (a.z <= 0) {
           a.z = 0;
-          s.bursts.push({ x: a.x, y: a.y, r: a.splashR, age: 0, ttl: 0.25, color: '#dc2626', ring: '#0f172a', kind: 'apple' });
+          s.bursts.push({ x: a.x, y: a.y, r: a.splashR, age: 0, ttl: 0.24, color: '#dc2626', ring: '#fde047', kind: 'apple' });
           const hits = enemiesIn(a.x, a.y, a.splashR);
           let mainVictim = null;
           for (const e of hits) {
             if (!stateLegal(s)) break;
             if (!mainVictim) mainVictim = e;
             a.seen.add(e);
-            s.heavyMarks.set(e, s.clock + 5.0); // Apply Heavy Gravity mark for synergy!
-            dealDamage(s, e, e === mainVictim ? a.dmg * 1.18 : a.dmg * 0.65, a.move, { bossMul: 0.34 });
+            dealDamage(s, e, e === mainVictim ? a.dmg * 1.15 : a.dmg * 0.65, a.move, { bossMul: 0.32 });
           }
           if (a.bouncesLeft > 0 && stateLegal(s)) {
-            const nextList = enemiesIn(a.x, a.y, 190).filter(e => !a.seen.has(e));
-            const nextT = nextList[0] || enemiesIn(a.x, a.y, 190).find(e => e !== mainVictim);
+            const nextList = enemiesIn(a.x, a.y, 185).filter(e => !a.seen.has(e));
+            const nextT = nextList[0] || enemiesIn(a.x, a.y, 185).find(e => e !== mainVictim);
             if (nextT) {
-              a.bouncesLeft--;
-              a.bounceCount++;
-              a.phase = 'rebound';
-              a.sx = a.x; a.sy = a.y;
-              a.tx = nextT.x; a.ty = nextT.y;
-              a.t = 0; a.dur = 0.25;
-              a.dmg = Math.round(a.dmg * 1.12);
-              a.arcTrail = [];
+              a.bouncesLeft--; a.bounceCount++; a.phase = 'rebound';
+              a.sx = a.x; a.sy = a.y; a.tx = nextT.x; a.ty = nextT.y;
+              a.t = 0; a.dur = 0.25; a.dmg = Math.round(a.dmg * 1.12); a.arcTrail = [];
               continue;
             }
           }
@@ -535,16 +604,14 @@
         const u = clamp(a.t / a.dur, 0, 1);
         a.x = a.sx + (a.tx - a.sx) * u;
         a.y = a.sy + (a.ty - a.sy) * u;
-        a.z = 4 * 82 * u * (1 - u);
+        a.z = 4 * 80 * u * (1 - u);
         a.arcTrail.push({ x: a.x, y: a.y - a.z - 10 });
         if (a.arcTrail.length > 9) a.arcTrail.shift();
-        if (u >= 1) {
-          a.z = 0; a.phase = 'drop'; a.vz = 1100;
-        }
+        if (u >= 1) { a.z = 0; a.phase = 'drop'; a.vz = 1100; }
       }
     }
 
-    // 2. Update Giant Newton's Cradle Stages
+    // Update Giant Newton's Cradles & Live Bowling Foes
     for (let i = s.cradles.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const cr = s.cradles[i];
@@ -553,223 +620,168 @@
       if (!cr.leftHitDone && cr.age >= 0.92) { cr.leftHitDone = true; triggerCradleSweep(s, cr, -1); }
       if (cr.age >= cr.ttl) s.cradles.splice(i, 1);
     }
-
-    // 2b. Update LIVE BOWLING ENEMIES (True Domino Chain Reaction!)
     for (let i = s.bowlingFoes.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const bf = s.bowlingFoes[i];
       bf.age += dt;
-      if (!targetable(bf.enemy) || bf.age >= bf.ttl) {
-        s.bowlingFoes.splice(i, 1);
-        continue;
-      }
-      const nx = bf.enemy.x + bf.vx * dt;
-      const ny = bf.enemy.y + bf.vy * dt;
-      if (!G.World?.isWall?.(nx, ny)) {
-        bf.enemy.x = nx;
-        bf.enemy.y = ny;
-      }
-      bf.vx *= Math.pow(0.2, dt);
-      bf.vy *= Math.pow(0.2, dt);
-
-      // Collide with other enemies -> DOMINO MOMENTUM EXPLOSION!
+      if (!targetable(bf.enemy) || bf.age >= bf.ttl) { s.bowlingFoes.splice(i, 1); continue; }
+      const nx = bf.enemy.x + bf.vx * dt, ny = bf.enemy.y + bf.vy * dt;
+      if (!G.World?.isWall?.(nx, ny)) { bf.enemy.x = nx; bf.enemy.y = ny; }
+      bf.vx *= Math.pow(0.2, dt); bf.vy *= Math.pow(0.2, dt);
       for (const other of enemiesIn(bf.enemy.x, bf.enemy.y, 34)) {
         if (!stateLegal(s)) break;
         if (bf.hit.has(other)) continue;
         bf.hit.add(other);
         s.crashSparks.push({ x: (bf.enemy.x + other.x) * 0.5, y: (bf.enemy.y + other.y) * 0.5 - 10, age: 0, ttl: 0.24, color: '#fbbf24' });
-        s.bursts.push({ x: other.x, y: other.y, r: 52, age: 0, ttl: 0.22, color: '#fbbf24', ring: '#ffffff', kind: 'domino' });
+        s.bursts.push({ x: other.x, y: other.y, r: 54, age: 0, ttl: 0.22, color: '#fbbf24', ring: '#ffffff', kind: 'domino' });
         dealDamage(s, other, bf.dmg, bf.move, { kb: isBossEnemy(other) ? 16 : 95, kx: Math.sign(bf.vx) || 1, ky: 0, bossMul: 0.26 });
-        // Domino chain propagation (up to depth 2)!
         if (!isBossEnemy(other) && bf.chainDepth < 2 && s.bowlingFoes.length < 22 && targetable(other)) {
           s.bowlingFoes.push({
-            enemy: other, move: bf.move,
-            vx: bf.vx * 0.85, vy: bf.vy * 0.85,
-            age: 0, ttl: 0.28, dmg: bf.dmg * 0.9,
-            hit: new Set([...bf.hit, other]),
-            chainDepth: bf.chainDepth + 1,
+            enemy: other, move: bf.move, vx: bf.vx * 0.85, vy: bf.vy * 0.85,
+            age: 0, ttl: 0.28, dmg: bf.dmg * 0.9, hit: new Set([...bf.hit, other]), chainDepth: bf.chainDepth + 1,
           });
         }
       }
     }
 
-    // 3. Update Conqueror's Universal Gravitation Wells
-    for (let i = s.wells.length - 1; i >= 0; i--) {
-      if (!stateLegal(s)) return;
-      const w = s.wells[i];
-      w.age += dt;
-      w.collideT -= dt;
-      magnetGems(w.x, w.y, w.r * 1.6, 2.8);
-
-      const inside = enemiesIn(w.x, w.y, w.r);
-      for (const e of inside) {
-        const dx = w.x - e.x, dy = w.y - e.y;
-        const d = Math.max(18, Math.hypot(dx, dy));
-        const invSq = clamp((w.r * w.r) / (d * d), 0.75, 3.4);
-        const pull = (isBossEnemy(e) ? 32 : 98 * invSq) * dt;
-        const swirl = (isBossEnemy(e) ? 16 : 66) * dt;
-        const nx = e.x + (dx / d) * pull + (-dy / d) * swirl;
-        const ny = e.y + (dy / d) * pull + (dx / d) * swirl;
-        if (!G.World?.isWall?.(nx, ny)) { e.x = nx; e.y = ny; }
-      }
-
-      if (w.collideT <= 0 && w.age < w.ttl - 0.15) {
-        w.collideT = 0.34;
-        w.capturedMass = Math.max(w.capturedMass, inside.length);
-        let sparks = 0;
-        for (const e of inside) {
-          if (!stateLegal(s)) break;
-          const near = inside.filter(o => o !== e && dist(e.x, e.y, o.x, o.y) <= 48);
-          if (near.length > 0 || inside.length === 1) {
-            if (near.length > 0 && sparks < 5) {
-              sparks++;
-              s.crashSparks.push({ x: (e.x + near[0].x) * 0.5, y: (e.y + near[0].y) * 0.5 - 10, age: 0, ttl: 0.22, color: '#f43f5e' });
-            }
-            const heavyMul = s.heavyMarks.has(e) ? 1.55 : 1;
-            dealDamage(s, e, w.collideDmg * heavyMul * (1 + Math.min(1.2, near.length * 0.25)), w.move, { bossMul: 0.28 });
-          }
-        }
-      }
-
-      if (w.age >= w.ttl && !w.collapsed) {
-        w.collapsed = true;
-        s.impactFrame = Math.max(s.impactFrame, 0.10);
-        const massMul = 1 + Math.min(1.5, w.capturedMass * 0.11);
-        s.bursts.push({ x: w.x, y: w.y, r: w.r * 1.15, age: 0, ttl: 0.46, color: '#dc2626', ring: '#0f172a', kind: 'gravity' });
-        for (const e of enemiesIn(w.x, w.y, w.r * 1.15)) {
-          if (!stateLegal(s)) break;
-          const heavyMul = s.heavyMarks.has(e) ? 1.45 : 1;
-          dealDamage(s, e, w.collapseBase * massMul * heavyMul, w.move, { bossMul: 0.28 });
-        }
-        G.Audio?.play?.('boom', 0.34, 0.76);
-        s.wells.splice(i, 1);
-      }
-    }
-
-    // 4. Update 1666 Prism Aurora Cannon + Supernova
+    // Update 1666 Tri-Prism Optical Web & Supernova
     for (let i = s.optics.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const o = s.optics[i];
       o.age += dt;
-      o.cx = owner.x;
-      o.cy = owner.y;
-      const px = o.cx + Math.cos(o.baseAim) * 44;
-      const py = o.cy + Math.sin(o.baseAim) * 44;
-
-      if (o.age >= o.incidentT && o.age <= o.incidentT + o.disperseT) {
-        if (o.age >= o.nextTick) {
-          o.nextTick += 0.22;
-          const prog = (o.age - o.incidentT) / o.disperseT;
-          const sweep = (prog - 0.5) * 0.92;
-          const hitThisTick = new Set();
-          for (let b = 0; b < o.beams; b++) {
-            const sp = SPECTRUM[b % SPECTRUM.length];
-            const ang = o.baseAim + sweep + sp.angleOff * 1.35;
-            const len = o.length * sp.lenMul;
-            const ex = px + Math.cos(ang) * len;
-            const ey = py + Math.sin(ang) * len;
-            for (const e of lineHitEnemies(px, py, ex, ey, 26)) {
-              if (!stateLegal(s)) break;
-              if (hitThisTick.has(e)) continue;
-              hitThisTick.add(e);
-              dealDamage(s, e, o.beamDmg * sp.dmgMul, o.move, { critBonus: sp.crit, color: sp.color, bossMul: 0.25 });
-            }
+      if (o.age >= o.incidentT && o.age <= o.incidentT + o.webT && o.age >= o.nextTick) {
+        o.nextTick += 0.24;
+        const hitSet = new Set();
+        // Refracted rainbow beams bounce across all 3 prisms + sweep through center!
+        const edges = [[o.prisms[0], o.prisms[1]], [o.prisms[1], o.prisms[2]], [o.prisms[2], o.prisms[0]]];
+        for (const [a, b] of edges) {
+          for (const e of lineHitEnemies(a.x, a.y, b.x, b.y, 32)) {
+            if (!stateLegal(s)) break;
+            if (hitSet.has(e)) continue;
+            hitSet.add(e);
+            dealDamage(s, e, o.beamDmg, o.move, { critBonus: 0.22, color: SPECTRUM[Math.floor(o.age * 10) % 7], bossMul: 0.24 });
           }
         }
+        for (const e of enemiesIn(o.cx, o.cy, 150)) {
+          if (!stateLegal(s)) break;
+          if (hitSet.has(e)) continue;
+          hitSet.add(e);
+          dealDamage(s, e, o.beamDmg * 0.92, o.move, { critBonus: 0.20, color: '#fde047', bossMul: 0.22 });
+        }
       }
-
-      if (!o.novaDone && o.age >= o.incidentT + o.disperseT) {
+      if (!o.novaDone && o.age >= o.incidentT + o.webT) {
         o.novaDone = true;
         s.impactFrame = Math.max(s.impactFrame, 0.14);
-        const nx = o.cx + Math.cos(o.baseAim) * 125;
-        const ny = o.cy + Math.sin(o.baseAim) * 125;
-        s.bursts.push({ x: nx, y: ny, r: o.novaRadius, age: 0, ttl: 0.60, color: '#ffffff', ring: '#d946ef', kind: 'supernova' });
-        magnetGems(nx, ny, o.novaRadius * 1.9, 4.5);
-        for (const e of enemiesIn(nx, ny, o.novaRadius)) {
+        s.bursts.push({ x: o.cx, y: o.cy, r: o.novaRadius, age: 0, ttl: 0.62, color: '#ffffff', ring: '#d946ef', kind: 'supernova' });
+        magnetGems(o.cx, o.cy, o.novaRadius * 1.9, 4.5);
+        for (const e of enemiesIn(o.cx, o.cy, o.novaRadius)) {
           if (!stateLegal(s)) break;
           dealDamage(s, e, o.novaDmg, o.move, { bossMul: 0.22 });
         }
         G.Audio?.play?.('boom', 0.44, 0.95);
       }
-
       if (o.age >= o.ttl) s.optics.splice(i, 1);
     }
 
-    // 5. Update Celestial Trajectory Slashes
-    for (let i = s.orbitalSlashes.length - 1; i >= 0; i--) {
+    // Update Anti-Gravity Inversions (Lift enemies up, then SLAM down!)
+    for (let i = s.inversions.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
-      const sl = s.orbitalSlashes[i];
-      sl.age += dt;
-      if (!sl.hitDone && sl.age >= sl.delay + 0.08) {
-        sl.hitDone = true;
-        for (const e of lineHitEnemies(sl.x0, sl.y0, sl.x1, sl.y1, 28)) {
-          if (!stateLegal(s)) break;
-          dealDamage(s, e, sl.dmg, sl.move, { critBonus: 0.30, color: '#38bdf8', bossMul: 0.28 });
+      const inv = s.inversions[i];
+      inv.age += dt;
+      if (inv.age < inv.liftDur) {
+        for (const e of inv.victims) {
+          if (!targetable(e)) continue;
+          if (typeof e.applySlow === 'function') e.applySlow(isBossEnemy(e) ? 0.65 : 0.15, 0.25);
         }
+      } else if (!inv.slammed) {
+        inv.slammed = true;
+        s.impactFrame = Math.max(s.impactFrame, 0.10);
+        s.bursts.push({ x: inv.x, y: inv.y, r: inv.r * 1.08, age: 0, ttl: 0.42, color: '#38bdf8', ring: '#fde047', kind: 'slam' });
+        for (const e of enemiesIn(inv.x, inv.y, inv.r * 1.08)) {
+          if (!stateLegal(s)) break;
+          dealDamage(s, e, inv.dmg, inv.move, { bossMul: 0.28 });
+        }
+        G.Audio?.play?.('boom', 0.34, 0.80);
       }
-      if (sl.age >= sl.ttl) s.orbitalSlashes.splice(i, 1);
+      if (inv.age >= inv.ttl) s.inversions.splice(i, 1);
     }
 
-    // 6. Decay VFX
-    for (let i = s.bursts.length - 1; i >= 0; i--) {
-      s.bursts[i].age += dt;
-      if (s.bursts[i].age >= s.bursts[i].ttl) s.bursts.splice(i, 1);
-    }
-    for (let i = s.crashSparks.length - 1; i >= 0; i--) {
-      s.crashSparks[i].age += dt;
-      if (s.crashSparks[i].age >= s.crashSparks[i].ttl) s.crashSparks.splice(i, 1);
-    }
+    for (let i = s.bursts.length - 1; i >= 0; i--) { s.bursts[i].age += dt; if (s.bursts[i].age >= s.bursts[i].ttl) s.bursts.splice(i, 1); }
+    for (let i = s.crashSparks.length - 1; i >= 0; i--) { s.crashSparks[i].age += dt; if (s.crashSparks[i].age >= s.crashSparks[i].ttl) s.crashSparks.splice(i, 1); }
   }
 
-  // --- Ground-plane VFX (Pure anime combat aesthetics, zero textbook text!) ---
+  // --- Ground-plane VFX ---
   function drawGround(ctx, s) {
-    // 1. Heavy Gravity cracks under marked enemies
-    for (const [e] of s.heavyMarks) {
-      if (!targetable(e)) continue;
+    const owner = s.owner;
+
+    // 0. Anti-Gravity Sovereign Rotating Golden Astrolabe under Newton!
+    if (s.calculus.active) {
       ctx.save();
-      ctx.translate(e.x, e.y + 4);
-      ctx.scale(1, 0.65);
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, (e.r || 12) + 6, 0, TAU);
-      ctx.stroke();
+      ctx.translate(owner.x, owner.y + 4);
+      ctx.scale(1, 0.66);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.stroke();
+      ctx.rotate(s.clock * 1.8);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, 44, 0, TAU); ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Conqueror's Universal Gravitation Abyss + Black-Red Haki Lightning
-    for (const w of s.wells) {
+    // 1. Subtle 2.5D Kepler Elliptical Orbit Paths around Newton!
+    const mOrb = moveByMode(owner, 'newton-cradle');
+    if (mOrb) {
+      const po = profile(owner, mOrb);
       ctx.save();
-      ctx.translate(w.x, w.y);
-      ctx.scale(1, 0.72);
-      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, w.r);
-      grad.addColorStop(0, 'rgba(2, 6, 23, 0.94)');
-      grad.addColorStop(0.45, 'rgba(185, 28, 28, 0.48)');
-      grad.addColorStop(0.85, 'rgba(244, 63, 94, 0.16)');
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, w.r, 0, TAU);
-      ctx.fill();
-
-      // Black-red Conqueror Haki lightning bolts radiating inward!
-      for (let k = 0; k < 6; k++) {
-        const a = w.age * 4.5 + (k * TAU) / 6;
-        ctx.strokeStyle = '#020617';
-        ctx.lineWidth = 5;
+      ctx.translate(owner.x, owner.y);
+      for (let i = 0; i < po.planets; i++) {
+        const pl = PLANETS[i % PLANETS.length];
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 16, Math.sin(a) * 16);
-        ctx.lineTo(Math.cos(a + 0.25) * w.r * 0.52, Math.sin(a + 0.25) * w.r * 0.52);
-        ctx.lineTo(Math.cos(a - 0.12) * w.r * 0.94, Math.sin(a - 0.12) * w.r * 0.94);
-        ctx.stroke();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2.2;
+        ctx.ellipse(0, 0, pl.orbit * po.scale, pl.orbit * 0.68 * po.scale, 0, 0, TAU);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 3. Shockwave Bursts
+    // 2. Gravity Apple Tree subtle ground shadow & gravity ring
+    for (const tr of s.trees) {
+      const fade = clamp(Math.min(tr.age * 4, (tr.ttl - tr.age) * 2), 0, 1);
+      ctx.save();
+      ctx.translate(tr.x, tr.y);
+      ctx.scale(1, 0.68);
+      ctx.globalAlpha = 0.55 * fade;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, tr.r, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Anti-Gravity Inversion Lift Rings
+    for (const inv of s.inversions) {
+      const p = clamp(inv.age / inv.liftDur, 0, 1);
+      ctx.save();
+      ctx.translate(inv.x, inv.y);
+      ctx.scale(1, 0.70);
+      ctx.globalAlpha = inv.slammed ? clamp(1 - (inv.age - inv.liftDur) / 0.4, 0, 1) : 0.75;
+      const g = ctx.createRadialGradient(0, 0, 10, 0, 0, inv.r);
+      g.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+      g.addColorStop(0.7, 'rgba(139, 92, 246, 0.24)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, inv.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, inv.r * (0.4 + 0.6 * p), 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Shockwave Bursts
     for (const b of s.bursts) {
       const t = clamp(b.age / b.ttl, 0, 1);
       const curR = b.r * (0.25 + 0.75 * Math.pow(t, 0.52));
@@ -778,14 +790,10 @@
       ctx.scale(1, 0.74);
       ctx.globalAlpha = (1 - t) * 0.88;
       ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, curR * 0.68, 0, TAU);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, curR * 0.68, 0, TAU); ctx.fill();
       ctx.strokeStyle = b.ring;
       ctx.lineWidth = b.kind === 'supernova' ? 12 * (1 - t) + 2 : 4 * (1 - t) + 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, curR, 0, TAU);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, curR, 0, TAU); ctx.stroke();
       ctx.restore();
     }
   }
@@ -794,20 +802,101 @@
   function drawAir(ctx, s) {
     const owner = s.owner;
 
-    // 1. Meteor Gravity Apples
+    // 1. Living Golden Apple Trees (lush 2.5D canopy + glowing ripe red apples!)
+    for (const tr of s.trees) {
+      const fade = clamp(Math.min(tr.age * 4, (tr.ttl - tr.age) * 2), 0, 1);
+      const sway = tr.shakeT > 0 ? Math.sin(tr.shakeT * 55) * 6 : Math.sin(s.clock * 2.4 + tr.x) * 1.5;
+      ctx.save();
+      ctx.translate(tr.x + sway, tr.y);
+      ctx.globalAlpha = fade;
+      // Sturdy tree trunk
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-5, -34, 10, 34);
+      ctx.strokeRect(-5, -34, 10, 34);
+      // Lush layered golden-emerald canopy
+      const puffs = [[0, -48, 22], [-16, -40, 16], [16, -40, 16], [0, -36, 18]];
+      for (const [px, py, pr] of puffs) {
+        const g = ctx.createRadialGradient(px - 4, py - 4, 2, px, py, pr);
+        g.addColorStop(0, '#86efac');
+        g.addColorStop(0.6, '#16a34a');
+        g.addColorStop(1, '#14532d');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      // Glowing ripe red apples hanging in canopy!
+      for (const [ax, ay] of [[-12, -42], [11, -44], [0, -52], [6, -34]]) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(ax, ay, 4.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(ax - 1.2, ay - 1.2, 1.3, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2. 3D Shaded Kepler Solar System Planets (with Saturn's Ring & Earth's Moon!)
+    const mOrb = moveByMode(owner, 'newton-cradle');
+    if (mOrb) {
+      const po = profile(owner, mOrb);
+      for (let i = 0; i < po.planets; i++) {
+        const pl = PLANETS[i % PLANETS.length];
+        const ang = s.planetAngles[i];
+        const rx = pl.orbit * po.scale, ry = pl.orbit * 0.68 * po.scale;
+        const px = owner.x + Math.cos(ang) * rx;
+        const py = owner.y - 12 + Math.sin(ang) * ry;
+        const r = pl.r * Math.min(1.4, po.scale);
+
+        ctx.save();
+        ctx.translate(px, py);
+        // Comet speed trail at perihelion!
+        const tx = Math.sin(ang) * 26, ty = -Math.cos(ang) * 18;
+        ctx.strokeStyle = pl.c1;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = r * 0.85;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Back ring half (Saturn/Uranus)
+        if (pl.ring) {
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 2.0, r * 0.65, -0.25, Math.PI, TAU); ctx.stroke();
+        }
+        // 3D shaded planet sphere
+        const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.15, 0, 0, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, pl.c1);
+        g.addColorStop(1, pl.c2);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // Front ring half
+        if (pl.ring) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 2.0, r * 0.65, -0.25, 0, Math.PI); ctx.stroke();
+        }
+        // Earth's orbiting tiny Moon!
+        if (pl.moon) {
+          const ma = s.clock * 7.5;
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath(); ctx.arc(Math.cos(ma) * (r + 8), Math.sin(ma) * (r + 5), 3.4, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 3. Falling Gravity Apples
     for (const a of s.fallingApples) {
       const ay = a.y - a.z - 12;
       ctx.save();
-      if (a.phase === 'drop') {
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(a.x, ay);
-        ctx.lineTo(a.x, ay - clamp(a.vz * 0.04, 18, 66));
-        ctx.stroke();
-      } else if (a.arcTrail.length > 1) {
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
-        ctx.lineWidth = 4;
+      if (a.arcTrail.length > 1) {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         for (let k = 0; k < a.arcTrail.length; k++) {
           if (k === 0) ctx.moveTo(a.arcTrail[k].x, a.arcTrail[k].y);
@@ -816,215 +905,136 @@
         ctx.stroke();
       }
       ctx.translate(a.x, ay);
-      const r = 11 + Math.min(4, a.bounceCount * 1.2);
-      ctx.fillStyle = '#dc2626';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fecaca';
-      ctx.beginPath();
-      ctx.arc(-3.5, -3.5, 3.2, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath();
-      ctx.ellipse(4, -r - 2, 5, 2.6, -0.4, 0, TAU);
-      ctx.fill();
+      const r = 10 + Math.min(4, a.bounceCount * 1.2);
+      ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fecaca'; ctx.beginPath(); ctx.arc(-3, -3, 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(4, -r - 2, 4.5, 2.4, -0.4, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
-    // 2. Giant Battlefield Newton's Cradle Stage
+    // 4. Giant 3D Chrome Newton's Cradle Stage
     for (const cr of s.cradles) {
       const fade = clamp(Math.min(cr.age * 8, (cr.ttl - cr.age) * 5), 0, 1);
-      const count = cr.spheres;
-      const ballR = 16;
-      const spacing = ballR * 2.04;
-      const barY = cr.cy - 80;
-      const restY = cr.cy + 10;
-      const cordLen = restY - barY;
+      const count = cr.spheres, ballR = 16, spacing = ballR * 2.04;
+      const barY = cr.cy - 80, restY = cr.cy + 10, cordLen = restY - barY;
       const startX = cr.cx - ((count - 1) * spacing) * 0.5;
-
       let leftAngle = 0, rightAngle = 0, impulseIdx = -1;
-      if (cr.age < 0.26) {
-        leftAngle = -1.20 * Math.cos((cr.age / 0.26) * Math.PI * 0.5);
-      } else if (cr.age < 0.38) {
-        impulseIdx = Math.floor(((cr.age - 0.26) / 0.12) * count);
-      } else if (cr.age < 0.82) {
-        rightAngle = 1.30 * Math.sin(((cr.age - 0.38) / 0.44) * Math.PI);
-      } else if (cr.age < 0.92) {
-        impulseIdx = count - 1 - Math.floor(((cr.age - 0.82) / 0.10) * count);
-      } else {
-        leftAngle = -1.30 * Math.sin(clamp((cr.age - 0.92) / 0.48, 0, 1) * Math.PI);
-      }
+      if (cr.age < 0.26) leftAngle = -1.20 * Math.cos((cr.age / 0.26) * Math.PI * 0.5);
+      else if (cr.age < 0.38) impulseIdx = Math.floor(((cr.age - 0.26) / 0.12) * count);
+      else if (cr.age < 0.82) rightAngle = 1.30 * Math.sin(((cr.age - 0.38) / 0.44) * Math.PI);
+      else if (cr.age < 0.92) impulseIdx = count - 1 - Math.floor(((cr.age - 0.82) / 0.10) * count);
+      else leftAngle = -1.30 * Math.sin(clamp((cr.age - 0.92) / 0.48, 0, 1) * Math.PI);
 
       ctx.save();
       ctx.globalAlpha = fade;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(startX - 42, barY);
-      ctx.lineTo(startX + (count - 1) * spacing + 42, barY);
-      ctx.stroke();
-
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(startX - 42, barY); ctx.lineTo(startX + (count - 1) * spacing + 42, barY); ctx.stroke();
       for (let i = 0; i < count; i++) {
         const anchorX = startX + i * spacing;
         const ang = i === 0 ? leftAngle : (i === count - 1 ? rightAngle : 0);
-        const bx = anchorX + Math.sin(ang) * cordLen;
-        const by = barY + Math.cos(ang) * cordLen;
+        const bx = anchorX + Math.sin(ang) * cordLen, by = barY + Math.cos(ang) * cordLen;
         const isLit = (i === impulseIdx);
-
-        ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(anchorX, barY);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(anchorX, barY); ctx.lineTo(bx, by); ctx.stroke();
         const g = ctx.createRadialGradient(bx - 5, by - 5, 2, bx, by, ballR);
         g.addColorStop(0, isLit ? '#fef08a' : '#ffffff');
         g.addColorStop(0.45, isLit ? '#f59e0b' : '#cbd5e1');
-        g.addColorStop(0.85, '#334155');
-        g.addColorStop(1, '#020617');
+        g.addColorStop(0.85, '#334155'); g.addColorStop(1, '#020617');
         ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(bx, by, isLit ? ballR + 3 : ballR, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = isLit ? '#fde047' : '#0f172a';
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx, by, isLit ? ballR + 3 : ballR, 0, TAU); ctx.fill();
+        ctx.strokeStyle = isLit ? '#fde047' : '#0f172a'; ctx.lineWidth = 2.4; ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 2b. Golden kinetic speed trails on Live Bowling Enemies!
+    // 4b. Bowling trails & collision sparks
     for (const bf of s.bowlingFoes) {
       if (!targetable(bf.enemy)) continue;
       ctx.save();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bf.enemy.x, bf.enemy.y - 10);
-      ctx.lineTo(bf.enemy.x - bf.vx * 0.08, bf.enemy.y - 10 - bf.vy * 0.08);
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bf.enemy.x, bf.enemy.y - 10); ctx.lineTo(bf.enemy.x - bf.vx * 0.08, bf.enemy.y - 10 - bf.vy * 0.08); ctx.stroke();
       ctx.restore();
     }
-
-    // 3. Collision Sparks
     for (const sp of s.crashSparks) {
       const t = sp.age / sp.ttl;
-      ctx.save();
-      ctx.translate(sp.x, sp.y);
-      ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = sp.color || '#fef08a';
-      ctx.lineWidth = 3.2;
+      ctx.save(); ctx.translate(sp.x, sp.y); ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = sp.color || '#fef08a'; ctx.lineWidth = 3.2;
       for (let k = 0; k < 6; k++) {
         const a = (k * TAU) / 6 + t * 2.5;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4);
-        ctx.lineTo(Math.cos(a) * (20 + t * 16), Math.sin(a) * (20 + t * 16));
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); ctx.lineTo(Math.cos(a) * (20 + t * 16), Math.sin(a) * (20 + t * 16)); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 4. 1666 Prism Aurora Cannon (DBZ-Scale 7-Spectrum Sweeping Beams!)
+    // 5. 1666 Tri-Prism Optical Web (3 Floating Prisms + 7-Spectrum Refracting Laser Web!)
     for (const o of s.optics) {
       ctx.save();
-      const sunX = o.cx - Math.cos(o.baseAim) * 72;
-      const sunY = o.cy - 48 - Math.sin(o.baseAim) * 32;
-      const px = o.cx + Math.cos(o.baseAim) * 44;
-      const py = o.cy - 14 + Math.sin(o.baseAim) * 32;
+      const [p0, p1, p2] = o.prisms;
+      // White sunbeam from high sky into Prism 0!
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 14; ctx.globalAlpha = 0.94;
+      ctx.beginPath(); ctx.moveTo(p0.x - 40, p0.y - 190); ctx.lineTo(p0.x, p0.y - 14); ctx.stroke();
 
-      const sg = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, 52);
-      sg.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      sg.addColorStop(0.5, 'rgba(250, 204, 21, 0.82)');
-      sg.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 52, 0, TAU);
-      ctx.fill();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 16;
-      ctx.globalAlpha = 0.96;
-      ctx.beginPath();
-      ctx.moveTo(sunX, sunY);
-      ctx.lineTo(px, py);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.92)';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(px, py - 24);
-      ctx.lineTo(px + 22, py + 16);
-      ctx.lineTo(px - 22, py + 16);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      if (o.age >= o.incidentT && o.age <= o.incidentT + o.disperseT + 0.15) {
-        const prog = clamp((o.age - o.incidentT) / o.disperseT, 0, 1);
-        const sweep = (prog - 0.5) * 0.92;
+      // Refracted 7-spectrum laser web bouncing between all 3 prisms!
+      if (o.age >= o.incidentT && o.age <= o.incidentT + o.webT + 0.15) {
         ctx.globalCompositeOperation = 'lighter';
-        for (let b = 0; b < o.beams; b++) {
-          const sp = SPECTRUM[b % SPECTRUM.length];
-          const ang = o.baseAim + sweep + sp.angleOff * 1.35;
-          const len = o.length * sp.lenMul;
-          const ex = px + Math.cos(ang) * len;
-          const ey = py + Math.sin(ang) * len;
-          ctx.strokeStyle = sp.color;
-          ctx.lineWidth = 16;
-          ctx.globalAlpha = 0.82;
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(ex, ey);
-          ctx.stroke();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 4.5;
-          ctx.globalAlpha = 0.95;
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(ex, ey);
-          ctx.stroke();
+        const pairs = [[p0, p1], [p1, p2], [p2, p0]];
+        for (let eIdx = 0; eIdx < pairs.length; eIdx++) {
+          const [a, b] = pairs[eIdx];
+          for (let c = 0; c < 7; c++) {
+            const off = (c - 3) * 4.5;
+            ctx.strokeStyle = SPECTRUM[c];
+            ctx.lineWidth = 6.5;
+            ctx.globalAlpha = 0.78;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y - 14 + off);
+            ctx.lineTo(b.x, b.y - 14 + off);
+            ctx.stroke();
+          }
         }
+        // Converging beams into center supernova core
+        for (const pr of o.prisms) {
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.moveTo(pr.x, pr.y - 14); ctx.lineTo(o.cx, o.cy - 14); ctx.stroke();
+        }
+      }
+
+      // Draw the 3 glowing crystal prisms
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.96;
+      for (const pr of o.prisms) {
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.92)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(pr.x, pr.y - 34); ctx.lineTo(pr.x + 20, pr.y + 2); ctx.lineTo(pr.x - 20, pr.y + 2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 5. Celestial Trajectory Slashes
-    for (const sl of s.orbitalSlashes) {
-      if (sl.age < sl.delay) continue;
-      const t = clamp((sl.age - sl.delay) / 0.36, 0, 1);
+    // 6. Anti-Gravity Upward Floating Energy Ribbons
+    for (const inv of s.inversions) {
+      if (inv.slammed) continue;
+      const p = clamp(inv.age / inv.liftDur, 0, 1);
       ctx.save();
-      ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 9 * (1 - t) + 1;
-      ctx.beginPath();
-      ctx.moveTo(sl.x0, sl.y0 - 10);
-      ctx.lineTo(sl.x1, sl.y1 - 10);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3 * (1 - t) + 1;
-      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.75;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * TAU) / 8 + inv.age * 2.5;
+        const bx = inv.x + Math.cos(a) * inv.r * 0.65;
+        const by = inv.y + Math.sin(a) * inv.r * 0.45;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 55 - p * 45); ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // 6. Brief Manga B&W Impact Frame Speed Lines
+    // 7. Brief Impact Speed Lines
     if (s.impactFrame > 0) {
       ctx.save();
       ctx.globalAlpha = clamp(s.impactFrame * 4.5, 0, 0.55);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2;
       for (let k = 0; k < 18; k++) {
         const a = (k * TAU) / 18 + s.clock * 8;
-        ctx.beginPath();
-        ctx.moveTo(owner.x + Math.cos(a) * 65, owner.y + Math.sin(a) * 65);
-        ctx.lineTo(owner.x + Math.cos(a) * 250, owner.y + Math.sin(a) * 250);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(owner.x + Math.cos(a) * 65, owner.y + Math.sin(a) * 65);
+        ctx.lineTo(owner.x + Math.cos(a) * 250, owner.y + Math.sin(a) * 250); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1033,13 +1043,16 @@
   // --- Hook into G.Combat ---
   const C = G.Combat;
   const prevClear = C.clearFields;
+  const prevResolve = C.resolve;
   const prevTick = C.tick;
   const prevDrawGround = C.drawGroundFields;
   const prevDrawAir = C.drawAirFields;
 
-  C.clearFields = function (...args) {
-    clear();
-    return prevClear.apply(this, args);
+  C.clearFields = function (...args) { clear(); return prevClear.apply(this, args); };
+  C.resolve = function (dt, pl, ...rest) {
+    const p = pl || G.Game?.player;
+    if (valid(p)) preResolveSaturnRings(p);
+    return prevResolve.call(this, dt, pl, ...rest);
   };
   C.tick = function (dt, pl, ...rest) {
     const res = prevTick.call(this, dt, pl, ...rest);
@@ -1062,11 +1075,11 @@
   };
 
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('newton-apple', (player, move) => ({ 重力蘋果數: profile(player, move).count }));
-    G.JujutsuGrowth.registerQuantityConsumer('newton-cradle', (player, move) => ({ 巨型牛頓擺球數: profile(player, move).spheres }));
-    G.JujutsuGrowth.registerQuantityConsumer('newton-gravity', (player, move) => ({ 萬有引力核心數: profile(player, move).wells }));
-    G.JujutsuGrowth.registerQuantityConsumer('newton-optics', (player, move) => ({ 極光光譜束數: profile(player, move).beams }));
-    G.JujutsuGrowth.registerQuantityConsumer('newton-calculus', (player, move) => ({ 天體軌跡斬數: profile(player, move).slashes }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-apple', (player, move) => ({ 黃金蘋果樹上限: profile(player, move).maxTrees }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-cradle', (player, move) => ({ 太陽系行星數: profile(player, move).planets }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-gravity', (player, move) => ({ 巨型牛頓擺球數: profile(player, move).spheres }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-optics', (player, move) => ({ 三稜鏡光譜束: profile(player, move).beams }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-calculus', (player, move) => ({ 反重力半徑: profile(player, move).radius }));
   }
 
   if (G.Player?.prototype?.hurt) {
@@ -1077,14 +1090,13 @@
         if (s.clock < s.invulnUntil) return;
         const mCalc = moveByMode(this, 'newton-calculus');
         if (mCalc && !s.calculus.saveUsed && rank(mCalc) >= 3 && this.hp - dmg <= 0) {
-          s.calculus.saveUsed = true;
-          s.invulnUntil = s.clock + 2.2;
-          this.hp = Math.max(1, Math.round(this.maxHp * 0.40));
+          s.calculus.saveUsed = true; s.invulnUntil = s.clock + 2.2;
+          this.hp = Math.max(1, Math.round(this.maxHp * 0.42));
           s.impactFrame = 0.14;
-          s.bursts.push({ x: this.x, y: this.y, r: 230, age: 0, ttl: 0.45, color: '#fde047', ring: '#0f172a', kind: 'rebound' });
-          for (const e of enemiesIn(this.x, this.y, 230)) {
+          s.bursts.push({ x: this.x, y: this.y, r: 240, age: 0, ttl: 0.48, color: '#38bdf8', ring: '#fde047', kind: 'rebound' });
+          for (const e of enemiesIn(this.x, this.y, 240)) {
             const ang = Math.atan2(e.y - this.y, e.x - this.x);
-            dealDamage(s, e, 180, mCalc, { kb: 170, kx: Math.cos(ang), ky: Math.sin(ang) });
+            dealDamage(s, e, 190, mCalc, { kb: 180, kx: Math.cos(ang), ky: Math.sin(ang) });
           }
           return;
         }
@@ -1099,14 +1111,15 @@
     statusFor: (owner, move) => {
       const s = stateFor(owner);
       if (!s) return null;
-      const cdMap = { 'newton-apple': 'apple', 'newton-cradle': 'cradle', 'newton-gravity': 'gravity', 'newton-optics': 'optics', 'newton-calculus': 'calculus' };
+      if (move?.digiMode === 'newton-cradle') return { label: `${profile(owner, move).planets}行星`, fraction: 0 };
+      const cdMap = { 'newton-apple': 'tree', 'newton-gravity': 'cradle', 'newton-optics': 'optics', 'newton-calculus': 'invert' };
       const cdKey = cdMap[move?.digiMode];
       if (cdKey) {
         const rem = Math.max(0, s.cooldowns[cdKey] || 0);
         const cd = profile(owner, move).cd || 5;
         return { label: rem > 0.05 ? rem.toFixed(1) + 's' : '就緒', fraction: clamp(rem / cd, 0, 1) };
       }
-      return { label: '萬有引力', fraction: 0 };
+      return { label: '蘋果林', fraction: 0 };
     },
   };
 })();
