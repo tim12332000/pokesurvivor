@@ -1,11 +1,11 @@
-/* Albert Einstein (dex 30026) — JoJo x HxH Zoldyck Elder x Silver Fang x DBZ Relativity Combat System.
+/* Albert Einstein (dex 30026) v2 — Authentic Relativity & Quantum Physics Combat System.
  *
- * All skills are passive:true (auto-cast, never occupy selectable active slots):
- *   Lv.1 naruto-einstein            (einstein-photon)     : Photoelectric Effect photon bolts (NinjaToolBounce eligible!) + free-electron chain arcs + Curvature Mark
- *   Lv.2 naruto-einstein-relativity (einstein-relativity) : Special Relativity lightspeed martial-arts afterimage rush (+1 clone/lvl) + Lorentz bullet-deflect shield
- *   Lv.4 naruto-einstein-general    (einstein-general)    : General Relativity (廣義相對論) 3D warped spacetime grid — real time-dilation slow + inward gravity + curvature burst
- *   Lv.6 naruto-einstein-blackhole  (einstein-blackhole)  : E=mc² Singularity Black Hole (奇點黑洞) — golden accretion vortex pulling whole arena -> white-void E=mc² supernova wipe!
- *   Lv.8 naruto-einstein-unified    (einstein-unified)    : Unified Field Theory — permanent speed/CD/crit + wormhole gem-warp & strike + Lv.3 lethal-save Time Rewind!
+ * Every skill faithfully translates the real physical origin & anime crossover spectacle (passive:true auto-cast):
+ *   Lv.1 naruto-einstein            (einstein-photon)     : Photoelectric Effect (E = hf - φ) — high-frequency UV photons strike enemies (NinjaToolBounce eligible!) and physically EJECT real free photoelectrons flying out of struck enemies to pierce nearby foes!
+ *   Lv.2 naruto-einstein-relativity (einstein-relativity) : Special Relativity (γ = 1/√(1-v²/c²)) — Time Dilation freezes nearby enemy projectiles & slows enemies in mid-air while Lorentz Length-Contraction afterimages slash through them!
+ *   Lv.4 naruto-einstein-general    (einstein-general)    : General Relativity (Gμν = 8πTμν) — true sunken 3D spacetime fabric funnel; enemies slide along curved geodesics AND hostile projectiles entering the well bend via Gravitational Lensing to curve back & hit enemies!
+ *   Lv.6 naruto-einstein-blackhole  (einstein-blackhole)  : Mass-Energy Equivalence (E = Σm·c²) Singularity Black Hole — pitch-black event horizon + Einstein Ring absorbs enemy mass Σm (live readout!) and converts total captured mass into a pure-white void E=mc² annihilation blast!
+ *   Lv.8 naruto-einstein-unified    (einstein-unified)    : Einstein-Rosen Bridge (Wormhole A ↔ B) — opens paired spacetime portals that teleport enemies from Portal A to slam down out of Portal B onto other enemies while warping distant XP gems straight to Einstein! Lv.3 Time Rewind save.
  */
 (() => {
   'use strict';
@@ -84,18 +84,18 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { photon: 0.30, relativity: 1.5, general: 3.4, blackhole: 7.0, wormhole: 5.0 },
+        cooldowns: { photon: 0.30, relativity: 1.6, general: 3.4, blackhole: 7.2, wormhole: 5.5 },
         pose: null,
-        photons: [],     // Photoelectric photon bolts (NinjaToolBounce eligible!)
-        arcs: [],        // Free-electron chain lightning arcs
-        afterimages: [], // Lightspeed martial-arts afterimage dashes
-        lorentzUntil: 0, // Active Lorentz bullet-deflection shield timer
-        grids: [],       // General Relativity 3D warped spacetime grids
-        blackholes: [],  // E=mc² Singularity Black Holes
-        bursts: [],      // Shockwaves & white-void E=mc² blasts
-        callouts: [],    // Anime kanji / E=mc² callouts
-        marks: new Map(),// enemy -> { stacks, until }
-        impactFrame: 0,  // Brief pure-white / B&W impact flash
+        photons: [],        // High-frequency UV photon pulses (NinjaToolBounce eligible!)
+        photoelectrons: [], // Real ejected free electrons flying OUT of struck enemies!
+        afterimages: [],    // Special Relativity Lorentz-contraction dashes
+        dilationUntil: 0,   // Time Dilation field freezing nearby enemy bullets!
+        grids: [],          // General Relativity sunken 3D spacetime funnels (bends enemy bullets!)
+        blackholes: [],     // E=Σm·c² Singularity Black Holes tracking live absorbed mass!
+        wormholes: [],      // Einstein-Rosen Bridge paired Portal A <-> Portal B!
+        bursts: [],
+        callouts: [],
+        impactFrame: 0,
         unified: { active: false, lastLvl: 0, cdFactor: 1, dmgMul: 1, saveUsed: false },
         spdApplied: 0,
         critApplied: 0,
@@ -140,58 +140,58 @@
 
     if (mode === 'einstein-photon') {
       return {
-        cd: Math.max(1.05, (1.86 - (lv - 1) * 0.14) * cm),
+        cd: Math.max(1.02, (1.82 - (lv - 1) * 0.14) * cm),
         count: Math.min(6, 1 + Math.floor(lv / 2) + qb),
-        dmg: Math.round((18 + (lv - 1) * 6) * atkScale(owner, move)),
-        chainTargets: Math.min(3, 1 + Math.floor(lv / 2)),
-        speed: 520 + lv * 26,
-        range: 310 + lv * 20,
-        markBurstDmg: Math.round((50 + (lv - 1) * 16) * atkScale(owner, move)),
+        electrons: Math.min(5, 2 + Math.floor(lv / 2)), // Real ejected photoelectrons per hit!
+        dmg: Math.round((20 + (lv - 1) * 7) * atkScale(owner, move)),
+        electronDmg: Math.round((15 + (lv - 1) * 5) * atkScale(owner, move)),
+        speed: 540 + lv * 26,
+        range: 325 + lv * 20,
       };
     }
     if (mode === 'einstein-relativity') {
       return {
         cd: Math.max(3.2, (5.5 - (lv - 1) * 0.40) * cm),
         clones: Math.min(8, 1 + lv + Math.floor(qb / 2)),
-        dmg: Math.round((64 + (lv - 1) * 20) * atkScale(owner, move)),
-        range: Math.round((205 + lv * 18) * gm),
-        shieldSec: 0.90 + (lv - 1) * 0.12,
+        dmg: Math.round((68 + (lv - 1) * 22) * atkScale(owner, move)),
+        range: Math.round((215 + lv * 18) * gm),
+        dilationSec: 1.35 + (lv - 1) * 0.18,
       };
     }
     if (mode === 'einstein-general') {
       return {
-        cd: Math.max(6.8, (11.8 - (lv - 1) * 0.80) * cm),
+        cd: Math.max(6.8, (11.6 - (lv - 1) * 0.78) * cm),
         grids: Math.min(2, 1 + (qb >= 4 ? 1 : 0)),
-        radius: Math.round((172 + (lv - 1) * 18) * gm),
-        duration: 2.5 + (lv - 1) * 0.18,
-        slowFactor: 0.52 - (lv - 1) * 0.04,
-        tickDmg: Math.round((44 + (lv - 1) * 14) * atkScale(owner, move)),
+        radius: Math.round((176 + (lv - 1) * 18) * gm),
+        duration: 2.7 + (lv - 1) * 0.20,
+        slowFactor: 0.48 - (lv - 1) * 0.04,
+        tickDmg: Math.round((46 + (lv - 1) * 15) * atkScale(owner, move)),
       };
     }
     if (mode === 'einstein-blackhole') {
       return {
-        cd: Math.max(15.5, (24.5 - (lv - 1) * 1.4) * cm),
+        cd: Math.max(15.5, (24.2 - (lv - 1) * 1.4) * cm),
         holes: Math.min(2, 1 + (qb >= 4 ? 1 : 0)),
-        radius: Math.round((285 + (lv - 1) * 30) * gm),
+        radius: Math.round((290 + (lv - 1) * 30) * gm),
         pullDur: 1.55,
-        tickDmg: Math.round((52 + (lv - 1) * 16) * atkScale(owner, move)),
-        blastRadius: Math.round((395 + (lv - 1) * 38) * gm),
-        blastDmg: Math.round((1220 + (lv - 1) * 380) * atkScale(owner, move)),
+        tickDmg: Math.round((50 + (lv - 1) * 16) * atkScale(owner, move)),
+        blastRadius: Math.round((400 + (lv - 1) * 38) * gm),
+        blastBase: Math.round((950 + (lv - 1) * 300) * atkScale(owner, move)), // Scales UP with absorbed mass Σm!
       };
     }
     if (mode === 'einstein-unified') {
       return {
-        cd: Math.max(9.2, (15.0 - (lv - 1) * 0.95) * cm),
-        strikes: Math.min(5, 2 + Math.floor(lv / 2) + Math.floor(qb / 3)),
-        radius: Math.round((90 + (lv - 1) * 10) * gm),
-        dmg: Math.round((125 + (lv - 1) * 38) * atkScale(owner, move)),
+        cd: Math.max(8.5, (14.0 - (lv - 1) * 0.90) * cm),
+        portals: Math.min(3, 1 + Math.floor(qb / 3)),
+        radius: Math.round((110 + (lv - 1) * 12) * gm),
+        dmg: Math.round((155 + (lv - 1) * 48) * atkScale(owner, move)),
         spdBonus: 0.12 + (lv - 1) * 0.03,
         critBonus: 0.12 + (lv - 1) * 0.035,
         cdFactor: 0.92 - (lv - 1) * 0.025,
         dmgMul: 1.10 + (lv - 1) * 0.05,
       };
     }
-    return { cd: 2, count: 1, dmg: 30 };
+    return { cd: 2, count: 1, dmg: 25 };
   }
 
   function enemiesIn(x, y, r) {
@@ -236,7 +236,7 @@
     if (!stateLegal(s) || !targetable(enemy) || rawDmg <= 0) return 0;
     const owner = s.owner;
     let dmg = isBossEnemy(enemy) ? rawDmg * (opts.bossMul ?? 0.26) : rawDmg;
-    const critChance = clamp((owner.critChance || 0.08) + (opts.critBonus || 0), 0, 0.85);
+    const critChance = clamp((owner.critChance || 0.08) + (opts.critBonus || 0), 0, 0.88);
     const crit = Math.random() < critChance;
     if (crit) dmg *= 1.65;
     dmg = Math.max(1, Math.round(dmg));
@@ -260,27 +260,7 @@
       owner.onDealt?.(dealt);
       owner.dmgDealt = (owner.dmgDealt || 0) + dealt;
     }
-    if (opts.addMark && stateLegal(s) && targetable(enemy)) {
-      addCurvatureMark(s, enemy, opts.addMark, move);
-    }
     return dealt;
-  }
-
-  function addCurvatureMark(s, enemy, stacks, move) {
-    const cur = s.marks.get(enemy) || { stacks: 0, until: 0 };
-    cur.stacks = Math.min(3, cur.stacks + stacks);
-    cur.until = s.clock + 5.5;
-    s.marks.set(enemy, cur);
-    if (cur.stacks >= 3) {
-      s.marks.delete(enemy);
-      const mPho = moveByMode(s.owner, 'einstein-photon') || move;
-      const p = profile(s.owner, mPho);
-      s.bursts.push({ x: enemy.x, y: enemy.y, r: 62, age: 0, ttl: 0.30, color: '#a855f7', ring: '#fef08a', kind: 'mark' });
-      for (const t of enemiesIn(enemy.x, enemy.y, 62)) {
-        if (!stateLegal(s)) break;
-        dealDamage(s, t, p.markBurstDmg, mPho, { bossMul: 0.55 });
-      }
-    }
   }
 
   function setPose(s, kind, aim, ttl = 0.35) {
@@ -301,14 +281,14 @@
     }
   }
 
-  // --- Skill 1: Photoelectric Effect Photon Bolts (NinjaToolBounce eligible!) ---
+  // --- Skill 1: Photoelectric Effect (High-freq UV Photon -> Ejects REAL Free Photoelectrons!) ---
   function castPhoton(s, move) {
     const p = profile(s.owner, move);
     const target = nearestEnemy(s.owner.x, s.owner.y, p.range);
     const baseAngle = target ? Math.atan2(target.y - s.owner.y, target.x - s.owner.x) : (s.owner.facingAngle || 0);
     setPose(s, 'photon', baseAngle, 0.25);
 
-    const spread = p.count > 1 ? Math.min(0.88, (p.count - 1) * 0.14) : 0;
+    const spread = p.count > 1 ? Math.min(0.85, (p.count - 1) * 0.15) : 0;
     for (let i = 0; i < p.count; i++) {
       const off = p.count === 1 ? 0 : -spread * 0.5 + (spread * i) / (p.count - 1);
       const ang = baseAngle + off;
@@ -319,14 +299,13 @@
         move,
         x: s.owner.x + Math.cos(ang) * 16,
         y: s.owner.y + Math.sin(ang) * 16,
-        px: s.owner.x,
-        py: s.owner.y,
+        px: s.owner.x, py: s.owner.y,
         vx: Math.cos(ang) * p.speed,
         vy: Math.sin(ang) * p.speed,
-        t: 0,
-        life: p.range / p.speed + 0.16,
+        t: 0, life: p.range / p.speed + 0.16,
         dmg: p.dmg,
-        chainTargets: p.chainTargets,
+        electrons: p.electrons,
+        electronDmg: p.electronDmg,
         hit: new Set(),
         toolBounce: tb,
       });
@@ -335,41 +314,37 @@
     s.cooldowns.photon = p.cd;
   }
 
-  // --- Skill 2: Special Relativity Lightspeed Afterimages + Lorentz Shield ---
+  // --- Skill 2: Special Relativity (Time Dilation freezes enemy bullets + Lorentz Length-Contraction Rush!) ---
   function castRelativity(s, move) {
     const p = profile(s.owner, move);
     const targets = enemiesIn(s.owner.x, s.owner.y, p.range);
     if (!targets.length) { s.cooldowns.relativity = 0.35; return; }
-    s.lorentzUntil = Math.max(s.lorentzUntil, s.clock + p.shieldSec);
-    setPose(s, 'relativity', Math.atan2(targets[0].y - s.owner.y, targets[0].x - s.owner.x), 0.40);
-    s.callouts.push({ x: s.owner.x, y: s.owner.y - 44, text: '光速殘影・狹義相對論', color: '#e0f2fe', age: 0, ttl: 0.78 });
+    s.dilationUntil = Math.max(s.dilationUntil, s.clock + p.dilationSec);
+    setPose(s, 'relativity', Math.atan2(targets[0].y - s.owner.y, targets[0].x - s.owner.x), 0.42);
+    s.callouts.push({ x: s.owner.x, y: s.owner.y - 46, text: '狹義相對論・鐘慢尺縮', color: '#e0f2fe', age: 0, ttl: 0.85 });
 
     for (let i = 0; i < p.clones; i++) {
       const tgt = targets[i % targets.length];
       s.afterimages.push({
         move,
-        sx: s.owner.x,
-        sy: s.owner.y,
-        tx: tgt.x,
-        ty: tgt.y,
+        sx: s.owner.x, sy: s.owner.y,
+        tx: tgt.x, ty: tgt.y,
         dmg: p.dmg,
-        age: 0,
-        delay: i * 0.065,
-        hitDone: false,
-        ttl: 0.36 + i * 0.065,
+        age: 0, delay: i * 0.065,
+        hitDone: false, ttl: 0.38 + i * 0.065,
       });
     }
     G.Audio?.play?.('crit', 0.25, 1.35);
     s.cooldowns.relativity = p.cd;
   }
 
-  // --- Skill 3: General Relativity 3D Warped Spacetime Grid (廣義相對論) ---
+  // --- Skill 3: General Relativity (Sunken 3D Spacetime Fabric + Gravitational Lensing bends enemy bullets!) ---
   function castGeneral(s, move) {
     const p = profile(s.owner, move);
     const cluster = densestCluster(s.owner.x, s.owner.y, 330);
     if (!cluster) { s.cooldowns.general = 0.5; return; }
     setPose(s, 'general', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.55);
-    s.callouts.push({ x: cluster.x, y: cluster.y - 54, text: '廣義相對論・時空彎曲', color: '#c084fc', age: 0, ttl: 1.05, big: true });
+    s.callouts.push({ x: cluster.x, y: cluster.y - 54, text: '廣義相對論・重力透鏡', color: '#c084fc', age: 0, ttl: 1.05, big: true });
 
     for (let i = 0; i < p.grids; i++) {
       const offA = i === 0 ? 0 : (i * TAU) / p.grids;
@@ -388,14 +363,14 @@
     s.cooldowns.general = p.cd;
   }
 
-  // --- Skill 4: E=mc² Singularity Black Hole (奇點黑洞 — Video 3:14 Climax!) ---
+  // --- Skill 4: E = Σm·c² Singularity Black Hole (Absorbs live mass Σm -> Pure-White Void Mass-Energy Annihilation!) ---
   function castBlackHole(s, move) {
     const p = profile(s.owner, move);
     const cluster = densestCluster(s.owner.x, s.owner.y, 380);
     const cx = cluster ? cluster.x : s.owner.x + Math.cos(s.owner.facingAngle || 0) * 110;
     const cy = cluster ? cluster.y : s.owner.y + Math.sin(s.owner.facingAngle || 0) * 110;
-    setPose(s, 'blackhole', Math.atan2(cy - s.owner.y, cx - s.owner.x), 1.25);
-    s.callouts.push({ x: cx, y: cy - 64, text: 'E = mc² 奇點黑洞', color: '#fde047', age: 0, ttl: 1.45, big: true });
+    setPose(s, 'blackhole', Math.atan2(cy - s.owner.y, cx - s.owner.x), 1.30);
+    s.callouts.push({ x: cx, y: cy - 64, text: 'E = Σm·c² 奇點湮滅', color: '#fde047', age: 0, ttl: 1.45, big: true });
 
     for (let i = 0; i < p.holes; i++) {
       const hx = i === 0 ? cx : clamp(s.owner.x + (s.owner.x - cx) * 0.6, 50, (G.World?.w || 2000) - 50);
@@ -405,11 +380,11 @@
         r: p.radius,
         blastRadius: p.blastRadius,
         pullDur: p.pullDur,
-        age: 0,
-        ttl: p.pullDur + 0.55,
-        tickT: 0.22,
+        age: 0, ttl: p.pullDur + 0.58,
+        tickT: 0.24,
         tickDmg: p.tickDmg,
-        blastDmg: p.blastDmg,
+        blastBase: p.blastBase,
+        absorbedMass: 0, // Live absorbed mass Σm!
         blasted: false,
       });
     }
@@ -417,21 +392,23 @@
     s.cooldowns.blackhole = p.cd;
   }
 
-  // --- Skill 5: Unified Field Theory Wormhole Strike + Gem Warp ---
+  // --- Skill 5: Einstein-Rosen Bridge (Paired Wormhole A <-> B: teleports enemies to slam each other + warps XP!) ---
   function castWormhole(s, move) {
     const p = profile(s.owner, move);
-    magnetGems(s.owner.x, s.owner.y, 520, 6.0);
-    const list = enemiesIn(s.owner.x, s.owner.y, 400).sort((a, b) => (b.hp || 0) - (a.hp || 0));
+    const list = enemiesIn(s.owner.x, s.owner.y, 390);
     if (!list.length) { s.cooldowns.wormhole = 0.7; return; }
-    for (let i = 0; i < Math.min(p.strikes, list.length); i++) {
-      const t = list[i];
-      s.bursts.push({ x: t.x, y: t.y, r: p.radius, age: 0, ttl: 0.38, color: '#818cf8', ring: '#ffffff', kind: 'wormhole' });
-      for (const e of enemiesIn(t.x, t.y, p.radius)) {
-        if (!stateLegal(s)) break;
-        dealDamage(s, e, p.dmg, move, { bossMul: 0.55 });
-      }
-    }
-    s.callouts.push({ x: s.owner.x, y: s.owner.y - 46, text: '蟲洞折躍・統一場', color: '#a5b4fc', age: 0, ttl: 0.9 });
+    // Portal A on one enemy cluster, Portal B on another (or boss)!
+    const src = list[0];
+    const dst = list.find(e => dist(src.x, src.y, e.x, e.y) > 100) || list[list.length - 1];
+    s.wormholes.push({
+      move,
+      ax: src.x, ay: src.y,
+      bx: dst.x, by: dst.y,
+      r: p.radius,
+      dmg: p.dmg,
+      age: 0, warpAt: 0.42, warped: false, ttl: 1.05,
+    });
+    s.callouts.push({ x: s.owner.x, y: s.owner.y - 48, text: '愛因斯坦-羅森橋・蟲洞折躍', color: '#a5b4fc', age: 0, ttl: 0.95 });
     s.cooldowns.wormhole = p.cd;
   }
 
@@ -463,18 +440,43 @@
     }
   }
 
-  // Intercept hostile projectiles while Lorentz shield is active!
-  function preResolveDeflect(owner) {
+  // Real Physics Projectile Interaction:
+  // 1. Special Relativity Time Dilation slows/freezes hostile bullets near Einstein!
+  // 2. General Relativity Gravitational Lensing curves hostile bullets inside spacetime wells!
+  function preResolvePhysics(owner, dt) {
     const s = stateFor(owner);
-    if (!s || s.clock >= s.lorentzUntil) return;
+    if (!s) return;
     const projs = G.Projectiles?.list || G.Combat?.enemyProjectiles;
     if (!Array.isArray(projs)) return;
+
     for (let i = projs.length - 1; i >= 0; i--) {
       const pr = projs[i];
       if (!pr || pr.dead || pr.friendly || pr.owner === owner) continue;
-      if (dist(owner.x, owner.y, pr.x, pr.y) <= 78) {
-        pr.dead = true;
-        s.arcs.push({ x0: owner.x, y0: owner.y - 12, x1: pr.x, y1: pr.y, age: 0, ttl: 0.18, color: '#38bdf8' });
+
+      // Special Relativity: Time Dilation freezes bullets near Einstein
+      if (s.clock < s.dilationUntil && dist(owner.x, owner.y, pr.x, pr.y) <= 105) {
+        if (dist(owner.x, owner.y, pr.x, pr.y) <= 68) {
+          pr.dead = true; // Shattered in dilated time!
+        } else {
+          pr.vx *= 0.82;
+          pr.vy *= 0.82;
+        }
+        continue;
+      }
+
+      // General Relativity: Gravitational Lensing curves projectile trajectory around spacetime well!
+      for (const g of s.grids) {
+        const d = dist(g.x, g.y, pr.x, pr.y);
+        if (d > 14 && d <= g.r) {
+          const spd = Math.hypot(pr.vx || 0, pr.vy || 0) || 1;
+          const toCenter = Math.atan2(g.y - pr.y, g.x - pr.x);
+          // Bend velocity vector tangentially/inward (lensing deflection)
+          pr.vx += Math.cos(toCenter) * spd * 3.8 * (dt || 0.016);
+          pr.vy += Math.sin(toCenter) * spd * 3.8 * (dt || 0.016);
+          const nSpd = Math.hypot(pr.vx, pr.vy) || 1;
+          pr.vx = (pr.vx / nSpd) * spd;
+          pr.vy = (pr.vy / nSpd) * spd;
+        }
       }
     }
   }
@@ -492,10 +494,6 @@
     if (s.pose) {
       s.pose.age += dt;
       if (s.pose.age >= s.pose.ttl) s.pose = null;
-    }
-
-    for (const [e, mk] of s.marks) {
-      if (!targetable(e) || s.clock >= mk.until) s.marks.delete(e);
     }
 
     syncUnifiedBuff(s);
@@ -526,7 +524,7 @@
       if (s.cooldowns.wormhole <= 0) castWormhole(s, mUni);
     }
 
-    // 1. Update Photoelectric Photon Bolts (NinjaToolBounce + free-electron chain arcs!)
+    // 1. Update Photoelectric UV Photons -> Eject REAL Free Photoelectrons on impact!
     for (let i = s.photons.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const b = s.photons[i];
@@ -546,15 +544,21 @@
       }
       if (victim) {
         b.hit.add(victim);
-        dealDamage(s, victim, b.dmg, b.move, { addMark: 1, bossMul: 0.65 });
-        // Free-electron chain arc to nearby enemies!
-        if (stateLegal(s) && b.chainTargets > 0) {
-          const nearby = enemiesIn(victim.x, victim.y, 118).filter(e => e !== victim).slice(0, b.chainTargets);
-          for (const ne of nearby) {
-            if (!stateLegal(s)) break;
-            s.arcs.push({ x0: victim.x, y0: victim.y - 10, x1: ne.x, y1: ne.y - 10, age: 0, ttl: 0.20, color: '#fef08a' });
-            dealDamage(s, ne, b.dmg * 0.48, b.move, { bossMul: 0.50 });
-          }
+        dealDamage(s, victim, b.dmg, b.move, { color: '#e9d5ff', bossMul: 0.30 });
+        // TRUE PHOTOELECTRIC EFFECT: Knock free electrons OUT of the struck enemy towards other foes!
+        const nearby = enemiesIn(victim.x, victim.y, 180).filter(e => e !== victim);
+        for (let k = 0; k < b.electrons; k++) {
+          const tgt = nearby[k % Math.max(1, nearby.length)];
+          const ang = tgt ? Math.atan2(tgt.y - victim.y, tgt.x - victim.x) : (Math.random() * TAU);
+          s.photoelectrons.push({
+            move: b.move,
+            x: victim.x, y: victim.y,
+            vx: Math.cos(ang) * 420,
+            vy: Math.sin(ang) * 420,
+            dmg: b.electronDmg,
+            life: 0.48, t: 0,
+            hit: new Set([victim]),
+          });
         }
         if (b.toolBounce && G.NinjaToolBounce?.redirectProjectile?.(b, victim)) {
           b.hit.clear();
@@ -565,23 +569,48 @@
       }
     }
 
-    // 2. Update Special Relativity Afterimages
+    // 1b. Update Ejected Free Photoelectrons (real secondary projectiles!)
+    for (let i = s.photoelectrons.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const el = s.photoelectrons[i];
+      el.t += dt;
+      el.x += el.vx * dt;
+      el.y += el.vy * dt;
+      if (el.t >= el.life || G.World?.isWall?.(el.x, el.y)) {
+        s.photoelectrons.splice(i, 1);
+        continue;
+      }
+      for (const e of enemiesIn(el.x, el.y, 14)) {
+        if (!stateLegal(s)) break;
+        if (el.hit.has(e)) continue;
+        el.hit.add(e);
+        dealDamage(s, e, el.dmg, el.move, { color: '#38bdf8', bossMul: 0.25 });
+      }
+    }
+
+    // 2. Update Special Relativity Time-Dilation & Lorentz-Contraction Afterimages
+    if (s.clock < s.dilationUntil) {
+      for (const e of enemiesIn(owner.x, owner.y, 165)) {
+        if (typeof e.applySlow === 'function') e.applySlow(isBossEnemy(e) ? 0.72 : 0.35, 0.25);
+        else { e.slowT = Math.max(e.slowT || 0, 0.25); e.slowMul = Math.min(e.slowMul || 1, isBossEnemy(e) ? 0.72 : 0.35); }
+      }
+    }
     for (let i = s.afterimages.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const af = s.afterimages[i];
       af.age += dt;
       if (!af.hitDone && af.age >= af.delay + 0.08) {
         af.hitDone = true;
-        s.bursts.push({ x: af.tx, y: af.ty, r: 54, age: 0, ttl: 0.22, color: '#e2e8f0', ring: '#38bdf8', kind: 'palm' });
-        for (const e of enemiesIn(af.tx, af.ty, 54)) {
+        s.bursts.push({ x: af.tx, y: af.ty, r: 58, age: 0, ttl: 0.24, color: '#e2e8f0', ring: '#38bdf8', kind: 'lorentz' });
+        for (const e of enemiesIn(af.tx, af.ty, 58)) {
           if (!stateLegal(s)) break;
-          dealDamage(s, e, af.dmg, af.move, { addMark: 1, bossMul: 0.58 });
+          dealDamage(s, e, af.dmg, af.move, { color: '#e0f2fe', bossMul: 0.30 });
         }
       }
       if (af.age >= af.ttl) s.afterimages.splice(i, 1);
     }
 
-    // 3. Update General Relativity Spacetime Grids
+    // 3. Update General Relativity Sunken 3D Spacetime Funnels (Curved Geodesics!)
     for (let i = s.grids.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const g = s.grids[i];
@@ -590,34 +619,29 @@
 
       const inside = enemiesIn(g.x, g.y, g.r);
       for (const e of inside) {
-        // Real time-dilation slow without overwriting external slow permanently
-        const slowDur = 0.35;
-        if (typeof e.applySlow === 'function') {
-          e.applySlow(isBossEnemy(e) ? 0.75 : g.slowFactor, slowDur);
-        } else {
-          e.slowT = Math.max(e.slowT || 0, slowDur);
-          e.slowMul = Math.min(e.slowMul || 1, isBossEnemy(e) ? 0.75 : g.slowFactor);
-        }
-        const d = dist(g.x, g.y, e.x, e.y);
-        if (d > 16) {
-          const pull = (isBossEnemy(e) ? 26 : 85) * dt;
-          const nx = e.x + ((g.x - e.x) / d) * pull;
-          const ny = e.y + ((g.y - e.y) / d) * pull;
-          if (!G.World?.isWall?.(nx, ny)) { e.x = nx; e.y = ny; }
-        }
+        if (typeof e.applySlow === 'function') e.applySlow(isBossEnemy(e) ? 0.75 : g.slowFactor, 0.35);
+        else { e.slowT = Math.max(e.slowT || 0, 0.35); e.slowMul = Math.min(e.slowMul || 1, isBossEnemy(e) ? 0.75 : g.slowFactor); }
+        const dx = g.x - e.x, dy = g.y - e.y;
+        const d = Math.max(16, Math.hypot(dx, dy));
+        // Geodesic spiral inward into the funnel!
+        const pull = (isBossEnemy(e) ? 28 : 92) * dt;
+        const spiral = (isBossEnemy(e) ? 14 : 48) * dt;
+        const nx = e.x + (dx / d) * pull + (-dy / d) * spiral;
+        const ny = e.y + (dy / d) * pull + (dx / d) * spiral;
+        if (!G.World?.isWall?.(nx, ny)) { e.x = nx; e.y = ny; }
       }
 
       if (g.tickT <= 0) {
         g.tickT = 0.44;
         for (const e of inside) {
           if (!stateLegal(s)) break;
-          dealDamage(s, e, g.tickDmg, g.move, { addMark: 1, bossMul: 0.56 });
+          dealDamage(s, e, g.tickDmg, g.move, { color: '#c084fc', bossMul: 0.28 });
         }
       }
       if (g.age >= g.ttl) s.grids.splice(i, 1);
     }
 
-    // 4. Update E=mc² Singularity Black Holes!
+    // 4. Update E = Σm·c² Singularity Black Holes (Live Mass Absorption -> Pure-White Void Annihilation!)
     for (let i = s.blackholes.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const bh = s.blackholes[i];
@@ -625,12 +649,12 @@
       bh.tickT -= dt;
 
       if (bh.age < bh.pullDur) {
-        magnetGems(bh.x, bh.y, bh.r * 1.85, 3.8);
+        magnetGems(bh.x, bh.y, bh.r * 1.9, 4.0);
         const inside = enemiesIn(bh.x, bh.y, bh.r);
         for (const e of inside) {
           const d = dist(bh.x, bh.y, e.x, e.y);
           if (d > 10) {
-            const pull = (isBossEnemy(e) ? 45 : 195) * dt;
+            const pull = (isBossEnemy(e) ? 45 : 200) * dt;
             const nx = e.x + ((bh.x - e.x) / d) * pull;
             const ny = e.y + ((bh.y - e.y) / d) * pull;
             if (!G.World?.isWall?.(nx, ny)) { e.x = nx; e.y = ny; }
@@ -638,19 +662,22 @@
         }
         if (bh.tickT <= 0) {
           bh.tickT = 0.28;
+          bh.absorbedMass = Math.max(bh.absorbedMass, inside.length);
           for (const e of inside) {
             if (!stateLegal(s)) break;
-            dealDamage(s, e, bh.tickDmg, bh.move, { addMark: 1, bossMul: 0.52 });
+            dealDamage(s, e, bh.tickDmg, bh.move, { bossMul: 0.24 });
           }
         }
       } else if (!bh.blasted) {
         bh.blasted = true;
         s.impactFrame = Math.max(s.impactFrame, 0.13);
-        s.bursts.push({ x: bh.x, y: bh.y, r: bh.blastRadius, age: 0, ttl: 0.55, color: '#ffffff', ring: '#d946ef', kind: 'emc2' });
-        magnetGems(bh.x, bh.y, bh.blastRadius * 1.9, 5.0);
+        // E = Σm·c²: total captured mass scales blast energy!
+        const massEnergyMul = 1 + Math.min(1.35, bh.absorbedMass * 0.09);
+        s.bursts.push({ x: bh.x, y: bh.y, r: bh.blastRadius, age: 0, ttl: 0.56, color: '#ffffff', ring: '#d946ef', kind: 'emc2' });
+        magnetGems(bh.x, bh.y, bh.blastRadius * 1.95, 5.2);
         for (const e of enemiesIn(bh.x, bh.y, bh.blastRadius)) {
           if (!stateLegal(s)) break;
-          dealDamage(s, e, bh.blastDmg, bh.move, { bossMul: 0.20 });
+          dealDamage(s, e, bh.blastBase * massEnergyMul, bh.move, { bossMul: 0.20 });
         }
         G.Audio?.play?.('boom', 0.42, 0.70);
       }
@@ -658,11 +685,35 @@
       if (bh.age >= bh.ttl) s.blackholes.splice(i, 1);
     }
 
-    // 5. Decay VFX
-    for (let i = s.arcs.length - 1; i >= 0; i--) {
-      s.arcs[i].age += dt;
-      if (s.arcs[i].age >= s.arcs[i].ttl) s.arcs.splice(i, 1);
+    // 5. Update Einstein-Rosen Bridge Wormholes (Portal A -> Portal B Enemy Drop + Gem Warp!)
+    for (let i = s.wormholes.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const wh = s.wormholes[i];
+      wh.age += dt;
+      if (!wh.warped && wh.age >= wh.warpAt) {
+        wh.warped = true;
+        // Warp all distant XP gems straight to Einstein!
+        magnetGems(owner.x, owner.y, 560, 8.5);
+        // Teleport non-boss enemies from Portal A to slam down at Portal B!
+        const atA = enemiesIn(wh.ax, wh.ay, wh.r);
+        for (const e of atA) {
+          if (!stateLegal(s)) break;
+          if (!isBossEnemy(e) && !G.World?.isWall?.(wh.bx, wh.by)) {
+            e.x = wh.bx + (Math.random() - 0.5) * 28;
+            e.y = wh.by + (Math.random() - 0.5) * 28;
+          }
+          dealDamage(s, e, wh.dmg * 0.75, wh.move, { color: '#818cf8', bossMul: 0.28 });
+        }
+        s.bursts.push({ x: wh.bx, y: wh.by, r: wh.r * 1.15, age: 0, ttl: 0.40, color: '#818cf8', ring: '#fef08a', kind: 'wormhole' });
+        for (const e of enemiesIn(wh.bx, wh.by, wh.r * 1.15)) {
+          if (!stateLegal(s)) break;
+          dealDamage(s, e, wh.dmg, wh.move, { color: '#a5b4fc', bossMul: 0.28 });
+        }
+      }
+      if (wh.age >= wh.ttl) s.wormholes.splice(i, 1);
     }
+
+    // 6. Decay VFX
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
       if (s.bursts[i].age >= s.bursts[i].ttl) s.bursts.splice(i, 1);
@@ -675,44 +726,78 @@
 
   // --- Ground-plane VFX ---
   function drawGround(ctx, s) {
-    // 1. General Relativity 3D Warped Spacetime Grid
+    // 1. General Relativity True Sunken 3D Spacetime Fabric Funnel!
     for (const g of s.grids) {
       const fade = clamp(Math.min(g.age * 4, (g.ttl - g.age) * 3), 0, 1);
       ctx.save();
       ctx.translate(g.x, g.y);
-      ctx.scale(1, 0.68);
-      ctx.globalAlpha = 0.78 * fade;
+      ctx.globalAlpha = 0.82 * fade;
 
-      const bg = ctx.createRadialGradient(0, 0, 8, 0, 0, g.r);
-      bg.addColorStop(0, 'rgba(88, 28, 135, 0.72)');
-      bg.addColorStop(0.55, 'rgba(139, 92, 246, 0.28)');
-      bg.addColorStop(1, 'rgba(15, 23, 42, 0)');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(0, 0, g.r, 0, TAU);
-      ctx.fill();
-
-      // Warped spacetime concentric + radial grid lines
+      // Draw sunken 3D Cartesian grid lines that physically dip downward toward (0,0)!
       ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 1.6;
-      for (let k = 1; k <= 4; k++) {
-        const rr = g.r * (k / 4);
+      ctx.lineWidth = 1.5;
+      const lines = 7;
+      for (let idx = -lines; idx <= lines; idx++) {
+        const offset = (idx / lines) * g.r;
+        // Horizontal warped grid line
         ctx.beginPath();
-        ctx.arc(0, 0, rr, 0, TAU);
+        for (let step = -12; step <= 12; step++) {
+          const lx = (step / 12) * g.r;
+          const ly = offset;
+          const d = Math.hypot(lx, ly);
+          if (d > g.r) continue;
+          const dip = Math.exp(-(d * d) / (g.r * g.r * 0.26)) * 34; // True gravity funnel dip!
+          const sx = lx;
+          const sy = ly * 0.66 + dip;
+          if (step === -12) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
         ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
-      for (let k = 0; k < 8; k++) {
-        const a = (k * TAU) / 8 + g.age * 0.45;
+        // Vertical warped grid line
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(Math.cos(a + 0.35) * g.r * 0.52, Math.sin(a + 0.35) * g.r * 0.52, Math.cos(a) * g.r, Math.sin(a) * g.r);
+        for (let step = -12; step <= 12; step++) {
+          const lx = offset;
+          const ly = (step / 12) * g.r;
+          const d = Math.hypot(lx, ly);
+          if (d > g.r) continue;
+          const dip = Math.exp(-(d * d) / (g.r * g.r * 0.26)) * 34;
+          const sx = lx;
+          const sy = ly * 0.66 + dip;
+          if (step === -12) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 2. Singularity Black Hole Ground Vortex
+    // 2. Einstein-Rosen Bridge Paired Portals A <-> B
+    for (const wh of s.wormholes) {
+      const fade = clamp(1 - wh.age / wh.ttl, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = 0.85 * fade;
+      // Glowing bridge tunnel line
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.moveTo(wh.ax, wh.ay);
+      ctx.lineTo(wh.bx, wh.by);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const [px, py, col] of [[wh.ax, wh.ay, '#38bdf8'], [wh.bx, wh.by, '#f472b6']]) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(1, 0.68);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, wh.r * 0.45, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 3. Singularity Black Hole Ground Accretion Vortex
     for (const bh of s.blackholes) {
       if (bh.blasted) continue;
       const p = clamp(bh.age / bh.pullDur, 0, 1);
@@ -730,7 +815,6 @@
       ctx.arc(0, 0, outer, 0, TAU);
       ctx.fill();
 
-      // Swirling golden accretion disk arcs
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 3.2;
       for (let k = 0; k < 4; k++) {
@@ -742,7 +826,7 @@
       ctx.restore();
     }
 
-    // 3. Bursts & E=mc² Pure-White Supernova
+    // 4. Bursts & E=mc² Pure-White Void Supernova
     for (const b of s.bursts) {
       const t = clamp(b.age / b.ttl, 0, 1);
       const curR = b.r * (0.25 + 0.75 * Math.pow(t, 0.52));
@@ -767,56 +851,70 @@
   function drawAir(ctx, s) {
     const owner = s.owner;
 
-    // 1. Lorentz Bullet-Deflect Shield Ring
-    if (s.clock < s.lorentzUntil) {
+    // 1. Special Relativity Time-Dilation Clock Ring around Einstein!
+    if (s.clock < s.dilationUntil) {
       ctx.save();
-      ctx.translate(owner.x, owner.y - 16);
+      ctx.translate(owner.x, owner.y - 14);
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.6;
-      ctx.globalAlpha = 0.72;
-      ctx.setLineDash([10, 6]);
+      ctx.globalAlpha = 0.78;
       ctx.beginPath();
-      ctx.arc(0, 0, 44, s.clock * 4, s.clock * 4 + TAU);
+      ctx.arc(0, 0, 56, 0, TAU);
+      ctx.stroke();
+      // Spinning relativistic clock hands!
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(s.clock * 9) * 34, Math.sin(s.clock * 9) * 34);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(s.clock * 2) * 22, Math.sin(s.clock * 2) * 22);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Photoelectric Photon Bolts
+    // 2. High-Frequency UV Photons (wavy quantum wave-packet look!)
     for (const b of s.photons) {
       const ang = Math.atan2(b.vy, b.vx);
       ctx.save();
       ctx.translate(b.x, b.y - 12);
       ctx.rotate(ang);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 14, 4.5, 0, 0, TAU);
+      for (let x = -14; x <= 10; x += 4) {
+        const y = Math.sin(x * 0.7 + s.clock * 24) * 4;
+        if (x === -14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(6, 0, 4.2, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Ejected Free Photoelectrons (bright cyan e⁻ particles with electric trail flying out of enemies!)
+    for (const el of s.photoelectrons) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(el.x, el.y - 12);
+      ctx.lineTo(el.x - el.vx * 0.04, el.y - 12 - el.vy * 0.04);
+      ctx.stroke();
+      ctx.translate(el.x, el.y - 12);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.8, 0, TAU);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(3, 0, 8, 2.4, 0, 0, TAU);
+      ctx.arc(0, 0, 2.6, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
 
-    // 3. Free-Electron Chain Arcs
-    for (const ac of s.arcs) {
-      const t = ac.age / ac.ttl;
-      ctx.save();
-      ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = ac.color;
-      ctx.lineWidth = 3 * (1 - t) + 1;
-      const mx = (ac.x0 + ac.x1) * 0.5 + (Math.random() - 0.5) * 16;
-      const my = (ac.y0 + ac.y1) * 0.5 + (Math.random() - 0.5) * 16;
-      ctx.beginPath();
-      ctx.moveTo(ac.x0, ac.y0);
-      ctx.lineTo(mx, my);
-      ctx.lineTo(ac.x1, ac.y1);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Special Relativity Lightspeed Afterimages (Silver Fang / B&W Dash Lines!)
+    // 4. Special Relativity Lorentz-Contraction Afterimages (stretched along velocity vector!)
     for (const af of s.afterimages) {
       if (af.age < af.delay) continue;
       const p = clamp((af.age - af.delay) / 0.28, 0, 1);
@@ -824,14 +922,12 @@
       const y = af.sy + (af.ty - af.sy) * Math.min(1, p * 2.2);
       ctx.save();
       ctx.globalAlpha = (1 - p) * 0.85;
-      // High-speed B&W dash streak
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 6 * (1 - p) + 1;
       ctx.beginPath();
       ctx.moveTo(af.sx, af.sy - 14);
       ctx.lineTo(x, y - 14);
       ctx.stroke();
-      // Silver-white martial silhouette ghost
       if (G.EinsteinArt?.draw) {
         G.EinsteinArt.draw(ctx, owner, {
           x, y, height: 60, state: 'cast',
@@ -842,14 +938,13 @@
       ctx.restore();
     }
 
-    // 5. Singularity Black Hole Core Sphere (Pitch-Black Event Horizon + Golden Photon Ring!)
+    // 5. Singularity Black Hole Core + Einstein Ring + Live Absorbed Mass Σm Counter!
     for (const bh of s.blackholes) {
       if (bh.blasted) continue;
       const grow = clamp(bh.age / 0.35, 0.2, 1);
       const coreR = 30 * grow;
       ctx.save();
       ctx.translate(bh.x, bh.y - 24);
-      // Outer purple-gold photon ring
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 5;
       ctx.shadowColor = '#d946ef';
@@ -857,43 +952,29 @@
       ctx.beginPath();
       ctx.arc(0, 0, coreR + 4, 0, TAU);
       ctx.stroke();
-      // Pitch-black singularity void
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#020617';
       ctx.beginPath();
       ctx.arc(0, 0, coreR, 0, TAU);
       ctx.fill();
+      // Live Σm mass readout!
+      ctx.font = '900 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(`Σm=${bh.absorbedMass}`, 0, 4);
       ctx.restore();
     }
 
-    // 6. Curvature Marks on enemies
-    for (const [e, mk] of s.marks) {
-      if (!targetable(e)) continue;
-      ctx.save();
-      ctx.translate(e.x, e.y - (e.r || 14) - 12);
-      ctx.fillStyle = mk.stacks >= 2 ? '#c084fc' : '#38bdf8';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
-      for (let k = 0; k < mk.stacks; k++) {
-        const ox = (k - (mk.stacks - 1) * 0.5) * 9;
-        ctx.beginPath();
-        ctx.arc(ox, 0, 3.6, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // 7. Anime Callouts
+    // 6. Clamped Anime Callouts
     for (const co of s.callouts) {
       const t = co.age / co.ttl;
       ctx.save();
       ctx.globalAlpha = clamp(1 - Math.max(0, t - 0.55) / 0.45, 0, 1);
-      ctx.font = co.big ? '900 17px system-ui, sans-serif' : '800 13px system-ui, sans-serif';
+      ctx.font = co.big ? '900 16px system-ui, sans-serif' : '800 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#020617';
       ctx.lineWidth = 4;
-      const cx = clamp(co.x, owner.x - 135, owner.x + 135);
+      const cx = clamp(co.x, owner.x - 130, owner.x + 130);
       const cy = co.y - t * 22;
       ctx.strokeText(co.text, cx, cy);
       ctx.fillStyle = co.color;
@@ -901,10 +982,10 @@
       ctx.restore();
     }
 
-    // 8. Brief Pure-White Void Impact Accent (Video 3:24 homage, non-blinding)
+    // 7. Pure-White Void Impact Accent
     if (s.impactFrame > 0) {
       ctx.save();
-      ctx.globalAlpha = clamp(s.impactFrame * 4.5, 0, 0.5);
+      ctx.globalAlpha = clamp(s.impactFrame * 4.5, 0, 0.52);
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 3;
       for (let k = 0; k < 14; k++) {
@@ -932,9 +1013,9 @@
   };
   C.resolve = function (dt, pl, ...rest) {
     const p = pl || G.Game?.player;
-    if (valid(p)) preResolveDeflect(p);
+    if (valid(p)) preResolvePhysics(p, dt);
     if (p === G.Game?.player) {
-      for (const cl of G.SelfClones?.actors?.() || []) if (valid(cl)) preResolveDeflect(cl);
+      for (const cl of G.SelfClones?.actors?.() || []) if (valid(cl)) preResolvePhysics(cl, dt);
     }
     return prevResolve.call(this, dt, pl, ...rest);
   };
@@ -958,23 +1039,22 @@
     return res;
   };
 
-  // Register Quantity +1 consumers
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('einstein-photon', (player, move) => ({ 光子連彈數: profile(player, move).count }));
-    G.JujutsuGrowth.registerQuantityConsumer('einstein-relativity', (player, move) => ({ 光速殘影數: profile(player, move).clones }));
-    G.JujutsuGrowth.registerQuantityConsumer('einstein-general', (player, move) => ({ 時空網格數: profile(player, move).grids }));
+    G.JujutsuGrowth.registerQuantityConsumer('einstein-photon', (player, move) => ({ 紫外光子束: profile(player, move).count }));
+    G.JujutsuGrowth.registerQuantityConsumer('einstein-relativity', (player, move) => ({ 尺縮殘影數: profile(player, move).clones }));
+    G.JujutsuGrowth.registerQuantityConsumer('einstein-general', (player, move) => ({ 時空漏斗數: profile(player, move).grids }));
     G.JujutsuGrowth.registerQuantityConsumer('einstein-blackhole', (player, move) => ({ 奇點黑洞數: profile(player, move).holes }));
-    G.JujutsuGrowth.registerQuantityConsumer('einstein-unified', (player, move) => ({ 蟲洞折躍數: profile(player, move).strikes }));
+    G.JujutsuGrowth.registerQuantityConsumer('einstein-unified', (player, move) => ({ 蟲洞對數: profile(player, move).portals }));
   }
 
-  // Lorentz 25% DR while shield active + Lv.3 Unified Field lethal-save "Time Rewind"
+  // Time Dilation 25% DR + Lv.3 Unified Field lethal-save "Closed Timelike Curve (Time Rewind)"
   if (G.Player?.prototype?.hurt) {
     const origHurt = G.Player.prototype.hurt;
     G.Player.prototype.hurt = function (dmg, ...rest) {
       const s = stateFor(this);
       if (s) {
         if (s.clock < s.invulnUntil) return;
-        if (s.clock < s.lorentzUntil) dmg *= 0.75;
+        if (s.clock < s.dilationUntil) dmg *= 0.75;
         const mUni = moveByMode(this, 'einstein-unified');
         if (mUni && !s.unified.saveUsed && rank(mUni) >= 3 && this.hp - dmg <= 0) {
           s.unified.saveUsed = true;
@@ -982,7 +1062,7 @@
           this.hp = Math.max(1, Math.round(this.maxHp * 0.42));
           s.impactFrame = 0.13;
           s.bursts.push({ x: this.x, y: this.y, r: 230, age: 0, ttl: 0.48, color: '#ffffff', ring: '#c084fc', kind: 'rewind' });
-          s.callouts.push({ x: this.x, y: this.y - 54, text: '時間倒流・奇點重生!', color: '#e9d5ff', age: 0, ttl: 1.25, big: true });
+          s.callouts.push({ x: this.x, y: this.y - 54, text: '類時曲線・時間倒流!', color: '#e9d5ff', age: 0, ttl: 1.25, big: true });
           for (const e of enemiesIn(this.x, this.y, 230)) {
             const ang = Math.atan2(e.y - this.y, e.x - this.x);
             dealDamage(s, e, 165, mUni, { kb: 170, kx: Math.cos(ang), ky: Math.sin(ang) });
@@ -1005,7 +1085,6 @@
     statusFor: (owner, move) => {
       const s = stateFor(owner);
       if (!s) return null;
-      const mode = move?.digiMode;
       const cdMap = {
         'einstein-photon': 'photon',
         'einstein-relativity': 'relativity',
@@ -1013,7 +1092,7 @@
         'einstein-blackhole': 'blackhole',
         'einstein-unified': 'wormhole',
       };
-      const cdKey = cdMap[mode];
+      const cdKey = cdMap[move?.digiMode];
       if (cdKey) {
         const rem = Math.max(0, s.cooldowns[cdKey] || 0);
         const cd = profile(owner, move).cd || 5;
