@@ -901,6 +901,78 @@
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#bae6fd',p:'#a78bfa',r:'#ef4444',y:'#fde047'},outline:true,rows:konanIcons[key]};
   }
+  const physicsSource='https://www.youtube.com/watch?v=57WtX0nOgRU';
+  const physicsUps=Array.from({length:4},(_,i)=>({t:'物理奧義威力大幅提升',m:{dmg:[1.24,1.54/1.24,1.92/1.54,2.40/1.92][i]}}));
+  const newtonDesigns=[
+    ['naruto-newton','蘋果重擊・慣性鐵拳','apple',1,1.18,34,'【Lv.1 起手主攻＋引力印記】高速擲出重力加速赤紅蘋果彈（吃數量卡與忍具連彈真實彈跳！），命中炸出 F=ma 反作用力震波並疊加引力印記，滿 3 層引爆重力壓碎！'],
+    ['naruto-newton-cradle','牛頓擺・動量連環撞','cradle',2,3.45,66,'【Lv.2 經典物理教具實戰化】身側展開巨型懸浮金屬牛頓擺（每級 +1 顆至 7 顆），高速擺盪撞出動量連環衝擊波，把沿途敵人如撞球般連鎖撞飛！'],
+    ['naruto-newton-gravity','萬有引力・絕對重壓','gravity',4,9.4,185,'【Lv.4 霸氣重力核心】張開五指喚出黑紅霸氣引力球，強效聚怪拉扯周圍敵潮並吸取經驗寶石，臨界點轟然坍縮引爆全部引力印記！'],
+    ['naruto-newton-optics','經典光學・稜鏡超新星','optics',6,23.5,420,'【Lv.6 壓軸清屏奧義】騰空綻放金色太陽與晶體三稜鏡，黑白漫畫衝擊幀後折射七色光譜高能雷射橫掃全場，終結引爆紫紅超新星清屏！'],
+    ['naruto-newton-calculus','微積分・天體軌道覺醒','calculus',8,11.2,135,'【Lv.8 宗師覺醒被動】「我原本以為我已經天下無敵了」——移速、暴擊與全引力傷害提升，週期降下 d²r/dt² 軌道轟炸；Lv.3 解鎖致命傷害慣性反彈保命！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of newtonDesigns){
+    const design={
+      name,mode:'newton-'+key,icon:id,type:key==='optics'?'fire':key==='calculus'?'electric':'psychic',learnLevel,cd,dmg,
+      range:key==='optics'?360:key==='gravity'?330:320,
+      radius:key==='optics'?230:key==='gravity'?148:90,
+      passive:true,autoCast:true,
+      ups:physicsUps.map((u,idx)=>({...u,t:
+        key==='apple'?'重力蘋果彈數、反作用震波與引力印記爆破威力提升（吃數量卡與忍具連彈）':
+        key==='cradle'?'懸浮牛頓擺鋼球 +1 顆、動量連環衝擊距離與威力大幅提升':
+        key==='gravity'?'引力核心牽引半徑、持續時間與重力坍縮傷害大幅提升':
+        key==='optics'?'七色光譜雷射射程、掃射傷害與紫紅超新星清屏爆發大幅提升':
+        (idx===1?'【Lv.3 覺醒】解鎖致命傷害「慣性反作用」保命反彈；軌道轟炸強化':'移速、暴擊率、全招引力增傷與天體軌道轟炸次數提升'),
+        m:key==='calculus'?{}:{...u.m}
+      })),
+      source_url:physicsSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='calculus'?'buff':key==='gravity'||key==='optics'?'aura':'projectile';
+    if(key==='apple')profiles.push([30025,'newton',name,'Isaac Newton','01_1669',{...design,count:1}]);
+    else extra.push([id,[30025],design]);
+    const newtonIcons={
+      'apple':['.....kk.....','....kggk....','...krrrrk...','..krwrrrrk..','.krwwrrrrrk.','.krrrrrrrrk.','.krrrrrrrrk.','..krrrrrrk..','...krrrrk...','....kkkk....','............','............'],
+      'cradle':['kkkkkkkkkkkk','k..k..k..k..','k..k..k..k..','k..k..k..k..','k..k..k..k..','.kk.kk.kk.kk','kwwkwwkwwkww','kbbkbbkbbkbb','.kk.kk.kk.kk','............','............','............'],
+      'gravity':['...kkkkkk...','.kkrrrrrrkk.','krrkkkkkkrrk','krkppppppkrk','krkpkkkkpkrk','krkpkrrkpkrk','krkpkkkkpkrk','krkppppppkrk','krrkkkkkkrrk','.kkrrrrrrkk.','...kkkkkk...','............'],
+      'optics':['.....kk.....','....kwwk....','...kwbbwk...','..kwbbbbwk..','.krrrrrwwbk.','kyyyyyywwwk.','kggggggbwwk.','kbbbbbbwwbk.','kppppppwwwk.','..kkkkkkkk..','............','............'],
+      'calculus':['..kkkkkkkk..','.kbbbbbbbbk.','kbyyyyyyyybk','kbykbbbkyybk','kbykbbkbyybk','kbykbkbbbybk','kbykbbkbyybk','kbykbbbkyybk','kbyyyyyyyybk','.kbbbbbbbbk.','..kkkkkkkk..','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#38bdf8',p:'#c026d3',r:'#ef4444',y:'#fde047',g:'#22c55e'},outline:true,rows:newtonIcons[key]};
+  }
+  const einsteinDesigns=[
+    ['naruto-einstein','光電效應・光子連打','photon',1,1.12,31,'【Lv.1 宗師起手＋自由電子鏈】雙掌激射銳利白金光子彈（吃數量卡與忍具連彈真實彈跳！），命中觸發自由電子電弧連鎖跳躍並疊加時空曲率印記！'],
+    ['naruto-einstein-relativity','狹義相對論・光速殘影掌','relativity',2,3.6,56,'【Lv.2 銀色獠牙高速體術＋偏折盾】進入時間膨脹放出多道銀白武鬥殘影連環突襲（每級 +1 道至 6 道），並展開洛倫茲護盾攔截敵方子彈與減傷！'],
+    ['naruto-einstein-general','廣義相對論・時空彎曲','general',4,9.6,34,'【Lv.4 3D 陷落時空網格】展開立體扭曲時空曲率井，使範圍內敵人陷入真實時間膨脹緩速並持續向中心滑落擠壓，高頻引爆曲率印記！'],
+    ['naruto-einstein-blackhole','E=mc²・奇點黑洞','blackhole',6,24.5,460,'【Lv.6 毀天滅地壓軸奧義】雙臂凝聚漆黑事件視界與金紅吸積盤，瘋狂吞噬全場敵潮與寶石後閃出純白虛空衝擊幀，引爆超巨型 E=mc² 質能清屏！'],
+    ['naruto-einstein-unified','統一場論・宗師時間膨脹','unified',8,12.0,130,'【Lv.8 太老爺爺終極覺醒】常駐移速、暴擊與全技能冷卻加速，週期觸發蟲洞折躍波轟擊強敵並瞬吸寶石；Lv.3 解鎖致命傷害「時間倒流」無敵回血保命！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of einsteinDesigns){
+    const design={
+      name,mode:'einstein-'+key,icon:id,type:key==='photon'||key==='unified'?'electric':'psychic',learnLevel,cd,dmg,
+      range:key==='blackhole'?380:key==='general'?330:350,
+      radius:key==='blackhole'?270:key==='general'?152:92,
+      passive:true,autoCast:true,
+      ups:physicsUps.map((u,idx)=>({...u,t:
+        key==='photon'?'光子彈數、自由電子連鎖目標與時空曲率爆破威力提升（吃數量卡與忍具連彈）':
+        key==='relativity'?'光速武鬥殘影 +1 道、洛倫茲護盾持續時間與突襲威力大幅提升':
+        key==='general'?'3D 時空網格範圍、時間膨脹緩速幅度、持續時間與擠壓傷害提升':
+        key==='blackhole'?'奇點黑洞吞噬半徑、吸積盤撕裂傷害與 E=mc² 清屏大爆發大幅提升':
+        (idx===1?'【Lv.3 覺醒】解鎖致命傷害「時間倒流」無敵回血保命；蟲洞折躍強化':'移速、暴擊、全技能冷卻加速與蟲洞折躍轟擊威力提升'),
+        m:key==='unified'?{}:{...u.m}
+      })),
+      source_url:physicsSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='unified'?'buff':key==='general'||key==='blackhole'?'aura':'projectile';
+    if(key==='photon')profiles.push([30026,'einstein',name,'Albert Einstein','01_1670',{...design,count:1}]);
+    else extra.push([id,[30026],design]);
+    const einsteinIcons={
+      'photon':['......kk....','.....kyyk...','....kywwyk..','...kywwwwyk.','..kywwyywwyk','.kywwy..ywwk','..kyy....yyk','...k..kk..k.','.....kyyk...','......kk....','............','............'],
+      'relativity':['...kk...kk..','..kwwk.kbbk.','.kwwwk.kbbbk','kwwwwkkkbbbk','.kwwwk.kbbk.','..kwwk..kk..','...kk..kwwk.','......kwwwwk','.......kwwk.','........kk..','............','............'],
+      'general':['kkkkkkkkkkkk','kp.p.kp.p.kp','k.p.pk.p.pk.','kppkkkkkkppk','k.kpyyyypk.k','k.kpykkypk.k','k.kpyyyypk.k','kppkkkkkkppk','k.p.pk.p.pk.','kp.p.kp.p.kp','kkkkkkkkkkkk','............'],
+      'blackhole':['...kkkkkk...','.kkyyyyyykk.','kyppkkkkppyk','kypk....kpyk','kypk....kpyk','kypk....kpyk','kypk....kpyk','kyppkkkkppyk','.kkyyyyyykk.','...kkkkkk...','............','............'],
+      'unified':['....kkkk....','..kkbbbbkk..','.kbwwyywwbk.','kbwyyppyywbk','kbwypwwpywbk','kbwypwwpywbk','kbwyyppyywbk','.kbwwyywwbk.','..kkbbbbkk..','....kkkk....','............','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#38bdf8',p:'#c084fc',y:'#fde047'},outline:true,rows:einsteinIcons[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
@@ -1079,7 +1151,7 @@
     const origAddMove = G.Player.prototype.addMove;
     G.Player.prototype.addMove = function (id, ...args) {
       const def = G.Moves.BY_ID[id];
-      if (def?.passive && (this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
+      if (def?.passive && (this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
         if (this.hasMove(id)) return false;
         this.moves.push(G.Moves.instance(id, 1));
         this.arrange();

@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "dex": 30026,
+  "slug": "einstein",
+  "portrait": {
+    "source": ".omx/naruto/portraits/einstein.png",
+    "sourceSha256": "7fcd6a882f301b07e3d881bd072683a789683ad0cd4340689f416a75b7a5f3b9",
+    "sha256": "30e1b7adfb941df9df47e2b01f0f4a649ac4affbc5245a3bb722a7a01f023341",
+    "size": [
+      96,
+      112
+    ],
+    "anchor": [
+      48,
+      110
+    ]
+  },
+  "sheets": {
+    "body": {
+      "source": "einstein/atlas-v1.png",
+      "bodyHeight": 140,
+      "sha256": "8f2445b5da7e7e7a2ce8dd9ff6a8ecd20843466446f9a95c7432cb341576abb7",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 89,
+          "visibleHeight": 137
+        },
+        "run1": {
+          "rect": [
+            192,
+            0,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 96,
+          "visibleHeight": 133
+        },
+        "run2": {
+          "rect": [
+            384,
+            0,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 98,
+          "visibleHeight": 133
+        },
+        "cast": {
+          "rect": [
+            576,
+            0,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 110,
+          "visibleHeight": 134
+        },
+        "frontIdle": {
+          "rect": [
+            0,
+            168,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 83,
+          "visibleHeight": 140
+        },
+        "frontRun1": {
+          "rect": [
+            192,
+            168,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 79,
+          "visibleHeight": 143
+        },
+        "frontRun2": {
+          "rect": [
+            384,
+            168,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 78,
+          "visibleHeight": 141
+        },
+        "frontCast": {
+          "rect": [
+            576,
+            168,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 113,
+          "visibleHeight": 139
+        },
+        "backIdle": {
+          "rect": [
+            0,
+            336,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 66,
+          "visibleHeight": 140
+        },
+        "backRun1": {
+          "rect": [
+            192,
+            336,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 71,
+          "visibleHeight": 137
+        },
+        "backRun2": {
+          "rect": [
+            384,
+            336,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 71,
+          "visibleHeight": 138
+        },
+        "hurt": {
+          "rect": [
+            576,
+            336,
+            192,
+            168
+          ],
+          "anchor": [
+            96,
+            162
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 104,
+          "visibleHeight": 135
+        }
+      }
+    }
+  }
+}
