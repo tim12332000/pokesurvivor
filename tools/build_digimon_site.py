@@ -89,6 +89,18 @@ for sheet in konan['sheets'].values():
     assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Konan atlas differs from metadata: {konan_atlas}'
     assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Konan PNG: {konan_atlas}'
     review_runtime.append(konan_atlas.as_posix())
+
+for phys_slug, phys_label in (('newton', 'Newton'), ('einstein', 'Einstein')):
+    phys_meta = json.loads((ROOT / f'art-review/{phys_slug}-frames.json').read_text('utf-8'))
+    review_runtime.extend([f'.omx/naruto-{phys_slug}.js', f'art-review/{phys_slug}-art.js',
+                           f'art-review/{phys_slug}-frames.json', f'.omx/naruto/portraits/{phys_slug}.png'])
+    for sheet in phys_meta['sheets'].values():
+        phys_atlas = Path('art-review') / sheet['source']
+        assert phys_atlas.suffix == '.png' and (ROOT / phys_atlas).resolve().is_relative_to((ROOT / f'art-review/{phys_slug}').resolve())
+        atlas_bytes = (ROOT / phys_atlas).read_bytes()
+        assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'{phys_label} atlas differs from metadata: {phys_atlas}'
+        assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid {phys_label} PNG: {phys_atlas}'
+        review_runtime.append(phys_atlas.as_posix())
 review_runtime.extend(['.omx/naruto-summoning.js', 'art-review/redrawn/gamabunta-summon-v2.png', 'art-review/redrawn/gamabunta-water-v1.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-sword-v1.png','gamabunta-oil-v1.png','gamabunta-combo-fox-v2.png'])
 review_runtime.extend('art-review/redrawn/'+name for name in ['gamabunta-breath-actor-v1.png','gamabunta-oil-flame-v1.png'])

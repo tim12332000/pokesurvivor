@@ -5,7 +5,8 @@
   // Broad ninja-tool policy: all thrown physical / paper / bone / weapon projectiles qualify for ricochet!
   const tools = new Set(['naruto-pain','naruto-kunai','naruto-shuriken','naruto-fuma-shuriken','naruto-rasenshuriken',
     'naruto-tenten','naruto-tenten-fuma','naruto-tenten-twin','naruto-kimimaro-bullets',
-    'naruto-konan','naruto-konan-shuriken']);
+    'naruto-konan','naruto-konan-shuriken',
+    'naruto-newton','naruto-einstein']);
   const alive = e => !!e && !e.dead && e.hp > 0 && !e.friendly;
   const count = owner => Math.max(0, Math.floor(owner?.ninjaToolBouncePicks || 0));
   const eligibleMove = id => tools.has(id);
