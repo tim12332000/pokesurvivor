@@ -1,8 +1,8 @@
-/* Choji Akimichi (dex 30027) v4 — Multi-Form Sprite Runtime with True Growth Scaling & 3D Axial Rolling Boulder. */
+/* Choji Akimichi (dex 30027) v5 — 100% Real Anime Sprite Runtime (Cohesive Expanding Arms, 2-Frame Vertical Boulder & True Growth Scaling). */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261224v4';
+  const VER = 'choji20261224v5';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -11,7 +11,7 @@
 
   let metadata = null;
   let loadPromise = null;
-  const images = { body: null, butterfly: null, forms: null };
+  const images = { body: null, butterfly: null, forms: null, arms: null };
   const whiteCache = new WeakMap();
 
   function loadImage(src) {
@@ -38,6 +38,9 @@
         }
         if (meta.sheets.forms) {
           tasks.push(loadImage(BASE + meta.sheets.forms.source + '?v=' + VER).then(img => { images.forms = img; }).catch(() => {}));
+        }
+        if (meta.sheets.arms) {
+          tasks.push(loadImage(BASE + meta.sheets.arms.source + '?v=' + VER).then(img => { images.arms = img; }).catch(() => {}));
         }
         await Promise.all(tasks);
         api.loaded = true;
@@ -123,10 +126,8 @@
     ctx.restore();
   }
 
-  function drawProp(ctx, key, x, y, size, opts = {}) {
-    if (!api.loaded || !metadata?.sheets?.forms || !images.forms) return false;
-    const frame = metadata.sheets.forms.frames?.[key];
-    if (!frame) return false;
+  function drawSheetFrame(ctx, img, frame, x, y, size, opts = {}) {
+    if (!img || !frame) return false;
     const [sx, sy, sw, sh] = frame.rect;
     const scale = size / Math.max(frame.visibleWidth || sw, frame.visibleHeight || sh, 1);
     const dw = Math.round(sw * scale);
@@ -140,19 +141,57 @@
     if (opts.flipX || opts.flipY) ctx.scale(opts.flipX ? -1 : 1, opts.flipY ? -1 : 1);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    const src = opts.flash ? whiteSheet(images.forms) : images.forms;
+    const src = opts.flash ? whiteSheet(img) : img;
     ctx.drawImage(src, sx, sy, sw, sh, -dw * 0.5, -dh * 0.5, dw, dh);
     ctx.restore();
     return true;
   }
 
+  function drawProp(ctx, key, x, y, size, opts = {}) {
+    if (!api.loaded || !metadata?.sheets?.forms || !images.forms) return false;
+    return drawSheetFrame(ctx, images.forms, metadata.sheets.forms.frames?.[key], x, y, size, opts);
+  }
+
   /**
-   * 3D axial rolling Spiky Human Boulder renderer!
-   * - Horizontal motion (|dirX| >= |dirY| * 0.85): rotates `forms.boulder` CW when moving right, CCW when moving left,
-   *   with subtle squash/stretch and dual wind-shear arcs.
-   * - Vertical motion (|dirY| > |dirX| * 0.85): NEVER spins the flat 2D sprite like a fan!
-   *   Renders a 2.5D top-down barrel roller whose red armor bands, white scarf straps, hardened hair bands,
-   *   and side/front steel spikes genuinely roll TOP->BOTTOM (moving down) or BOTTOM->TOP (moving up).
+   * Draws a cohesive anime expanding arm+hand sprite (armFist / armPalm) from `arms-v1.png`,
+   * pinning its crimson samurai shoulder armor cuff directly onto (shX, shY) and extending cleanly
+   * to the fist/palm tip at (tipX, tipY) with clamped natural aspect ratio.
+   */
+  function drawArmSprite(ctx, key, shX, shY, tipX, tipY, opts = {}) {
+    if (!api.loaded || !metadata?.sheets?.arms || !images.arms) return false;
+    const frame = metadata.sheets.arms.frames?.[key];
+    if (!frame) return false;
+    const [sx, sy, sw, sh] = frame.rect;
+    const dx = tipX - shX;
+    const dy = tipY - shY;
+    const len = Math.max(24, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    const span = Math.max(1, frame.span || 262);
+    const scaleX = len / span;
+    const minSY = opts.minScaleY ?? 0.28;
+    const maxSY = opts.maxScaleY ?? 0.88;
+    const scaleY = Math.max(minSY, Math.min(maxSY, scaleX * (opts.thicknessMul ?? 0.95)));
+    const shoulderX = frame.shoulderX ?? 32;
+    const midY = frame.midY ?? sh * 0.5;
+
+    ctx.save();
+    ctx.translate(shX, shY);
+    ctx.rotate(ang);
+    if (opts.alpha != null) ctx.globalAlpha *= opts.alpha;
+    ctx.scale(scaleX, opts.flipY ? -scaleY : scaleY);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const src = opts.flash ? whiteSheet(images.arms) : images.arms;
+    ctx.drawImage(src, sx, sy, sw, sh, -shoulderX, -midY, sw, sh);
+    ctx.restore();
+    return true;
+  }
+
+  /**
+   * True 2.5D Anime Spiky Human Boulder renderer — ZERO procedural spheres or triangle spikes!
+   * - Horizontal motion (|dirX| >= |dirY| * 0.85): rotates `forms.boulder` CW right / CCW left.
+   * - Vertical motion (|dirY| > |dirX| * 0.85): alternates the real anime `boulderVert1` <-> `boulderVert2`
+   *   frames from `arms-v1.png` for a crisp tumbling vertical boulder roll with subtle squash/stretch.
    */
   function drawRollingBoulder(ctx, x, y, diam, rollPhase, dirX = 1, dirY = 0, opts = {}) {
     const r = diam * 0.44;
@@ -164,7 +203,7 @@
     // 1. Soft 2.5D ground contact shadow
     drawGroundShadow(ctx, x, y + 4, r * 1.08, r * 0.42, 0.42 * alpha);
 
-    // Subtle energy wake arc for Choza / Flame mode (no solid flat yellow blobs!)
+    // Subtle energy wake arc for Choza / Flame mode
     if (isChoza || flame) {
       ctx.save();
       ctx.globalAlpha = alpha * 0.72;
@@ -199,7 +238,6 @@
         alpha,
       });
       if (drew) {
-        // High-speed directional wind-shear streaks
         ctx.save();
         ctx.globalAlpha = alpha * 0.65;
         ctx.strokeStyle = isChoza ? '#fde047' : (flame ? '#fef08a' : '#f8fafc');
@@ -218,173 +256,46 @@
       }
     }
 
-    // Case B: True 2.5D Vertical Barrel Roller (moving UP / DOWN!)
+    // Case B: True 2-frame Anime Vertical Tumbling Boulder (moving UP / DOWN!)
     const signY = dirY >= 0 ? 1 : -1;
-    ctx.save();
-    ctx.translate(x, cy);
-    ctx.globalAlpha *= alpha;
+    const vertFrameKey = (Math.floor(Math.abs(rollPhase) * 2.2) % 2 === 0) ? 'boulderVert1' : 'boulderVert2';
+    const vertFrame = metadata?.sheets?.arms?.frames?.[vertFrameKey];
+    const sq = Math.sin(rollPhase * 2) * 0.045;
 
-    // Outer steel kunai spikes on left & right wheel rims oscillating with roll
-    const sideSpikes = 6;
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < sideSpikes; i++) {
-        const th = rollPhase * signY + (i * TAU) / sideSpikes;
-        const vis = Math.cos(th);
-        if (vis < -0.25) continue;
-        const sy = Math.sin(th) * r * 0.86;
-        const sx = side * (r * 0.92 + Math.max(0, vis) * r * 0.06);
-        const tipX = side * (r * 1.24 + vis * r * 0.12);
-        const halfH = Math.max(2.5, r * 0.11 * (0.6 + vis * 0.4));
-        ctx.fillStyle = flame ? '#fef08a' : '#e2e8f0';
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 1.6;
+    const drewVert = vertFrame && images.arms
+      ? drawSheetFrame(ctx, images.arms, vertFrame, x, cy, diam * 1.02, {
+          flipY: dirY < 0,
+          scaleX: 1 + sq,
+          scaleY: 1 - sq,
+          flash: opts.flash,
+          alpha,
+        })
+      : drawProp(ctx, 'boulder', x, cy, diam, {
+          flipY: dirY < 0,
+          scaleX: 1 + sq,
+          scaleY: 1 - sq,
+          flash: opts.flash,
+          alpha,
+        });
+
+    if (drewVert) {
+      // Crisp vertical motion-blur speed lines trailing behind roll direction
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.strokeStyle = isChoza ? '#fde047' : (flame ? '#fef08a' : 'rgba(255,255,255,0.82)');
+      ctx.lineWidth = Math.max(2, r * 0.065);
+      ctx.lineCap = 'round';
+      for (let k = -1; k <= 1; k++) {
+        const lx = x + k * r * 0.56;
+        const tailLen = r * (0.58 + (k === 0 ? 0.34 : 0));
         ctx.beginPath();
-        ctx.moveTo(sx, sy - halfH);
-        ctx.lineTo(tipX, sy);
-        ctx.lineTo(sx, sy + halfH);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(lx, cy - signY * r * 0.78);
+        ctx.lineTo(lx, cy - signY * (r * 0.78 + tailLen));
         ctx.stroke();
       }
+      ctx.restore();
     }
-
-    // Top/bottom rim silhouette spikes emerging forward/back as barrel rolls!
-    for (let i = -2; i <= 2; i++) {
-      const th = rollPhase * signY + i * 0.52;
-      const tipY = Math.sin(th) * r * 1.18;
-      if (Math.abs(tipY) < r * 0.65) continue;
-      const xPos = i * r * 0.28;
-      const yBase = Math.sign(tipY) * r * 0.82;
-      ctx.fillStyle = flame ? '#fde047' : '#cbd5e1';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(xPos - r * 0.09, yBase);
-      ctx.lineTo(xPos, tipY);
-      ctx.lineTo(xPos + r * 0.09, yBase);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 3D sphere barrel body with top-lit cel shading
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.96, r * 0.90, 0, 0, TAU);
-    ctx.clip();
-
-    const bodyG = ctx.createRadialGradient(-r * 0.22, -r * 0.34, r * 0.1, 0, 0, r * 1.05);
-    if (opts.flash) {
-      bodyG.addColorStop(0, '#ffffff');
-      bodyG.addColorStop(1, '#ffffff');
-    } else if (isChoza) {
-      bodyG.addColorStop(0, '#92400e');
-      bodyG.addColorStop(0.55, '#5c260a');
-      bodyG.addColorStop(1, '#2b1206');
-    } else {
-      bodyG.addColorStop(0, '#78350f');
-      bodyG.addColorStop(0.55, '#451a03');
-      bodyG.addColorStop(1, '#1c0c04');
-    }
-    ctx.fillStyle = bodyG;
-    ctx.fillRect(-r, -r, r * 2, r * 2);
-
-    // 4 rolling armor + white scarf + hardened hair bands curving across the front hemisphere!
-    if (!opts.flash) {
-      for (let k = 0; k < 4; k++) {
-        const th = rollPhase * signY + k * (Math.PI * 0.5);
-        const vis = Math.cos(th);
-        if (vis <= -0.15) continue;
-        const yOff = Math.sin(th) * r * 0.84;
-        const bandH = Math.max(4, (0.28 + Math.max(0, vis) * 0.32) * r * 0.58);
-        const curveDip = Math.sin(th) * r * 0.18;
-
-        // Hardened spiky brown hair tufts protruding between armor bands (matches forms.boulder!)
-        ctx.fillStyle = isChoza ? '#451a03' : '#5c2d10';
-        for (let t = -3; t <= 3; t++) {
-          const hx = t * r * 0.26;
-          const hy = yOff - bandH * 0.48 + curveDip * (1 - Math.abs(t * 0.26));
-          ctx.beginPath();
-          ctx.moveTo(hx - r * 0.08, hy + 2);
-          ctx.lineTo(hx, hy - Math.max(5, bandH * 0.55));
-          ctx.lineTo(hx + r * 0.08, hy + 2);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Red Akimichi Samurai Armor band (or Choza Deep Bronze/Gold)
-        ctx.fillStyle = isChoza
-          ? (k % 2 === 0 ? '#b45309' : '#f59e0b')
-          : (flame ? (k % 2 === 0 ? '#ef4444' : '#f97316') : '#dc2626');
-        ctx.strokeStyle = '#450a0a';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.98, yOff - bandH * 0.5);
-        ctx.quadraticCurveTo(0, yOff - bandH * 0.5 + curveDip, r * 0.98, yOff - bandH * 0.5);
-        ctx.lineTo(r * 0.98, yOff + bandH * 0.5);
-        ctx.quadraticCurveTo(0, yOff + bandH * 0.5 + curveDip, -r * 0.98, yOff + bandH * 0.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Segmented vertical plate seams on armor band
-        ctx.strokeStyle = 'rgba(20, 8, 8, 0.45)';
-        ctx.lineWidth = 1.4;
-        for (const sxFrac of [-0.46, 0, 0.46]) {
-          const sx = sxFrac * r;
-          ctx.beginPath();
-          ctx.moveTo(sx, yOff - bandH * 0.45 + curveDip * (1 - Math.abs(sxFrac)));
-          ctx.lineTo(sx, yOff + bandH * 0.45 + curveDip * (1 - Math.abs(sxFrac)));
-          ctx.stroke();
-        }
-
-        // Wrapped white scarf ribbon between armor bands
-        if (k % 2 === 0) {
-          const wy = yOff + bandH * 0.52;
-          ctx.fillStyle = '#f8fafc';
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(-r * 0.98, wy - 4);
-          ctx.quadraticCurveTo(0, wy + curveDip * 0.9, r * 0.98, wy - 2);
-          ctx.lineTo(r * 0.98, wy + Math.max(4, bandH * 0.34));
-          ctx.quadraticCurveTo(0, wy + curveDip * 0.9 + Math.max(6, bandH * 0.42), -r * 0.98, wy + Math.max(4, bandH * 0.30));
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-
-      // Glossy top-half highlight band for crisp 3D volume
-      const sheen = ctx.createRadialGradient(-r * 0.16, -r * 0.42, 4, -r * 0.1, -r * 0.34, r * 0.65);
-      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
-      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(-r, -r, r * 2, r * 2);
-    }
-    ctx.restore();
-
-    // Bold outer cel outline
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = Math.max(2.6, r * 0.08);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.96, r * 0.90, 0, 0, TAU);
-    ctx.stroke();
-
-    // Vertical speed lines trailing behind the direction of roll
-    ctx.strokeStyle = isChoza ? '#fde047' : (flame ? '#fef08a' : 'rgba(255,255,255,0.78)');
-    ctx.lineWidth = Math.max(2, r * 0.06);
-    ctx.lineCap = 'round';
-    for (let k = -1; k <= 1; k++) {
-      const lx = k * r * 0.56;
-      const tailLen = r * (0.58 + (k === 0 ? 0.32 : 0));
-      ctx.beginPath();
-      ctx.moveTo(lx, -signY * r * 0.88);
-      ctx.lineTo(lx, -signY * (r * 0.88 + tailLen));
-      ctx.stroke();
-    }
-    ctx.restore();
-    return true;
+    return !!drewVert;
   }
 
   function draw(ctx, actor, options = {}) {
@@ -482,6 +393,7 @@
     load,
     draw,
     drawProp,
+    drawArmSprite,
     drawRollingBoulder,
     get metadata() { return metadata; },
   };
