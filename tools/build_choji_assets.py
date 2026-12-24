@@ -1,8 +1,10 @@
-"""Build Choji Akimichi (dex 30027) unified 2.0-head chibi cel-shaded atlas & portrait.
+"""Build Choji Akimichi (dex 30027) v3 multi-form atlases & portrait.
 
 Packs:
   - .omx/naruto/portraits/choji.png (96x112 standing portrait)
-  - art-review/choji/atlas-v1.png (4x3 12-pose sheet)
+  - art-review/choji/atlas-v1.png (4x3 12-pose base sheet)
+  - art-review/choji/butterfly-v1.png (4x2 8-pose Butterfly Mode sheet, when source exists)
+  - art-review/choji/forms-v1.png (2x2 boulder/fist/palm/food props sheet, when source exists)
   - art-review/choji-frames.json
 """
 from __future__ import annotations
@@ -24,6 +26,13 @@ BASE_KEYS = [
     'frontIdle', 'frontRun1', 'frontRun2', 'frontCast',
     'backIdle', 'backRun1', 'backRun2', 'hurt',
 ]
+
+BUTTERFLY_KEYS = [
+    'idle', 'dash1', 'dash2', 'cast',
+    'frontIdle', 'frontCharge', 'frontBurst', 'backFly',
+]
+
+FORM_KEYS = ['boulder', 'fist', 'palm', 'food']
 
 
 def remove_green_bg(im: Image.Image) -> np.ndarray:
@@ -118,6 +127,71 @@ def pack_portrait_from_cell(cell_arr: np.ndarray, src: Path, slug: str) -> dict:
     }
 
 
+def pack_character_sheet(
+    src_path: Path, out_path: Path, rel_source: str,
+    keys: list[str], cols: int, rows: int,
+    cw: int, ch: int, body_height: int, ref_indices: tuple[int, ...],
+) -> tuple[dict, list[np.ndarray]]:
+    rgba = remove_green_bg(Image.open(src_path))
+    cells = extract_grid(rgba, cols, rows, min_area=40)
+    assert len(cells) == len(keys), f'Expected {len(keys)} cells, got {len(cells)}'
+
+    ref_h = float(np.median([cells[i].shape[0] for i in ref_indices]))
+    base_scale = body_height / ref_h
+    atlas = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
+    frames: dict[str, dict] = {}
+    for idx, (key, arr) in enumerate(zip(keys, cells)):
+        ah, aw, _ = arr.shape
+        local_scale = min(base_scale, (cw - 8) / aw, (ch - 8) / ah)
+        nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
+        gx, gy = (idx % cols) * cw, (idx // cols) * ch
+        atlas.alpha_composite(sp, (gx + (cw - nw) // 2, gy + (ch - 6) - nh))
+        frames[key] = {
+            'rect': [gx, gy, cw, ch],
+            'anchor': [cw // 2, ch - 6],
+            'bodyHeight': body_height,
+            'visibleWidth': nw,
+            'visibleHeight': nh,
+        }
+    atlas.save(out_path, optimize=True)
+    return {
+        'source': rel_source,
+        'bodyHeight': body_height,
+        'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        'frames': frames,
+    }, cells
+
+
+def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 256) -> dict:
+    rgba = remove_green_bg(Image.open(src_path))
+    cells = extract_grid(rgba, cols, rows, min_area=60)
+    assert len(cells) == len(keys), f'Expected {len(keys)} props, got {len(cells)}'
+
+    atlas = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
+    frames: dict[str, dict] = {}
+    for idx, (key, arr) in enumerate(zip(keys, cells)):
+        ah, aw, _ = arr.shape
+        scale = min((cell - 16) / aw, (cell - 16) / ah)
+        nw, nh = max(1, round(aw * scale)), max(1, round(ah * scale))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
+        gx, gy = (idx % cols) * cell, (idx // cols) * cell
+        ox, oy = (cell - nw) // 2, (cell - nh) // 2
+        atlas.alpha_composite(sp, (gx + ox, gy + oy))
+        frames[key] = {
+            'rect': [gx, gy, cell, cell],
+            'anchor': [cell // 2, cell // 2],
+            'visibleWidth': nw,
+            'visibleHeight': nh,
+        }
+    atlas.save(out_path, optimize=True)
+    return {
+        'source': rel_source,
+        'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        'frames': frames,
+    }
+
+
 def main() -> None:
     slug = 'choji'
     dex = 30027
@@ -131,52 +205,49 @@ def main() -> None:
         shutil.copy2(BRAIN_SRC, dst)
     assert dst.exists(), f'Missing source {dst}'
 
-    rgba = remove_green_bg(Image.open(dst))
-    cells = extract_grid(rgba, 4, 3, min_area=40)
-    assert len(cells) == len(BASE_KEYS) == 12
+    body_meta, body_cells = pack_character_sheet(
+        dst, out_dir / 'atlas-v1.png', f'{slug}/atlas-v1.png',
+        BASE_KEYS, 4, 3, 192, 168, 140, (0, 4, 8),
+    )
+    portrait = pack_portrait_from_cell(body_cells[4], dst, slug)
+    sheets = {'body': body_meta}
 
-    body_height = 140
-    ref_h = float(np.median([cells[i].shape[0] for i in (0, 4, 8)]))
-    base_scale = body_height / ref_h
-    cw, ch = 192, 168
-    atlas = Image.new('RGBA', (cw * 4, ch * 3), (0, 0, 0, 0))
-    frames: dict[str, dict] = {}
-    for idx, (key, arr) in enumerate(zip(BASE_KEYS, cells)):
-        ah, aw, _ = arr.shape
-        local_scale = min(base_scale, (cw - 8) / aw, (ch - 8) / ah)
-        nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
-        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
-        gx, gy = (idx % 4) * cw, (idx // 4) * ch
-        atlas.alpha_composite(sp, (gx + (cw - nw) // 2, gy + (ch - 6) - nh))
-        frames[key] = {
-            'rect': [gx, gy, cw, ch],
-            'anchor': [cw // 2, ch - 6],
-            'bodyHeight': body_height,
-            'visibleWidth': nw,
-            'visibleHeight': nh,
-        }
+    butterfly_src = src_dir / 'butterfly-v1-chibi.jpg'
+    if not butterfly_src.exists():
+        butterfly_png_src = src_dir / 'butterfly-v1-chibi.png'
+        if butterfly_png_src.exists():
+            butterfly_src = butterfly_png_src
+    if butterfly_src.exists():
+        b_meta, _ = pack_character_sheet(
+            butterfly_src, out_dir / 'butterfly-v1.png', f'{slug}/butterfly-v1.png',
+            BUTTERFLY_KEYS, 4, 2, 240, 200, 140, (0, 4, 7),
+        )
+        sheets['butterfly'] = b_meta
+        print(f'Packed butterfly-v1.png ({b_meta["sha256"][:12]})')
 
-    out_path = out_dir / 'atlas-v1.png'
-    atlas.save(out_path, optimize=True)
-    portrait = pack_portrait_from_cell(cells[4], dst, slug)
+    forms_src = src_dir / 'forms-v1-props.jpg'
+    if not forms_src.exists():
+        forms_png_src = src_dir / 'forms-v1-props.png'
+        if forms_png_src.exists():
+            forms_src = forms_png_src
+    if forms_src.exists():
+        f_meta = pack_props_sheet(
+            forms_src, out_dir / 'forms-v1.png', f'{slug}/forms-v1.png',
+            FORM_KEYS, 2, 2, 256,
+        )
+        sheets['forms'] = f_meta
+        print(f'Packed forms-v1.png ({f_meta["sha256"][:12]})')
 
     meta = {
-        'version': 1,
+        'version': 3,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
-        'sheets': {
-            'body': {
-                'source': f'{slug}/atlas-v1.png',
-                'bodyHeight': body_height,
-                'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
-                'frames': frames,
-            },
-        },
+        'sheets': sheets,
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) portrait, atlas-v1.png, and {slug}-frames.json.')
+    print(f'Built {slug} (dex {dex}) v3 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':

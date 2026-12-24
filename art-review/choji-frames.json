@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "dex": 30027,
   "slug": "choji",
   "portrait": {
@@ -200,6 +200,195 @@
           "bodyHeight": 140,
           "visibleWidth": 98,
           "visibleHeight": 139
+        }
+      }
+    },
+    "butterfly": {
+      "source": "choji/butterfly-v1.png",
+      "bodyHeight": 140,
+      "sha256": "ef5d0145f237bf52724d0c4ac2634a9b0358a1b77171928b2d16d2b15882aa24",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 113,
+          "visibleHeight": 140
+        },
+        "dash1": {
+          "rect": [
+            240,
+            0,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 118,
+          "visibleHeight": 128
+        },
+        "dash2": {
+          "rect": [
+            480,
+            0,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 117,
+          "visibleHeight": 127
+        },
+        "cast": {
+          "rect": [
+            720,
+            0,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 127,
+          "visibleHeight": 130
+        },
+        "frontIdle": {
+          "rect": [
+            0,
+            200,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 130,
+          "visibleHeight": 140
+        },
+        "frontCharge": {
+          "rect": [
+            240,
+            200,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 125,
+          "visibleHeight": 122
+        },
+        "frontBurst": {
+          "rect": [
+            480,
+            200,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 133,
+          "visibleHeight": 135
+        },
+        "backFly": {
+          "rect": [
+            720,
+            200,
+            240,
+            200
+          ],
+          "anchor": [
+            120,
+            194
+          ],
+          "bodyHeight": 140,
+          "visibleWidth": 129,
+          "visibleHeight": 140
+        }
+      }
+    },
+    "forms": {
+      "source": "choji/forms-v1.png",
+      "sha256": "deb3f6fb006acbf7f60ec859904391e696958d3b5813ea6511463d52679be8e0",
+      "frames": {
+        "boulder": {
+          "rect": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "anchor": [
+            128,
+            128
+          ],
+          "visibleWidth": 238,
+          "visibleHeight": 240
+        },
+        "fist": {
+          "rect": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "anchor": [
+            128,
+            128
+          ],
+          "visibleWidth": 240,
+          "visibleHeight": 221
+        },
+        "palm": {
+          "rect": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "anchor": [
+            128,
+            128
+          ],
+          "visibleWidth": 240,
+          "visibleHeight": 236
+        },
+        "food": {
+          "rect": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "anchor": [
+            128,
+            128
+          ],
+          "visibleWidth": 240,
+          "visibleHeight": 235
         }
       }
     }
