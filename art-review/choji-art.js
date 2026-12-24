@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261224v6d';
+  const VER = 'choji20261224v6e';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -327,7 +327,7 @@
 
     // 1. Self-Transformed Spiky Human Boulder Form with TRUE 3D Axial Rolling!
     if (cs && cs.selfTankTimer > 0 && state !== 'faint') {
-      const boulderDiam = Math.max(76, height * Math.min(2.05, sizeScale) * 1.38);
+      const boulderDiam = Math.max(76, height * Math.min(2.65, sizeScale) * 1.18);
       return drawRollingBoulder(
         ctx, x, y, boulderDiam,
         cs.selfTankRoll || 0,
@@ -349,9 +349,9 @@
       const key = pickButterflyKey(state, facing.view, time, pose);
       const frame = sheet.frames[key] || sheet.frames.idle;
       if (frame) {
-        drawGroundShadow(ctx, x, y + 4, 24 * 1.25, 10 * 1.25, 0.30);
+        const bScale = Math.max(1.38, sizeScale);
+        drawGroundShadow(ctx, x, y + 4, 22 * bScale, 9.5 * bScale, 0.34);
         const [sx, sy, sw, sh] = frame.rect;
-        const bScale = cs.titanTimer > 0 ? Math.max(1.38, sizeScale * 0.72) : 1.38;
         const k = (height * bScale) / (frame.bodyHeight || sheet.bodyHeight || 140);
         const hover = -8 + Math.sin(time * 7.5) * 4.0;
         ctx.save();
