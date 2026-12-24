@@ -1,16 +1,14 @@
-/* Choji Akimichi (dex 30027) v3 — True Body-Expansion, Self-Transforming Tank, Calorie Food & Dedicated Butterfly Mode.
+/* Choji Akimichi (dex 30027) v4 — High-Craft 2.5D Anime VFX, True Growth Scaling, Body-Anchored Arms & 3D Axial Rolling Tank.
  *
- * Rebuilt from the ground up around Choji's TRUE body & metabolism gameplay loop (NOT 6 remote circular CD bombs):
- *   Core Loop  : BBQ Meat & Potato Chip pickups spawn naturally & on kills -> Eating heals 5% HP & grants +22 Calorie ->
- *                Calorie (0..100) physically scales Choji's body (`sizeScale: 1.0 -> 1.32`) and EVERY melee punch / palm / boulder radius!
- *   Lv.1 naruto-choji           (choji-kunai)          : 部分倍化・巨臂橫掃 (expanding arm + `forms.fist` prop sweeping a 130° cone from Choji's body + bouncing rock shards, NinjaToolBounce eligible!)
- *   Lv.2 naruto-choji-tank      (choji-spiky-tank)     : 肉彈針戰車・本體翻滾 (Choji HIMSELF transforms into `forms.boulder` for 2.8..3.6s, player steers freely with Walk 100%, +32% speed, shreds foes & eats bullets + gems! Lv.4+ adds Father Choza Double Tank!)
- *   Lv.4 naruto-choji-palm      (choji-mega-palm)      : 部分倍化・超張手 (two arms stretch out from Choji's shoulders with `forms.palm` 5-finger props, clapping 120px in front to pull & Shatter foes!)
- *   Lv.5 naruto-choji-pills     (choji-three-pills)    : 秋道三色秘藥 (orbiting Green/Yellow/Red pill spheres; 100% Calorie auto-swallows for sky beam + 6s Overheat! Lv.5 Chili Pill unlocks 28% HP high-tension Butterfly Guardian save!)
- *   Lv.6 naruto-choji-butterfly (choji-butterfly-bomb) : 破繭蝶化・蝶彈爆擊 (true 6.0s Butterfly Mode transformation using dedicated 8-pose `butterfly` sprite sheet, +20% speed, faster attacks turned into Butterfly Bullet strikes, opening shockwave & climactic screen-clear finisher!)
- *   Lv.8 naruto-choji-stomp     (choji-super-stomp)    : 超倍化・巨人降臨 (Choji physically expands to 2.05x Giant size for 1.2s, slamming twin `forms.fist` props around himself for 2..3 hits + Choza assist + jagged fissure canyon & flying rocks!)
- *
- * All 6 skills remain passive:true auto-cast (never occupy selectable active slots).
+ * Preserves all verified v3 gameplay loops & tank stats (HP 162, spd 120), while elevating every visual & physical detail:
+ *   1. True Persistent Expansion: eating BBQ/Chips adds persistent `growthStacks` (1.0x -> 1.60x base, NEVER reset on Pill Overheat!),
+ *      Overheat boosts to +0.35 (up to 1.95x), Lv.8 Super Expansion swells Choji to a towering 2.65x Giant for 3.8s!
+ *   2. 100% Body-Anchored Cel-Shaded Arms (`drawCelArm`): Lv.1 Giant Arm Sweep, Lv.4 Dual Curved Shoulder Palms, and Lv.8
+ *      2.65x Giant Choji slamming his OWN twin fists into the ground — zero floating hands appearing out of thin air!
+ *   3. True 3D Axial Rolling Boulder (`G.ChojiArt.drawRollingBoulder`): horizontal roll CW right / CCW left, vertical roll renders
+ *      a 2.5D barrel roller whose armor bands & white scarf genuinely roll top<->bottom instead of spinning flat like a fan!
+ *   4. Naruto v6-tier 2.5D VFX: fluffy ninja smoke poofs, dust wakes, stretched sparks, crescent slash waves, `lighter` 2.5D
+ *      squashed impact ellipses, dual counter-rotating dashed chakra wind rings & skyward magenta Butterfly pillar.
  */
 (() => {
   'use strict';
@@ -41,6 +39,7 @@
   const moveByMode = (a, mode) => a?.moves?.find(m => m.digiMode === mode) || null;
   const supports = m => MODES.has(typeof m === 'string' ? m : m?.digiMode);
   const epoch = () => G.CombatPulse?.epoch;
+  const isLowFx = () => (G.Settings?.fx ?? 1) <= 0;
 
   function stateLegal(s) {
     const gs = G.Game?.state;
@@ -79,28 +78,30 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, aim: 0, moving: false,
+        moveDirX: 1, moveDirY: 0,
         cooldowns: { kunai: 0.25, tank: 2.2, palm: 3.0, butterfly: 5.5, stomp: 4.2, food: 4.5 },
         pose: null,
         punchCount: 0,
-        calorie: 0,                 // 0..100 Calorie metabolism gauge
+        calorie: 0,                 // 0..100 Calorie metabolism gauge (feeds Pill Overheat)
+        growthStacks: 0,            // Persistent food expansion stacks (NEVER reset on Overheat!)
         chipRageTimer: 0,           // 3s "Last Potato Chip" buff after eating food
-        sizeScale: 1.0,             // Physical body scale read by choji-art.js!
-        titanTimer: 0,              // 1.2s Super Expansion 2.05x giant window
+        sizeScale: 1.0,             // Physical body scale read by choji-art.js (1.0 -> 1.60 -> 1.95 -> 2.65!)
+        titanTimer: 0,              // 3.8s Super Expansion 2.65x giant window
+        titanStepCd: 0,
         selfTankTimer: 0,           // >0: Choji HIMSELF is transformed into Spiky Human Boulder!
-        selfTankSpin: 0,
-        selfTankR: 54,
-        selfTankDmg: 74,
+        selfTankRoll: 0,            // Distance-driven axial roll phase
+        selfTankDustCd: 0,
+        selfTankR: 58,
+        selfTankDmg: 132,
         selfTankMove: null,
         selfTankHitCd: new Map(),
         selfTankBossDmg: new Map(),
-        selfTankHistory: [],
         selfTankScorchCd: 0,
         overloadTimer: 0,           // 6s Overheat from Three Colored Pills
         overloadTier: 1,
         butterflyTimer: 0,          // >0: True 6.0s Butterfly Mode sprite transformation!
         butterflyMove: null,
         butterflyFinisherDone: false,
-        butterflyCenter: null,
         pillTier: 0,                // 1: Spinach, 2: Curry, 3: Chili
         pillDmgMul: 1,
         pillDmgRed: 0,
@@ -109,8 +110,8 @@
         invulnUntil: 0,
         lastSfxAt: 0,
         lastKillCount: G.Game?.st?.kills || 0,
-        foods: [],                  // BBQ Meat & Potato Chip pickups on the ground (cap 6)
-        punches: [],                // Lv.1 Expanding giant arm sweeps from Choji's body
+        foods: [],                  // BBQ Meat & Potato Chip pickups on the ground (cap 5)
+        punches: [],                // Lv.1 Body-anchored expanding giant arm sweeps
         kunais: [],                 // Lv.1 Bouncing shattered rock shards (NinjaToolBounce eligible)
         tanks: [],                  // Father Choza Double Tank companion boulder
         tankClashCd: new Map(),
@@ -119,15 +120,76 @@
         shattered: new WeakMap(),
         shatterList: [],
         pillBeams: [],
-        butterflies: [],            // Butterfly craters & windup/finisher visuals
-        stomps: [],                 // Lv.8 Super Expansion twin giant fist slams
+        butterflies: [],            // 2.5D Butterfly Chakra Vortex ground arrays
+        stomps: [],                 // Lv.8 2.65x Giant Choji body-anchored twin fist ground slams
+        particles: [],              // Unified fluffy smoke poofs, dust wakes & stretched sparks
         petals: [],                 // Starlight butterfly petals (cap 72)
-        bursts: [],
+        bursts: [],                 // 2.5D squashed shockwave rings
         impactFrame: 0,
       };
       states.set(owner, s);
     }
     return s;
+  }
+
+  // --- High-Craft Particle Spawners (Naruto v6 style, low-FX safe) ---
+  function pushParticle(s, p) {
+    const cap = isLowFx() ? 80 : 180;
+    if (s.particles.length >= cap) s.particles.shift();
+    s.particles.push(p);
+  }
+
+  function spawnPoof(s, x, y, scale = 1, tint = '#f8fafc') {
+    const n = isLowFx() ? 4 : Math.max(5, Math.round(7 * Math.min(1.6, scale)));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + (Math.random() - 0.5) * 0.45;
+      const spd = (24 + Math.random() * 44) * Math.min(1.6, scale);
+      pushParticle(s, {
+        kind: 'smoke',
+        x: x + Math.cos(a) * 6 * scale,
+        y: y + Math.sin(a) * 4 * scale,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd * 0.62 - 14 * scale,
+        r: (9 + Math.random() * 6) * Math.min(1.8, scale),
+        age: 0, life: 0.34 + Math.random() * 0.18,
+        color: i % 3 === 0 ? '#e2e8f0' : tint,
+      });
+    }
+  }
+
+  function spawnDust(s, x, y, count = 4, color = '#d6c1a3') {
+    const n = isLowFx() ? Math.max(1, Math.floor(count * 0.5)) : count;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const spd = 18 + Math.random() * 42;
+      pushParticle(s, {
+        kind: 'smoke',
+        x: x + (Math.random() - 0.5) * 20,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd * 0.45 - 12,
+        r: 7 + Math.random() * 5,
+        age: 0, life: 0.30 + Math.random() * 0.16,
+        color,
+      });
+    }
+  }
+
+  function spawnSparks(s, x, y, count = 6, color = '#fde047') {
+    const n = isLowFx() ? Math.max(2, Math.floor(count * 0.5)) : count;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const spd = 95 + Math.random() * 145;
+      pushParticle(s, {
+        kind: 'spark',
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd * 0.85,
+        len: 8 + Math.random() * 9,
+        age: 0, life: 0.20 + Math.random() * 0.12,
+        color,
+      });
+    }
   }
 
   function qtyBonus(owner, move) {
@@ -154,10 +216,11 @@
     return atk * pillMul * chipMul * cloneMul * moveMul;
   }
 
-  function calorieScale(s) {
-    // Calorie (0..100) physically scales body & melee expansion radii (1.0 -> 1.32)!
-    const cal = clamp(s?.calorie || 0, 0, 100);
-    return 1 + (cal / 100) * 0.32;
+  function baseGrowthScale(s) {
+    if (!s) return 1;
+    const lvBonus = Math.floor(((s.owner?.lvl || 1) - 1) / 2);
+    const totalStacks = Math.min(12, (s.growthStacks || 0) + lvBonus);
+    return 1.0 + totalStacks * 0.05; // 1.0x -> 1.60x persistent giant-bruiser build!
   }
 
   function profile(owner, move) {
@@ -169,10 +232,9 @@
     const s = states.get(owner);
     const bGlow = (s?.butterflyTimer || 0) > 0;
     const over = (s?.overloadTimer || 0) > 0;
-    const bodyMul = calorieScale(s);
+    const bodyMul = Math.min(1.55, baseGrowthScale(s));
 
     if (mode === 'choji-kunai') {
-      // Lv.1 部分倍化・巨臂橫掃 (130° cone sweep from body + bouncing rock shards)
       const bounces = 2 + Math.floor(lv / 2) + (G.NinjaToolBounce?.count ? G.NinjaToolBounce.count(owner) : 0);
       return {
         cd: Math.max(0.56, (bGlow ? 0.78 : 1.50 - (lv - 1) * 0.09) * cm),
@@ -180,32 +242,30 @@
         bounces: Math.min(7, bounces),
         punchDmg: Math.round((56 + (lv - 1) * 16) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
         shardDmg: Math.round((34 + (lv - 1) * 10) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
-        sweepR: Math.round((172 + (lv - 1) * 15) * bodyMul * (bGlow ? 1.2 : 1) * Math.min(1.4, gm)),
-        fistSize: Math.round((58 + lv * 6) * bodyMul * (bGlow ? 1.25 : 1)),
+        sweepR: Math.round((168 + (lv - 1) * 14) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.35, gm)),
+        fistSize: Math.round((64 + lv * 6) * bodyMul * (bGlow ? 1.2 : 1)),
         range: Math.round(350 + lv * 18),
         splashR: lv >= 4 ? Math.round(54 * gm) : 0,
       };
     }
     if (mode === 'choji-spiky-tank') {
-      // Lv.2 肉彈針戰車・本體翻滾 (Player physically transforms into boulder!)
       const stage = (over || (s?.pillTier || 0) >= 3 || bGlow) ? 3
         : (lv >= 3 || (s?.pillTier || 0) >= 2 || (s?.calorie || 0) >= 50) ? 2 : 1;
       return {
         cd: Math.max(4.8, (7.0 - (lv - 1) * 0.35) * cm),
         dur: Math.min(4.0, 2.8 + (lv - 1) * 0.20),
         doubleChoza: lv >= 4 || over,
-        radius: Math.round((58 + (lv - 1) * 5.5) * bodyMul * (stage === 3 ? 1.18 : 1.0) * Math.min(1.45, gm)),
+        radius: Math.round((58 + (lv - 1) * 5.5) * Math.min(1.4, bodyMul) * (stage === 3 ? 1.15 : 1.0) * Math.min(1.4, gm)),
         dmg: Math.round((132 + (lv - 1) * 38) * atkScale(owner, move) * (stage === 3 ? 1.28 : stage === 2 ? 1.12 : 1)),
         stage,
         flame: stage === 3,
       };
     }
     if (mode === 'choji-mega-palm') {
-      // Lv.4 部分倍化・超張手 (Dual arms stretching from Choji's shoulders!)
       return {
         cd: Math.max(4.4, (6.4 - (lv - 1) * 0.36) * cm * (over ? 0.84 : 1)),
-        reach: Math.round((122 + (lv - 1) * 8) * bodyMul),
-        radius: Math.round((162 + (lv - 1) * 15) * bodyMul * (bGlow ? 1.22 : 1) * Math.min(1.45, gm)),
+        reach: Math.round((128 + (lv - 1) * 8) * Math.min(1.4, bodyMul)),
+        radius: Math.round((162 + (lv - 1) * 15) * Math.min(1.4, bodyMul) * (bGlow ? 1.2 : 1) * Math.min(1.4, gm)),
         dmg: Math.round((275 + (lv - 1) * 76) * atkScale(owner, move)),
         doubleClap: lv >= 4,
         extraWave: qb >= 1,
@@ -214,7 +274,6 @@
       };
     }
     if (mode === 'choji-three-pills') {
-      // Lv.5 秋道三色秘藥 (Orbiting pills + sky beam + Lv.5 28% HP Butterfly Guardian Save!)
       const tier = lv >= 5 ? 3 : lv >= 3 ? 2 : 1;
       return {
         cd: 0,
@@ -227,7 +286,6 @@
       };
     }
     if (mode === 'choji-butterfly-bomb') {
-      // Lv.6 破繭蝶化・蝶彈爆擊 (True 6.0s Butterfly Mode sprite transformation + climactic finisher!)
       const redPillBoost = over ? 1.20 : 1.0;
       const radBoost = over ? 1.10 : 1.0;
       return {
@@ -240,10 +298,9 @@
       };
     }
     if (mode === 'choji-super-stomp') {
-      // Lv.8 超倍化・巨人降臨 (Choji physically swells to 2.05x Giant size for 1.2s!)
       return {
         cd: Math.max(6.2, (8.8 - (lv - 1) * 0.42) * cm),
-        radius: Math.round((256 + (lv - 1) * 20) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.45, gm)),
+        radius: Math.round((256 + (lv - 1) * 20) * Math.min(1.35, bodyMul) * (bGlow ? 1.16 : 1) * Math.min(1.45, gm)),
         slams: Math.min(3, 2 + (qb >= 1 || lv >= 4 || bGlow ? 1 : 0)),
         dmg: Math.round((1050 + (lv - 1) * 270) * atkScale(owner, move)),
       };
@@ -387,38 +444,35 @@
   }
 
   function spawnPetals(s, x, y, count, spread = 90) {
+    const cap = isLowFx() ? 36 : 72;
     for (let i = 0; i < count; i++) {
-      if (s.petals.length >= 72) s.petals.shift();
+      if (s.petals.length >= cap) s.petals.shift();
       const ang = Math.random() * TAU;
-      const spd = 38 + Math.random() * 125;
+      const spd = 38 + Math.random() * 135;
       s.petals.push({
         x: x + (Math.random() - 0.5) * spread,
-        y: y + (Math.random() - 0.5) * spread,
+        y: y + (Math.random() - 0.5) * spread * 0.72,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 26,
-        r: 3 + Math.random() * 4.8,
-        age: 0, ttl: 0.78 + Math.random() * 0.72,
+        vy: Math.sin(ang) * spd * 0.78 - 28,
+        r: 3.5 + Math.random() * 5.0,
+        age: 0, ttl: 0.78 + Math.random() * 0.75,
         hue: Math.random() < 0.45 ? '#f472b6' : (Math.random() < 0.5 ? '#e879f9' : '#fdf2f8'),
-        star: Math.random() < 0.35,
+        star: Math.random() < 0.42,
       });
     }
   }
 
-  // --- Core Loop: BBQ Meat & Potato Chip Pickups ---
+  // --- Core Loop: BBQ Meat & Potato Chip Pickups (add PERSISTENT growthStacks!) ---
   function spawnFoodPickup(s, x, y) {
-    if (s.foods.length >= 6) s.foods.shift();
+    if (s.foods.length >= 5) s.foods.shift();
     if (G.World?.isWall?.(x, y)) return;
     s.foods.push({
-      id: ++serial,
-      x, y,
-      age: 0, ttl: 18.0,
-      bobPhase: Math.random() * TAU,
+      id: ++serial, x, y, age: 0, ttl: 18.0, bobPhase: Math.random() * TAU,
     });
   }
 
   function tickFoods(s, dt) {
     const owner = s.owner;
-    // Periodic spawn around Choji (140..260px) every 9s
     s.cooldowns.food -= dt;
     if (s.cooldowns.food <= 0) {
       s.cooldowns.food = 9.0;
@@ -427,7 +481,6 @@
       spawnFoodPickup(s, owner.x + Math.cos(ang) * rad, owner.y + Math.sin(ang) * rad);
     }
 
-    // Also chance to drop on enemy kills
     const curKills = G.Game?.st?.kills || 0;
     if (curKills > s.lastKillCount && owner === G.Game.player) {
       const gained = curKills - s.lastKillCount;
@@ -443,40 +496,43 @@
       f.age += dt;
       if (f.age >= f.ttl) { s.foods.splice(i, 1); continue; }
       const d = dist(owner.x, owner.y, f.x, f.y);
-      // Magnet pull within 78px
-      if (d <= 78 && d > 4) {
+      if (d <= 82 && d > 4) {
         const pull = Math.min(d, 310 * dt);
         f.x += ((owner.x - f.x) / d) * pull;
         f.y += ((owner.y - f.y) / d) * pull;
       }
-      if (d <= 32) {
+      if (d <= 36) {
         s.foods.splice(i, 1);
-        // Eating BBQ & Potato Chips heals 2.5% HP, grants +24 Calorie & triggers 3s Chip Rage!
         if (owner.maxHp > 0 && owner.hp < owner.maxHp) {
           owner.hp = Math.min(owner.maxHp, Math.round(owner.hp + owner.maxHp * 0.025));
         }
+        s.growthStacks = Math.min(12, s.growthStacks + 1); // PERSISTENT body expansion!
         s.chipRageTimer = 3.0;
         addCalorie(s, 24);
-        s.bursts.push({ x: owner.x, y: owner.y - 12, r: 44, age: 0, ttl: 0.25, color: '#fde047', ring: '#fb923c', kind: 'food' });
+        spawnPoof(s, owner.x, owner.y - 18, 0.9, '#fef08a');
+        spawnSparks(s, owner.x, owner.y - 18, 6, '#fde047');
+        s.bursts.push({ x: owner.x, y: owner.y, r: 54 * s.sizeScale, age: 0, ttl: 0.28, color: '#fde047', ring: '#fb923c', kind: 'food' });
         playSfx(s, 'xp');
       }
     }
   }
 
-  // --- Skill 4 Trigger: Three Colored Pills Swallow Beam + Tier Overheat Ring ---
+  // --- Skill 4 Trigger: Three Colored Pills Swallow Beam + Tier Overheat (NEVER resets growthStacks!) ---
   function triggerCalorieOverheat(s, move) {
     const p = profile(s.owner, move);
-    s.calorie = 0;
+    s.calorie = 0; // Only consumes calorie meter; persistent growthStacks remain & body expands +0.35!
     s.overloadTimer = 6.0;
     s.overloadTier = p.tier;
     const colMain = p.tier >= 3 ? '#ef4444' : p.tier === 2 ? '#eab308' : '#22c55e';
     const colCore = p.tier >= 3 ? '#f472b6' : p.tier === 2 ? '#fef08a' : '#bbf7d0';
+    spawnPoof(s, s.owner.x, s.owner.y - 18, 1.35, colCore);
+    spawnSparks(s, s.owner.x, s.owner.y - 20, 10, colCore);
     s.pillBeams.push({
       x: s.owner.x, y: s.owner.y,
       color: colMain, core: colCore, tier: p.tier,
-      age: 0, ttl: 0.48, guardian: false,
+      age: 0, ttl: 0.52, guardian: false,
     });
-    s.bursts.push({ x: s.owner.x, y: s.owner.y, r: p.radius, age: 0, ttl: 0.50, color: colMain, ring: colCore, kind: 'calorie' });
+    s.bursts.push({ x: s.owner.x, y: s.owner.y, r: p.radius, age: 0, ttl: 0.52, color: colMain, ring: colCore, kind: 'calorie' });
     playSfx(s, 'hit');
     const targets = enemiesIn(s.owner.x, s.owner.y, p.radius);
     for (const e of targets) {
@@ -489,7 +545,7 @@
     }
   }
 
-  // --- Skill 1: Partial Multi-Size: Giant Arm Sweep (130° cone from Choji's body + rock shards) ---
+  // --- Skill 1: Partial Multi-Size: Body-Anchored Giant Arm Sweep ---
   function spawnRockShards(s, move, p, ox, oy, baseAng, count, rage) {
     const spreadStep = count > 1 ? 0.25 : 0;
     const startOffset = -((count - 1) * spreadStep) * 0.5;
@@ -522,47 +578,49 @@
     const lead = list[0];
     const baseAng = Math.atan2(lead.y - s.owner.y, lead.x - s.owner.x);
     s.aim = baseAng;
-    setPose(s, 'kunai', baseAng, 0.26);
+    setPose(s, 'kunai', baseAng, 0.28);
 
     s.punchCount = (s.punchCount + 1) % 4;
     const rage = s.punchCount === 0 || s.chipRageTimer > 0 || s.calorie >= 80;
     const bGlow = s.butterflyTimer > 0;
     const sweepR = Math.round(p.sweepR * (rage ? 1.15 : 1));
-    const fistSize = Math.round(p.fistSize * (rage ? 1.32 : 1));
+    const fistSize = Math.round(p.fistSize * (rage ? 1.28 : 1));
     const punchDmg = Math.round(p.punchDmg * (rage ? 1.30 : 1));
 
-    // Real 130° sweeping giant arm punch attached to Choji's live body!
+    spawnPoof(s, s.owner.x + Math.cos(baseAng) * 14, s.owner.y - 20 * s.sizeScale, 0.75 * Math.min(1.5, s.sizeScale));
     s.punches.push({
       id: ++serial, move,
       ox: s.owner.x, oy: s.owner.y,
       baseAng, curAng: baseAng - 1.12,
       sweepR, fistSize,
       rage, bGlow, flame: s.overloadTimer > 0,
-      age: 0, dur: bGlow ? 0.20 : 0.26,
+      age: 0, dur: bGlow ? 0.22 : 0.28,
       hitDone: false,
       dmg: punchDmg, p,
     });
     s.cooldowns.kunai = p.cd;
   }
 
-  // --- Skill 2: Spiky Human Boulder (Choji HIMSELF transforms + Father Choza Double Tank!) ---
+  // --- Skill 2: Spiky Human Boulder (3D Axial Self-Roll + Father Choza Double Tank!) ---
   function spawnChozaTank(s, move, p, ang) {
     if (s.tanks.length >= 2) s.tanks.shift();
     s.tanks.push({
       id: ++serial, move,
-      x: s.owner.x + Math.cos(ang) * 38,
-      y: s.owner.y + Math.sin(ang) * 38,
+      x: s.owner.x + Math.cos(ang) * 44,
+      y: s.owner.y + Math.sin(ang) * 44,
       vx: Math.cos(ang) * 365,
       vy: Math.sin(ang) * 365,
+      dirX: Math.cos(ang),
+      dirY: Math.sin(ang),
       speed: 365,
       r: Math.round(p.radius * 1.05),
       dmg: Math.round(p.dmg * 0.90),
       stage: p.stage,
       flame: p.flame,
       bouncesLeft: 5,
-      spin: 0,
+      roll: 0,
+      dustCd: 0,
       age: 0, ttl: p.dur + 0.6,
-      history: [],
       hitCd: new Map(),
       bossDmgMap: new Map(),
     });
@@ -575,27 +633,25 @@
     const cluster = densestCluster(s.owner.x, s.owner.y, 420) || list[0];
     const baseAng = Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x);
 
-    // Transform Choji HIMSELF into Spiky Human Boulder! Player keeps 100% steering & Walk!
     s.selfTankTimer = p.dur;
     s.selfTankR = p.radius;
     s.selfTankDmg = p.dmg;
     s.selfTankMove = move;
     s.selfTankHitCd.clear();
     s.selfTankBossDmg.clear();
-    s.selfTankHistory = [];
+    spawnPoof(s, s.owner.x, s.owner.y - 14, 1.35);
+    spawnSparks(s, s.owner.x, s.owner.y - 14, 8, p.flame ? '#fef08a' : '#fde047');
     s.bursts.push({
-      x: s.owner.x, y: s.owner.y, r: p.radius * 1.4, age: 0, ttl: 0.28,
+      x: s.owner.x, y: s.owner.y, r: p.radius * 1.45, age: 0, ttl: 0.30,
       color: p.flame ? '#ef4444' : '#dc2626', ring: '#fde047', kind: 'tank-impact',
     });
     playSfx(s, 'hit');
 
-    if (p.doubleChoza) {
-      spawnChozaTank(s, move, p, baseAng + 0.32);
-    }
+    if (p.doubleChoza) spawnChozaTank(s, move, p, baseAng + 0.34);
     s.cooldowns.tank = p.cd;
   }
 
-  // --- Skill 3: Partial Multi-Size: Super Open Hand Slap (Dual Arms from Choji's Shoulders!) ---
+  // --- Skill 3: Partial Multi-Size: Dual Shoulder-Extended Curved Super Open Hand Slap ---
   function castMegaPalm(s, move) {
     const p = profile(s.owner, move);
     const list = enemiesIn(s.owner.x, s.owner.y, 340);
@@ -603,15 +659,18 @@
     const target = densestCluster(s.owner.x, s.owner.y, 320) || list[0];
     const aim = Math.atan2(target.y - s.owner.y, target.x - s.owner.x);
     s.aim = aim;
-    setPose(s, 'palm', aim, 0.44);
+    setPose(s, 'palm', aim, 0.46);
 
     const bGlow = s.butterflyTimer > 0;
     const over = s.overloadTimer > 0;
+    const perp = aim + Math.PI * 0.5;
+    spawnPoof(s, s.owner.x + Math.cos(perp) * 20, s.owner.y - 22 * s.sizeScale, 0.8);
+    spawnPoof(s, s.owner.x - Math.cos(perp) * 20, s.owner.y - 22 * s.sizeScale, 0.8);
     s.palms.push({
       id: ++serial, move,
       aim, reach: p.reach, r: p.radius, dmg: p.dmg,
       pullMax: p.pullMax, shatterDur: p.shatterDur,
-      age: 0, clapAt: 0.24, ttl: 0.56,
+      age: 0, clapAt: 0.25, ttl: 0.58,
       rotOffset: 0,
       clapped: false,
       extraWave: p.extraWave,
@@ -622,7 +681,7 @@
         id: ++serial, move,
         aim, reach: p.reach, r: Math.round(p.radius * 1.06), dmg: Math.round(p.dmg * 0.72),
         pullMax: p.pullMax, shatterDur: p.shatterDur,
-        age: -0.22, clapAt: 0.24, ttl: 0.56,
+        age: -0.22, clapAt: 0.25, ttl: 0.58,
         rotOffset: 0.55,
         clapped: false,
         extraWave: false,
@@ -632,24 +691,26 @@
     s.cooldowns.palm = p.cd;
   }
 
-  // --- Skill 5: Butterfly Mode 6.0s True Transformation & Climactic Finisher! ---
+  // --- Skill 5: Butterfly Mode 6.0s True Transformation & 2.5D Chakra Vortex ---
   function fireButterflyExplosion(s, move, p, tx, ty, frac, isOpening) {
     s.impactFrame = isOpening ? 0.12 : 0.18;
     playSfx(s, 'blast');
-    spawnPetals(s, tx, ty, isOpening ? 22 : 34, p.coreR * 0.8);
+    spawnPoof(s, tx, ty - 16, isOpening ? 1.3 : 1.7, '#fdf2f8');
+    spawnSparks(s, tx, ty - 16, isOpening ? 12 : 18, '#f472b6');
+    spawnPetals(s, tx, ty, isOpening ? 24 : 38, p.coreR * 0.8);
     s.bursts.push({
       x: tx, y: ty, r: isOpening ? p.coreR * 0.92 : p.outerR,
-      age: 0, ttl: 0.58,
+      age: 0, ttl: 0.62,
       color: s.overloadTimer > 0 ? '#f43f5e' : '#ec4899',
       ring: '#fdf2f8', kind: 'butterfly',
     });
-    if (!isOpening) {
-      s.butterflies.push({
-        id: ++serial, tx, ty,
-        coreR: p.coreR, outerR: p.outerR,
-        age: 0, ttl: 1.35,
-      });
-    }
+    s.butterflies.push({
+      id: ++serial, tx, ty,
+      coreR: isOpening ? p.coreR * 0.78 : p.coreR,
+      outerR: isOpening ? p.outerR * 0.75 : p.outerR,
+      age: 0, ttl: isOpening ? 1.15 : 1.65,
+      isOpening,
+    });
     const rad = isOpening ? p.coreR * 0.92 : p.outerR;
     const targets = enemiesIn(tx, ty, rad);
     for (const e of targets) {
@@ -681,7 +742,6 @@
     const list = enemiesIn(s.owner.x, s.owner.y, p.outerR);
     if (list.length < 2) { s.cooldowns.butterfly = 0.6; return; }
 
-    // Enter TRUE 6.0s Butterfly Mode sprite transformation!
     s.butterflyTimer = p.dur;
     s.butterflyMove = move;
     s.butterflyFinisherDone = false;
@@ -690,16 +750,16 @@
     s.cooldowns.butterfly = p.cd;
   }
 
-  // --- Skill 6: Super Expansion: Giant Form (2.05x body scale!) + Twin Fist Slams around Choji ---
-  function makeCracks(r, count = 11) {
+  // --- Skill 6: Super Expansion: 2.65x Towering Giant Choji Slamming His OWN Fists! ---
+  function makeCracks(r, count = 10) {
     const cracks = [];
     for (let k = 0; k < count; k++) {
-      const a = (k * TAU) / count + (Math.random() - 0.5) * 0.25;
+      const a = (k * TAU) / count + (Math.random() - 0.5) * 0.24;
       const pts = [{ x: 0, y: 0 }];
       for (let seg = 1; seg <= 3; seg++) {
-        const cur = (seg / 3) * r * (0.85 + Math.random() * 0.2);
+        const cur = (seg / 3) * r * (0.82 + Math.random() * 0.22);
         const jitter = (Math.random() - 0.5) * 0.24;
-        pts.push({ x: Math.cos(a + jitter) * cur, y: Math.sin(a + jitter) * cur * 0.64 });
+        pts.push({ x: Math.cos(a + jitter) * cur, y: Math.sin(a + jitter) * cur * 0.62 });
       }
       cracks.push(pts);
     }
@@ -710,12 +770,12 @@
     const rocks = [];
     for (let k = 0; k < count; k++) {
       const a = Math.random() * TAU;
-      const spd = 95 + Math.random() * 170;
+      const spd = 95 + Math.random() * 175;
       rocks.push({
-        x: 0, y: 0, z: 6,
-        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.68,
-        vz: 180 + Math.random() * 140,
-        r: 6 + Math.random() * 7,
+        x: 0, y: 0, z: 8,
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.64,
+        vz: 185 + Math.random() * 145,
+        r: 6 + Math.random() * 7.5,
         rot: Math.random() * TAU, vrot: (Math.random() - 0.5) * 10,
       });
     }
@@ -726,27 +786,32 @@
     const p = profile(s.owner, move);
     const list = enemiesIn(s.owner.x, s.owner.y, 380);
     if (!list.length) { s.cooldowns.stomp = 0.4; return; }
-    // Choji physically expands to 2.05x Giant size for 1.2s!
-    s.titanTimer = 1.2;
-    setPose(s, 'stomp', s.aim, 0.55);
+    // Physically expand Choji into a towering 2.65x Giant for 3.8s!
+    s.titanTimer = 3.8;
+    s.titanStepCd = 0.25;
+    spawnPoof(s, s.owner.x, s.owner.y - 24, 1.85);
+    spawnDust(s, s.owner.x, s.owner.y, 8);
+    setPose(s, 'stomp', s.aim, 0.62);
 
     for (let k = 0; k < p.slams; k++) {
-      const ang = s.aim + (k === 0 ? 0 : (k === 1 ? 1.45 : -1.45));
-      const off = k === 0 ? 78 : 115;
-      const tx = s.owner.x + Math.cos(ang) * off;
-      const ty = s.owner.y + Math.sin(ang) * off;
+      const isBoth = p.slams >= 3 && k === 2;
+      const side = k === 0 ? -1 : (k === 1 ? 1 : 0);
+      const offAng = s.aim + (k === 0 ? -0.45 : (k === 1 ? 0.45 : 0));
+      const offDist = isBoth ? 132 : 126;
+      const tx = s.owner.x + Math.cos(offAng) * offDist;
+      const ty = s.owner.y + Math.sin(offAng) * offDist * 0.85;
       const isChoza = p.slams >= 2 && k === 1;
-      const isFinisher = p.slams >= 3 && k === 2;
-      const rad = isFinisher ? Math.round(p.radius * 1.12) : p.radius;
+      const rad = isBoth ? Math.round(p.radius * 1.12) : p.radius;
       s.stomps.push({
         id: ++serial, move,
+        side, isBoth, isChoza,
+        ang: offAng, dist: offDist,
         tx, ty, r: rad,
-        dmg: Math.round(p.dmg * (isFinisher ? 0.92 : isChoza ? 0.72 : 1.0)),
-        isChoza, isFinisher,
-        cracks: makeCracks(rad, 11),
+        dmg: Math.round(p.dmg * (isBoth ? 0.92 : isChoza ? 0.72 : 1.0)),
+        cracks: makeCracks(rad, 10),
         rocks: [],
-        delay: k * 0.28,
-        age: 0, impactAt: 0.34, ttl: 1.02,
+        delay: k * 0.30,
+        age: 0, impactAt: 0.30, ttl: 1.08,
         impacted: false,
       });
     }
@@ -755,9 +820,11 @@
 
   function syncBodyAndSpeed(s) {
     const owner = s.owner;
-    // Physical body scaling driven by Calorie metabolism + Super Expansion Titan form!
-    const wantSize = s.titanTimer > 0 ? 2.05 : calorieScale(s);
-    s.sizeScale += (wantSize - s.sizeScale) * 0.22;
+    const base = baseGrowthScale(s);
+    const wantSize = s.titanTimer > 0
+      ? 2.65
+      : (s.overloadTimer > 0 ? Math.min(1.95, base + 0.35) : base);
+    s.sizeScale += (wantSize - s.sizeScale) * 0.32;
 
     const mPill = moveByMode(owner, 'choji-three-pills');
     if (mPill) {
@@ -769,7 +836,6 @@
       s.pillTier = 0; s.pillDmgMul = 1; s.pillDmgRed = 0;
     }
 
-    // Additive speed delta: Pill + Self-Tank (+32%) + Butterfly Mode (+20%)
     const pillSpd = mPill ? profile(owner, mPill).spdBonus : 0;
     const tankSpd = s.selfTankTimer > 0 ? 0.32 : 0;
     const buttSpd = s.butterflyTimer > 0 ? 0.20 : 0;
@@ -783,11 +849,15 @@
   function tickSelfTank(s, dt) {
     if (s.selfTankTimer <= 0) return;
     s.selfTankTimer = Math.max(0, s.selfTankTimer - dt);
-    s.selfTankSpin += dt * (s.overloadTimer > 0 || s.butterflyTimer > 0 ? 18 : 13);
-    s.selfTankHistory.push({ x: s.owner.x, y: s.owner.y });
-    if (s.selfTankHistory.length > 14) s.selfTankHistory.shift();
+    s.selfTankDustCd -= dt;
+    if (s.selfTankDustCd <= 0) {
+      s.selfTankDustCd = 0.08;
+      spawnDust(s, s.owner.x - s.moveDirX * 18, s.owner.y + 4 - s.moveDirY * 10, 2, (s.overloadTimer > 0 || s.butterflyTimer > 0) ? '#fca5a5' : '#d6c1a3');
+      if (s.overloadTimer > 0 || s.butterflyTimer > 0) {
+        spawnSparks(s, s.owner.x, s.owner.y - 10, 2, '#fde047');
+      }
+    }
 
-    // Real body rolling bulldozes bullets & sucks nearby gems!
     destroyHostileBulletsNear(s.owner.x, s.owner.y, s.selfTankR + 14);
     magnetAllGems(s.owner.x, s.owner.y, s.selfTankR + 65, 2.2);
 
@@ -795,12 +865,12 @@
       s.selfTankScorchCd -= dt;
       if (s.selfTankScorchCd <= 0) {
         s.selfTankScorchCd = 0.24;
-        if (s.scorches.length >= 16) s.scorches.shift();
+        if (s.scorches.length >= 14) s.scorches.shift();
         s.scorches.push({
           move: s.selfTankMove, x: s.owner.x, y: s.owner.y,
           r: Math.round(s.selfTankR * 0.72),
           dmg: Math.round(s.selfTankDmg * 0.32),
-          age: 0, ttl: 2.2, tickCd: 0.3,
+          age: 0, ttl: 2.0, tickCd: 0.3,
         });
       }
     }
@@ -821,6 +891,7 @@
         kb: 52, kx: Math.cos(ang), ky: Math.sin(ang),
       });
       if (!stateLegal(s)) return;
+      if (dealt > 0) spawnSparks(s, e.x, e.y - 10, 3, '#fde047');
       if (boss && dealt > 0) s.selfTankBossDmg.set(e, (s.selfTankBossDmg.get(e) || 0) + dealt);
       if (dealt > 0) addCalorie(s, 3);
     }
@@ -831,11 +902,10 @@
       if (!stateLegal(s)) return;
       const pn = s.punches[i];
       pn.age += dt;
-      // Continuously anchored to Choji's live body!
       pn.ox = s.owner.x;
       pn.oy = s.owner.y;
       const prog = clamp(pn.age / pn.dur, 0, 1);
-      pn.curAng = pn.baseAng - 1.12 + prog * 2.24; // True 130° sweeping arc!
+      pn.curAng = pn.baseAng - 1.12 + prog * 2.24;
       if (pn.age >= pn.dur) { s.punches.splice(i, 1); continue; }
 
       if (!pn.hitDone && prog >= 0.42) {
@@ -861,8 +931,10 @@
         }
         const sx = firstHit ? firstHit.x : (pn.ox + Math.cos(pn.baseAng) * pn.sweepR * 0.72);
         const sy = firstHit ? firstHit.y : (pn.oy + Math.sin(pn.baseAng) * pn.sweepR * 0.72);
+        spawnSparks(s, sx, sy - 10, 7, pn.bGlow ? '#f472b6' : '#fde047');
+        spawnPoof(s, sx, sy - 8, 0.85);
         s.bursts.push({
-          x: sx, y: sy, r: 58, age: 0, ttl: 0.24,
+          x: sx, y: sy, r: 62, age: 0, ttl: 0.26,
           color: pn.bGlow ? '#f472b6' : (pn.rage ? '#ef4444' : '#fb923c'),
           ring: '#fde047', kind: 'punch',
         });
@@ -895,7 +967,7 @@
         k.seen.add(hitEnemy);
         const dealt = dealDamage(s, hitEnemy, k.dmg, k.move, { bossMul: 0.34, kx: k.vx, ky: k.vy, kb: 0 });
         if (!stateLegal(s)) return;
-        if (dealt > 0) addCalorie(s, 3);
+        if (dealt > 0) { addCalorie(s, 3); spawnSparks(s, hitEnemy.x, hitEnemy.y - 8, 3, k.butterfly ? '#f472b6' : '#fde047'); }
 
         const spR = k.splashR || (k.butterfly ? 46 : 0);
         if (spR > 0) {
@@ -933,12 +1005,20 @@
       if (!stateLegal(s)) return;
       const t = s.tanks[i];
       t.age += dt;
-      t.spin += dt * 15;
       if (t.age >= t.ttl) { s.tanks.splice(i, 1); continue; }
-      t.history.push({ x: t.x, y: t.y });
-      if (t.history.length > 10) t.history.shift();
 
-      let nx = t.x + t.vx * dt, ny = t.y + t.vy * dt, bounced = false;
+      const dx = t.vx * dt, dy = t.vy * dt;
+      t.roll += Math.hypot(dx, dy) * 0.095;
+      t.dirX = t.vx / Math.max(1, t.speed);
+      t.dirY = t.vy / Math.max(1, t.speed);
+
+      t.dustCd -= dt;
+      if (t.dustCd <= 0) {
+        t.dustCd = 0.10;
+        spawnDust(s, t.x - t.dirX * 16, t.y + 4 - t.dirY * 10, 2, '#d6c1a3');
+      }
+
+      let nx = t.x + dx, ny = t.y + dy, bounced = false;
       if (G.World?.isWall?.(nx, t.y)) { t.vx = -t.vx; bounced = true; nx = t.x; }
       if (G.World?.isWall?.(t.x, ny)) { t.vy = -t.vy; bounced = true; ny = t.y; }
       t.x = nx; t.y = ny;
@@ -952,14 +1032,15 @@
         t.vx = Math.cos(a) * t.speed; t.vy = Math.sin(a) * t.speed;
       }
 
-      // Cross-clash shockwave when Father Choza tank intersects Choji's rolling self-tank!
       if (s.selfTankTimer > 0 && dist(s.owner.x, s.owner.y, t.x, t.y) <= s.selfTankR + t.r + 22) {
         if (s.clock >= (s.tankClashCd.get(t.id) || 0)) {
           s.tankClashCd.set(t.id, s.clock + 1.4);
           const mx = (s.owner.x + t.x) * 0.5, my = (s.owner.y + t.y) * 0.5;
           playSfx(s, 'hit');
-          s.bursts.push({ x: mx, y: my, r: 180, age: 0, ttl: 0.36, color: '#f97316', ring: '#fef08a', kind: 'tank-impact' });
-          for (const e of enemiesIn(mx, my, 180)) {
+          spawnSparks(s, mx, my - 10, 12, '#fde047');
+          spawnPoof(s, mx, my, 1.25);
+          s.bursts.push({ x: mx, y: my, r: 185, age: 0, ttl: 0.38, color: '#f97316', ring: '#fef08a', kind: 'tank-impact' });
+          for (const e of enemiesIn(mx, my, 185)) {
             if (!stateLegal(s)) return;
             dealDamage(s, e, Math.round(t.dmg * 1.25), t.move, { bossMul: 0.18, bossCapFrac: 0.06 });
           }
@@ -998,7 +1079,6 @@
       if (p.age < 0) continue;
       if (p.age >= p.ttl) { s.palms.splice(i, 1); continue; }
 
-      // Clap anchor tracks right in front of Choji's live body!
       const tx = s.owner.x + Math.cos(p.aim) * p.reach;
       const ty = s.owner.y + Math.sin(p.aim) * p.reach;
       p.tx = tx; p.ty = ty;
@@ -1007,8 +1087,10 @@
         p.clapped = true;
         s.impactFrame = Math.max(s.impactFrame, 0.06);
         playSfx(s, 'hit');
+        spawnPoof(s, tx, ty - 12, 1.35, p.bGlow ? '#fdf2f8' : '#f8fafc');
+        spawnSparks(s, tx, ty - 12, 10, '#fef08a');
         s.bursts.push({
-          x: tx, y: ty, r: p.r, age: 0, ttl: 0.36,
+          x: tx, y: ty, r: p.r, age: 0, ttl: 0.40,
           color: p.bGlow ? '#f472b6' : (p.over ? '#ef4444' : '#fb923c'),
           ring: '#fef08a', kind: 'palm-clap',
         });
@@ -1042,6 +1124,12 @@
       st.age += dt;
       if (st.age >= st.ttl) { s.stomps.splice(i, 1); continue; }
 
+      // Keep impact anchored around Giant Choji's body!
+      if (!st.impacted) {
+        st.tx = s.owner.x + Math.cos(st.ang) * st.dist;
+        st.ty = s.owner.y + Math.sin(st.ang) * st.dist * 0.85;
+      }
+
       for (const rk of st.rocks) {
         rk.x += rk.vx * dt; rk.y += rk.vy * dt;
         rk.vz -= 680 * dt; rk.z = Math.max(0, rk.z + rk.vz * dt);
@@ -1051,11 +1139,14 @@
       if (!st.impacted && st.age >= st.impactAt) {
         st.impacted = true;
         st.rocks = makeRocks(10);
-        s.impactFrame = Math.max(s.impactFrame, st.isFinisher ? 0.14 : 0.09);
+        s.impactFrame = Math.max(s.impactFrame, st.isBoth ? 0.14 : 0.09);
         playSfx(s, 'hit');
+        spawnPoof(s, st.tx, st.ty - 6, 1.55, '#e7e5e4');
+        spawnDust(s, st.tx, st.ty, 9, '#d6c1a3');
+        spawnSparks(s, st.tx, st.ty - 10, 12, st.isChoza ? '#fde047' : '#f472b6');
         s.bursts.push({
-          x: st.tx, y: st.ty, r: st.r, age: 0, ttl: 0.50,
-          color: st.isChoza ? '#b45309' : '#ea580c',
+          x: st.tx, y: st.ty, r: st.r, age: 0, ttl: 0.54,
+          color: st.isChoza ? '#d97706' : '#ea580c',
           ring: st.isChoza ? '#fde047' : '#f472b6', kind: 'stomp',
         });
         const targets = enemiesIn(st.tx, st.ty, st.r);
@@ -1100,19 +1191,40 @@
     const dx = owner.x - s.prevX, dy = owner.y - s.prevY;
     const moved = Math.hypot(dx, dy);
     s.moving = moved > 0.35;
-    if (moved > 0.5) s.aim = Math.atan2(dy, dx);
+    if (moved > 0.45) {
+      s.aim = Math.atan2(dy, dx);
+      // Smooth normalized movement direction for true 3D axial boulder rolling
+      const ndx = dx / moved, ndy = dy / moved;
+      s.moveDirX += (ndx - s.moveDirX) * 0.35;
+      s.moveDirY += (ndy - s.moveDirY) * 0.35;
+      const ml = Math.hypot(s.moveDirX, s.moveDirY) || 1;
+      s.moveDirX /= ml; s.moveDirY /= ml;
+      s.selfTankRoll += moved * 0.095;
+    } else if (s.selfTankTimer > 0) {
+      s.selfTankRoll += dt * 3.8; // Idle charge-spin when player pauses briefly
+    }
     s.prevX = owner.x; s.prevY = owner.y;
 
     if (s.pose) { s.pose.age += dt; if (s.pose.age >= s.pose.ttl) s.pose = null; }
     if (s.chipRageTimer > 0) s.chipRageTimer = Math.max(0, s.chipRageTimer - dt);
-    if (s.titanTimer > 0) s.titanTimer = Math.max(0, s.titanTimer - dt);
     if (s.overloadTimer > 0) s.overloadTimer = Math.max(0, s.overloadTimer - dt);
     if (s.impactFrame > 0) s.impactFrame = Math.max(0, s.impactFrame - dt);
 
-    // True 6.0s Butterfly Mode timer + climactic Butterfly Bullet Bombing finisher!
+    // Towering 2.65x Giant stomp dust footsteps!
+    if (s.titanTimer > 0) {
+      s.titanTimer = Math.max(0, s.titanTimer - dt);
+      if (s.moving) {
+        s.titanStepCd -= dt;
+        if (s.titanStepCd <= 0) {
+          s.titanStepCd = 0.28;
+          spawnDust(s, owner.x, owner.y + 4, 4, '#d6c1a3');
+        }
+      }
+    }
+
     if (s.butterflyTimer > 0) {
       s.butterflyTimer = Math.max(0, s.butterflyTimer - dt);
-      if (Math.random() < dt * 15) spawnPetals(s, owner.x, owner.y - 20, 1, 44);
+      if (Math.random() < dt * 16) spawnPetals(s, owner.x, owner.y - 24, 1, 52);
       if (!s.butterflyFinisherDone && s.butterflyTimer <= 0.65 && s.butterflyMove) {
         s.butterflyFinisherDone = true;
         const p = profile(owner, s.butterflyMove);
@@ -1169,10 +1281,16 @@
       s.pillBeams[i].age += dt;
       if (s.pillBeams[i].age >= s.pillBeams[i].ttl) s.pillBeams.splice(i, 1);
     }
+    for (let i = s.particles.length - 1; i >= 0; i--) {
+      const pt = s.particles[i];
+      pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      pt.vx *= 0.92; pt.vy *= 0.92;
+      if (pt.age >= pt.life) s.particles.splice(i, 1);
+    }
     for (let i = s.petals.length - 1; i >= 0; i--) {
       const pt = s.petals[i];
       pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-      pt.vx *= 0.96; pt.vy *= 0.96;
+      pt.vx *= 0.95; pt.vy *= 0.95;
       if (pt.age >= pt.ttl) s.petals.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
@@ -1181,192 +1299,294 @@
     }
   }
 
-  // --- Layered 2.5D Rendering (Read-Only, using dedicated Sprite Props!) ---
+  // --- Cel-Shaded Curved Expanding Arm Renderer (ALWAYS anchored cleanly into Choji's shoulder & prop cuff!) ---
+  function drawCelArm(ctx, x0, y0, x1, y1, w0, w1, curveOffset, opts = {}) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const cx = (x0 + x1) * 0.5 + nx * curveOffset;
+    const cy = (y0 + y1) * 0.5 + ny * curveOffset;
+    const wm = (w0 + w1) * 0.52;
+
+    const cStart = opts.bGlow ? '#ec4899' : (opts.over ? '#b91c1c' : '#b91c1c');
+    const cMid = opts.bGlow ? '#fbcfe8' : (opts.over ? '#fb923c' : '#f4b894');
+    const cShadow = opts.bGlow ? '#be185d' : (opts.over ? '#9a3412' : '#c97f5a');
+
+    ctx.save();
+    // Solid opaque arm so background grass doesn't ghost through mid-swing
+    ctx.globalAlpha = 1;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Closed rounded-cap arm silhouette drawn BEFORE ink outline (zero red button dot!)
+    ctx.beginPath();
+    ctx.arc(x0, y0, w0 * 0.92, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.quadraticCurveTo(cx - nx * wm, cy - ny * wm, x1 - nx * w1, y1 - ny * w1);
+    ctx.lineTo(x1 + nx * w1, y1 + ny * w1);
+    ctx.quadraticCurveTo(cx + nx * wm, cy + ny * wm, x0 + nx * w0, y0 + ny * w0);
+    ctx.closePath();
+
+    // Base cel-shaded gradient from shoulder armor -> sunlit skin -> wrist cuff
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, cStart);
+    g.addColorStop(0.24, cStart);
+    g.addColorStop(0.34, cMid);
+    g.addColorStop(0.84, cMid);
+    g.addColorStop(1, cShadow);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Inner cel shadow band along bottom edge for real cylindrical volume
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = cShadow;
+    ctx.lineWidth = Math.max(4, w1 * 0.55);
+    ctx.globalAlpha = 0.52;
+    ctx.beginPath();
+    ctx.moveTo(x0 - nx * (w0 * 0.72), y0 - ny * (w0 * 0.72));
+    ctx.quadraticCurveTo(cx - nx * (wm * 0.72), cy - ny * (wm * 0.72), x1 - nx * (w1 * 0.72), y1 - ny * (w1 * 0.72));
+    ctx.stroke();
+
+    // Specular highlight ridge along upper sunlit side
+    ctx.strokeStyle = 'rgba(255, 250, 240, 0.58)';
+    ctx.lineWidth = Math.max(2, w1 * 0.20);
+    ctx.globalAlpha = 0.70;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * (w0 * 0.36), y0 + ny * (w0 * 0.36));
+    ctx.quadraticCurveTo(cx + nx * (wm * 0.36), cy + ny * (wm * 0.36), x1 + nx * (w1 * 0.36), y1 + ny * (w1 * 0.36));
+    ctx.stroke();
+    ctx.restore();
+
+    // Crisp dark manga ink outline wrapping smoothly around shoulder cap (no flat edge, no red dot!)
+    ctx.strokeStyle = '#3b150c';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(x0, y0, w0 * 0.92, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.quadraticCurveTo(cx - nx * wm, cy - ny * wm, x1 - nx * w1, y1 - ny * w1);
+    ctx.moveTo(x0 + nx * w0, y0 + ny * w0);
+    ctx.quadraticCurveTo(cx + nx * wm, cy + ny * wm, x1 + nx * w1, y1 + ny * w1);
+    ctx.stroke();
+
+    // Gold trim seam on shoulder samurai armor sleeve
+    const sx = x0 + dx * 0.22, sy = y0 + dy * 0.22;
+    const sw = w0 + (w1 - w0) * 0.22;
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(sx + nx * sw, sy + ny * sw);
+    ctx.lineTo(sx - nx * sw, sy - ny * sw);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // --- High-Craft 2.5D Ground Rendering (Naruto v6 Perspective: ry = rx * 0.64) ---
   function drawGround(ctx, s) {
     const owner = s.owner;
 
-    // 1. Calorie Ring under Choji
+    // 1. Subtle 2.5D Calorie Aura & Soft Glowing Arc under Choji
     if (s.pillTier > 0 || s.calorie > 0 || s.butterflyTimer > 0) {
       const frac = clamp(s.calorie / 100, 0, 1);
       const col = s.butterflyTimer > 0 ? '#f472b6'
         : s.overloadTimer > 0 ? (s.overloadTier >= 3 ? '#ef4444' : s.overloadTier === 2 ? '#eab308' : '#22c55e')
           : '#fb923c';
-      const rr = Math.round(32 * s.sizeScale);
+      const rr = Math.round(28 * Math.min(2.1, s.sizeScale));
       ctx.save();
       ctx.translate(owner.x, owner.y + 4);
-      ctx.strokeStyle = 'rgba(255,255,255,0.20)';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.56, 0, 0, TAU); ctx.stroke();
+      const aura = ctx.createRadialGradient(0, 0, rr * 0.2, 0, 0, rr * 1.15);
+      aura.addColorStop(0, 'rgba(0,0,0,0)');
+      aura.addColorStop(0.75, s.butterflyTimer > 0 ? 'rgba(244,114,182,0.18)' : 'rgba(251,146,60,0.14)');
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.ellipse(0, 0, rr * 1.15, rr * 0.62, 0, 0, TAU); ctx.fill();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.50, 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = col;
-      ctx.lineWidth = s.overloadTimer > 0 || s.butterflyTimer > 0 ? 4.4 : 3.4;
+      ctx.lineWidth = s.overloadTimer > 0 || s.butterflyTimer > 0 ? 3.2 : 2.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(0, 0, rr, rr * 0.56, 0, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * (s.overloadTimer > 0 || s.butterflyTimer > 0 ? 1 : frac));
+      ctx.ellipse(0, 0, rr, rr * 0.50, 0, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * (s.overloadTimer > 0 || s.butterflyTimer > 0 ? 1 : frac));
       ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Plowed Dirt Trenches under Choji's Self-Tank & Choza Tank
-    const drawTrench = (hist, r, flame) => {
-      if (hist.length < 3) return;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = flame ? 'rgba(220, 38, 38, 0.36)' : 'rgba(92, 52, 24, 0.38)';
-      ctx.lineWidth = r * 0.85;
-      ctx.beginPath(); ctx.moveTo(hist[0].x, hist[0].y + 8);
-      for (let j = 1; j < hist.length; j++) ctx.lineTo(hist[j].x, hist[j].y + 8);
-      ctx.stroke();
-      ctx.restore();
-    };
-    if (s.selfTankTimer > 0) drawTrench(s.selfTankHistory, s.selfTankR, s.overloadTimer > 0 || s.butterflyTimer > 0);
-    for (const t of s.tanks) drawTrench(t.history, t.r, t.flame);
-
-    // 3. Fiery Scorch Patches
+    // 2. Fiery Scorch Patches (soft glowing embers)
     for (const sc of s.scorches) {
       const a = clamp(1 - sc.age / sc.ttl, 0, 1);
       ctx.save();
-      ctx.globalAlpha = a * 0.42;
+      ctx.globalAlpha = a * 0.36;
       const g = ctx.createRadialGradient(sc.x, sc.y, 4, sc.x, sc.y, sc.r);
-      g.addColorStop(0, '#fde047'); g.addColorStop(0.5, '#ef4444'); g.addColorStop(1, 'rgba(153, 27, 27, 0)');
+      g.addColorStop(0, '#fde047'); g.addColorStop(0.45, '#ef4444'); g.addColorStop(1, 'rgba(153, 27, 27, 0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(sc.x, sc.y, sc.r, sc.r * 0.68, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sc.x, sc.y, sc.r, sc.r * 0.60, 0, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
-    // 4. Super Expansion Giant Fissure Canyons
+    // 3. Lv.8 Super Expansion 2.5D Fissure Canyons & Crushed Crater Shadow
     for (const st of s.stomps) {
       if (st.delay > 0) continue;
       ctx.save();
       if (!st.impacted) {
         const p = clamp(st.age / st.impactAt, 0, 1);
-        ctx.fillStyle = st.isChoza ? 'rgba(42, 18, 6, 0.40)' : 'rgba(28, 10, 22, 0.42)';
-        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * (0.6 + 0.4 * p), st.r * 0.44 * (0.6 + 0.4 * p), 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = st.isChoza ? '#fbbf24' : '#f472b6';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r, st.r * 0.62, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = st.isChoza ? 'rgba(251, 191, 36, 0.55)' : 'rgba(244, 114, 182, 0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([12, 8]);
+        ctx.lineDashOffset = -s.clock * 90;
+        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * (1.05 - p * 0.15), st.r * 0.62 * (1.05 - p * 0.15), 0, 0, TAU); ctx.stroke();
       } else {
         const fade = clamp(1 - (st.age - st.impactAt) / (st.ttl - st.impactAt), 0, 1);
-        ctx.globalAlpha = fade * 0.88;
-        ctx.fillStyle = 'rgba(39, 15, 8, 0.62)';
-        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.56, st.r * 0.36, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = fade * 0.85;
+        const cr = ctx.createRadialGradient(st.tx, st.ty, 6, st.tx, st.ty, st.r * 0.66);
+        cr.addColorStop(0, 'rgba(24, 10, 6, 0.72)');
+        cr.addColorStop(0.65, 'rgba(42, 18, 10, 0.36)');
+        cr.addColorStop(1, 'rgba(42, 18, 10, 0)');
+        ctx.fillStyle = cr;
+        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.66, st.r * 0.42, 0, 0, TAU); ctx.fill();
         for (const pts of st.cracks) {
-          ctx.strokeStyle = '#431407'; ctx.lineWidth = 5;
+          ctx.strokeStyle = '#3b150c'; ctx.lineWidth = 4.6;
           ctx.beginPath(); ctx.moveTo(st.tx + pts[0].x, st.ty + pts[0].y);
           for (let j = 1; j < pts.length; j++) ctx.lineTo(st.tx + pts[j].x, st.ty + pts[j].y);
           ctx.stroke();
-          ctx.strokeStyle = st.isChoza ? '#fbbf24' : '#f472b6'; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.strokeStyle = st.isChoza ? '#fbbf24' : '#f472b6'; ctx.lineWidth = 2.0; ctx.stroke();
         }
       }
       ctx.restore();
     }
 
-    // 5. Giant Butterfly Impact Emblem Crater
+    // 4. Lv.6 Butterfly Chakra Vortex (Naruto v6 style 2.5D counter-rotating dashed rings — NO flat white wireframes!)
     for (const b of s.butterflies) {
-      const fade = clamp(1 - b.age / b.ttl, 0, 1);
+      const p = clamp(b.age / b.ttl, 0, 1);
+      const fade = 1 - p;
+      const curR = b.outerR * (0.45 + 0.55 * (1 - Math.pow(1 - Math.min(1, p * 2.2), 2.5)));
       ctx.save();
       ctx.translate(b.tx, b.ty);
-      ctx.globalAlpha = fade * 0.68;
-      const g = ctx.createRadialGradient(0, 0, 12, 0, 0, b.outerR);
-      g.addColorStop(0, 'rgba(244, 114, 182, 0.60)');
-      g.addColorStop(0.55, 'rgba(219, 39, 119, 0.25)');
-      g.addColorStop(1, 'rgba(219, 39, 119, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, 0, b.outerR, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(253, 242, 248, 0.85)';
-      ctx.lineWidth = 3.8;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(side * b.coreR * 0.55, -b.coreR * 0.78, side * b.coreR * 1.15, -b.coreR * 0.32, side * b.coreR * 0.85, b.coreR * 0.14);
-        ctx.bezierCurveTo(side * b.coreR * 0.55, b.coreR * 0.42, side * b.coreR * 0.22, b.coreR * 0.22, 0, 0);
-        ctx.stroke();
-      }
+
+      // Soft radial magenta-violet floor wash
+      const wash = ctx.createRadialGradient(0, 0, 10, 0, 0, curR);
+      wash.addColorStop(0, `rgba(253, 242, 248, ${fade * 0.42})`);
+      wash.addColorStop(0.38, `rgba(236, 72, 153, ${fade * 0.28})`);
+      wash.addColorStop(0.75, `rgba(162, 28, 175, ${fade * 0.14})`);
+      wash.addColorStop(1, 'rgba(162, 28, 175, 0)');
+      ctx.fillStyle = wash;
+      ctx.beginPath(); ctx.ellipse(0, 0, curR, curR * 0.64, 0, 0, TAU); ctx.fill();
+
+      // Dual counter-rotating 2.5D dashed chakra wind ellipses!
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(244, 114, 182, ${fade * 0.85})`;
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([16, 12]);
+      ctx.lineDashOffset = -s.clock * 155;
+      ctx.beginPath(); ctx.ellipse(0, 0, curR * 0.92, curR * 0.92 * 0.64, 0, 0, TAU); ctx.stroke();
+
+      ctx.strokeStyle = `rgba(255, 255, 255, ${fade * 0.78})`;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([10, 14]);
+      ctx.lineDashOffset = s.clock * 120;
+      ctx.beginPath(); ctx.ellipse(0, 0, curR * 0.60, curR * 0.60 * 0.64, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Shattered Armor Debuff — subtle glowing 2.5D ring under enemy feet (NO crude orange X!)
+    for (const e of s.shatterList) {
+      if (!targetable(e)) continue;
+      const rr = (e.r || 14) + 6;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = s.clock * 36;
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 3, rr, rr * 0.56, 0, 0, TAU); ctx.stroke();
       ctx.restore();
     }
   }
 
+  // --- High-Craft Air VFX & Body-Anchored Props ---
   function drawAir(ctx, s) {
     const owner = s.owner;
     const art = G.ChojiArt;
+    const sc = s.sizeScale || 1;
+    // Actual sprite height is ~64*sc with anchor at feet; shoulders sit at ~26*sc above feet!
+    const shOffY = -Math.round(25 * Math.min(2.65, sc));
+    const shOffX = Math.round(18 * Math.min(2.65, sc));
 
-    // 1. BBQ Meat & Potato Chip Pickups on ground (using `forms.food` prop!)
+    // 1. BBQ Meat & Potato Chip Pickups with soft contact glow
     for (const f of s.foods) {
       const bob = Math.sin(s.clock * 4 + f.bobPhase) * 4;
       ctx.save();
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.26)';
-      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 18, 9, 0, 0, TAU); ctx.fill();
+      const fg = ctx.createRadialGradient(f.x, f.y + 6, 2, f.x, f.y + 6, 22);
+      fg.addColorStop(0, 'rgba(253, 224, 71, 0.36)'); fg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 22, 11, 0, 0, TAU); ctx.fill();
       ctx.restore();
-      const drew = art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 40);
-      if (!drew) {
-        ctx.save();
-        ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(f.x, f.y - 10 + bob, 11, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
+      art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
     }
 
-    // 2. Lv.1 Giant Arm Sweeping Fist attached to Choji's body (using `forms.fist` prop!)
+    // 2. Lv.1 Body-Anchored Expanding Giant Arm Sweep (Cel-shaded curved arm + crescent slash + fist prop!)
     for (const pn of s.punches) {
       const prog = clamp(pn.age / pn.dur, 0, 1);
-      const fade = prog > 0.75 ? clamp(1 - (prog - 0.75) / 0.25, 0, 1) : 1;
-      const reach = pn.sweepR * (0.45 + 0.52 * Math.sin(Math.min(1, prog * 1.4) * Math.PI * 0.5));
+      const fade = prog > 0.72 ? clamp(1 - (prog - 0.72) / 0.28, 0, 1) : 1;
+      const extend = Math.sin(Math.min(1, prog * 1.15) * Math.PI);
+      const reach = pn.sweepR * (0.28 + 0.72 * Math.max(0.35, extend));
       const fx = pn.ox + Math.cos(pn.curAng) * reach;
-      const fy = pn.oy - 14 + Math.sin(pn.curAng) * reach;
-      const shX = pn.ox + Math.cos(pn.curAng) * 8;
-      const shY = pn.oy - 14 + Math.sin(pn.curAng) * 8;
-      const endX = fx - Math.cos(pn.curAng) * (pn.fistSize * 0.26);
-      const endY = fy - Math.sin(pn.curAng) * (pn.fistSize * 0.26);
-      const nx = -Math.sin(pn.curAng), ny = Math.cos(pn.curAng);
-      const wStart = 7, wEnd = Math.max(12, pn.fistSize * 0.20);
+      const fy = pn.oy + shOffY + Math.sin(pn.curAng) * reach;
+      const shX = pn.ox + Math.cos(pn.baseAng + Math.PI * 0.5) * Math.min(18, shOffX * 0.45);
+      const shY = pn.oy + shOffY;
+      const wristX = fx - Math.cos(pn.curAng) * (pn.fistSize * 0.28);
+      const wristY = fy - Math.sin(pn.curAng) * (pn.fistSize * 0.28);
+
+      // Soft 2.5D shadow under giant fist
       ctx.save();
-      ctx.globalAlpha = fade * 0.94;
-      // Tapered muscular forearm connecting Choji's body cleanly into the giant fist cuff!
-      const ag = ctx.createLinearGradient(shX, shY, endX, endY);
-      ag.addColorStop(0, pn.bGlow ? '#f472b6' : '#dc2626');
-      ag.addColorStop(0.55, pn.bGlow ? '#fbcfe8' : (pn.rage ? '#fb923c' : '#f5c29b'));
-      ag.addColorStop(1, pn.bGlow ? '#ec4899' : '#dc2626');
-      ctx.fillStyle = ag;
-      ctx.strokeStyle = '#431407';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(shX + nx * wStart, shY + ny * wStart);
-      ctx.lineTo(endX + nx * wEnd, endY + ny * wEnd);
-      ctx.lineTo(endX - nx * wEnd, endY - ny * wEnd);
-      ctx.lineTo(shX - nx * wStart, shY - ny * wStart);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Swing arc trail
-      ctx.strokeStyle = pn.bGlow ? 'rgba(244, 114, 182, 0.55)' : (pn.rage ? 'rgba(250, 204, 21, 0.65)' : 'rgba(254, 215, 170, 0.52)');
-      ctx.lineWidth = 9 * fade;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(pn.ox, pn.oy - 14, reach * 0.88, pn.baseAng - 1.1, pn.curAng); ctx.stroke();
+      ctx.fillStyle = `rgba(12, 10, 18, ${0.28 * fade})`;
+      ctx.beginPath(); ctx.ellipse(fx, fy + 18, pn.fistSize * 0.42, pn.fistSize * 0.18, 0, 0, TAU); ctx.fill();
       ctx.restore();
-      const drew = art?.drawProp?.(ctx, 'fist', fx, fy, pn.fistSize, { rot: pn.curAng, alpha: fade });
-      if (!drew) {
-        ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = pn.bGlow ? '#f472b6' : '#fb923c';
-        ctx.strokeStyle = pn.rage ? '#fde047' : '#431407';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(fx, fy, pn.fistSize * 0.42, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.restore();
+
+      // Multi-layer crescent wind-shear slash trail
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.65;
+      ctx.strokeStyle = pn.bGlow ? '#f472b6' : (pn.rage ? '#ef4444' : '#fb923c');
+      ctx.lineWidth = Math.max(10, pn.fistSize * 0.24) * fade;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(pn.ox, pn.oy + shOffY, reach * 0.92, pn.baseAng - 1.15, pn.curAng); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2 * fade;
+      ctx.beginPath(); ctx.arc(pn.ox, pn.oy + shOffY, reach * 0.98, Math.max(pn.baseAng - 1.1, pn.curAng - 0.85), pn.curAng); ctx.stroke();
+      ctx.restore();
+
+      // True body-anchored cel-shaded expanding arm!
+      drawCelArm(ctx, shX, shY, wristX, wristY, 9 * Math.min(1.6, sc), Math.max(14, pn.fistSize * 0.22), 14, {
+        bGlow: pn.bGlow, over: pn.flame || pn.rage, alpha: fade,
+      });
+
+      // Motion afterimage fist trail
+      if (prog > 0.15) {
+        const backAng = pn.curAng - 0.24;
+        art?.drawProp?.(ctx, 'fist', pn.ox + Math.cos(backAng) * reach, pn.oy + shOffY + Math.sin(backAng) * reach, pn.fistSize * 0.94, { rot: backAng, alpha: fade * 0.28 });
       }
+      art?.drawProp?.(ctx, 'fist', fx, fy, pn.fistSize, { rot: pn.curAng, alpha: fade });
     }
 
     // 3. Lv.1 Bouncing Shattered Rock Shards
     for (const k of s.kunais) {
       ctx.save();
       if (k.trail.length > 1) {
-        ctx.strokeStyle = k.butterfly ? 'rgba(244, 114, 182, 0.65)' : (k.rage ? 'rgba(250, 204, 21, 0.72)' : 'rgba(251, 146, 60, 0.52)');
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = k.butterfly ? 'rgba(244, 114, 182, 0.72)' : (k.rage ? 'rgba(250, 204, 21, 0.78)' : 'rgba(251, 146, 60, 0.58)');
         ctx.lineWidth = Math.max(3, k.width * 0.42); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(k.trail[0].x, k.trail[0].y);
         for (let j = 1; j < k.trail.length; j++) ctx.lineTo(k.trail[j].x, k.trail[j].y);
         ctx.lineTo(k.x, k.y); ctx.stroke();
       }
+      ctx.restore();
+      ctx.save();
       ctx.translate(k.x, k.y); ctx.rotate(k.spin);
       const sz = Math.max(8, k.width * 0.72);
       ctx.fillStyle = k.butterfly ? '#f472b6' : (k.rage ? '#f59e0b' : '#a8a29e');
-      ctx.strokeStyle = k.rage ? '#fef08a' : '#292524'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = k.rage ? '#fef08a' : '#292524'; ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(sz * 1.1, 0); ctx.lineTo(sz * 0.3, -sz * 0.85); ctx.lineTo(-sz * 0.9, -sz * 0.45);
       ctx.lineTo(-sz * 0.75, sz * 0.65); ctx.lineTo(sz * 0.4, sz * 0.82); ctx.closePath();
@@ -1374,22 +1594,12 @@
       ctx.restore();
     }
 
-    // 4. Father Choza Companion Tank (uses `forms.boulder` prop with gold tint!)
+    // 4. Father Choza Companion Tank with TRUE 3D Axial Rolling!
     for (const t of s.tanks) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
-      ctx.beginPath(); ctx.arc(t.x, t.y - 10, t.r * 1.15, 0, TAU); ctx.fill();
-      ctx.restore();
-      const drew = art?.drawProp?.(ctx, 'boulder', t.x, t.y - 10, t.r * 2.1, { rot: t.spin });
-      if (!drew) {
-        ctx.save();
-        ctx.fillStyle = '#b45309'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(t.x, t.y - 10, t.r * 0.9, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
+      art?.drawRollingBoulder?.(ctx, t.x, t.y, t.r * 2.1, t.roll, t.dirX, t.dirY, { isChoza: true, flame: t.flame });
     }
 
-    // 5. Lv.4 Shoulder-Extended Dual 5-Finger Super Open Hand Slap (using `forms.palm` prop!)
+    // 5. Lv.4 Dual Curved Shoulder-Extended Super Open Hand Slap!
     for (const p of s.palms) {
       if (p.age < 0) continue;
       const t = clamp(p.age / p.clapAt, 0, 1);
@@ -1403,138 +1613,148 @@
       for (const side of [-1, 1]) {
         const px = cx + Math.cos(perp) * side * gap;
         const py = cy + Math.sin(perp) * side * gap;
-        const shX = owner.x + Math.cos(perp) * side * 14;
-        const shY = owner.y - 16 + Math.sin(perp) * side * 12;
+        const shX = owner.x + Math.cos(perp) * side * Math.round(16 * Math.min(2.0, sc));
+        const shY = owner.y + shOffY + Math.sin(perp) * side * 8;
         const armAng = Math.atan2(py - shY, px - shX);
-        const endX = px - Math.cos(armAng) * (palmSize * 0.24);
-        const endY = py - Math.sin(armAng) * (palmSize * 0.24);
-        const nx = -Math.sin(armAng), ny = Math.cos(armAng);
-        const wStart = 6, wEnd = Math.max(10, palmSize * 0.14);
-        // Tapered muscular forearm connecting shoulder into wrist guard!
-        ctx.save();
-        ctx.globalAlpha = fade * 0.92;
-        const pg = ctx.createLinearGradient(shX, shY, endX, endY);
-        pg.addColorStop(0, p.bGlow ? '#f472b6' : '#dc2626');
-        pg.addColorStop(0.55, p.bGlow ? '#fbcfe8' : (p.over ? '#fb923c' : '#f5c29b'));
-        pg.addColorStop(1, p.bGlow ? '#ec4899' : '#dc2626');
-        ctx.fillStyle = pg;
-        ctx.strokeStyle = '#431407';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(shX + nx * wStart, shY + ny * wStart);
-        ctx.lineTo(endX + nx * wEnd, endY + ny * wEnd);
-        ctx.lineTo(endX - nx * wEnd, endY - ny * wEnd);
-        ctx.lineTo(shX - nx * wStart, shY - ny * wStart);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-        // Original forms.palm has wrist at bottom-left and fingers pointing -PI/4 (up-right).
-        // Rotate by armAng + PI/4 (normal) or flipY & armAng - PI/4 (mirror) so wrist connects directly to arm!
-        const drew = art?.drawProp?.(ctx, 'palm', px, py, palmSize, {
+        const wristX = px - Math.cos(armAng) * (palmSize * 0.25);
+        const wristY = py - Math.sin(armAng) * (palmSize * 0.25);
+
+        // Soft curved shoulder arm arching outward naturally!
+        drawCelArm(ctx, shX, shY, wristX, wristY, 8 * Math.min(1.6, sc), Math.max(12, palmSize * 0.14), side * -32, {
+          bGlow: p.bGlow, over: p.over, alpha: fade,
+        });
+
+        // High-speed approaching afterimage
+        if (t < 0.82) {
+          const agap = gap + p.r * 0.18;
+          const ax = cx + Math.cos(perp) * side * agap;
+          const ay = cy + Math.sin(perp) * side * agap;
+          art?.drawProp?.(ctx, 'palm', ax, ay, palmSize * 0.94, {
+            flipY: side > 0,
+            rot: side > 0 ? armAng - Math.PI * 0.25 : armAng + Math.PI * 0.25,
+            alpha: fade * 0.28,
+          });
+        }
+
+        // Exact verified wrist-to-arm rotation!
+        art?.drawProp?.(ctx, 'palm', px, py, palmSize, {
           flipY: side > 0,
           rot: side > 0 ? armAng - Math.PI * 0.25 : armAng + Math.PI * 0.25,
           alpha: fade,
         });
-        if (!drew) {
-          ctx.save();
-          ctx.globalAlpha = fade;
-          ctx.fillStyle = p.bGlow ? '#f472b6' : '#fb923c'; ctx.strokeStyle = '#431407'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.ellipse(px, py, palmSize * 0.34, palmSize * 0.48, 0, 0, TAU); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
       }
+
       if (p.clapped) {
+        // Additive 2.5D clap impact star flash!
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = fade * 0.92;
-        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5 * fade;
-        const cl = p.r * (0.4 + 0.65 * (1 - fade));
+        const cl = p.r * (0.42 + 0.62 * (1 - fade));
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5 * fade;
         ctx.beginPath(); ctx.moveTo(cx - cl, cy); ctx.lineTo(cx + cl, cy);
-        ctx.moveTo(cx, cy - cl * 0.85); ctx.lineTo(cx, cy + cl * 0.85); ctx.stroke();
+        ctx.moveTo(cx, cy - cl * 0.64); ctx.lineTo(cx, cy + cl * 0.64); ctx.stroke();
         ctx.restore();
       }
     }
 
-    // 6. Lv.5 Orbiting Three Colored Pills + Burning Calorie Flames + Swallow Sky Beam
+    // 6. Lv.5 Luminous Orbiting Three Colored Pills (soft glow + bright core + light ribbon tail!)
     if (s.pillTier > 0) {
       const pills = s.pillTier >= 3 ? ['#22c55e', '#eab308', '#ef4444'] : s.pillTier === 2 ? ['#22c55e', '#eab308'] : ['#22c55e'];
       const nearFull = s.calorie >= 85;
-      const orbR = Math.round((nearFull ? 24 : 38) * s.sizeScale);
-      const spd = nearFull ? 7.5 : 3.2;
+      const orbR = Math.round((nearFull ? 26 : 38) * Math.min(1.9, sc));
+      const spd = nearFull ? 7.2 : 3.0;
+      const oy = owner.y - Math.round(26 * Math.min(2.0, sc));
       ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (let idx = 0; idx < pills.length; idx++) {
         const a = s.clock * spd + (idx * TAU) / pills.length;
         const px = owner.x + Math.cos(a) * orbR;
-        const py = owner.y - 22 + Math.sin(a) * (orbR * 0.52);
-        ctx.fillStyle = pills[idx]; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(px, py, nearFull ? 6.4 : 5.4, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.beginPath(); ctx.arc(px - 1.8, py - 1.8, 1.8, 0, TAU); ctx.fill();
-      }
-      if (s.overloadTimer > 0) {
-        ctx.globalAlpha = 0.68;
-        ctx.fillStyle = s.overloadTier >= 3 ? '#f43f5e' : s.overloadTier === 2 ? '#facc15' : '#4ade80';
-        for (let f = 0; f < 5; f++) {
-          const ph = (s.clock * 4 + f * 1.3) % 1;
-          ctx.beginPath();
-          ctx.ellipse(owner.x + Math.sin(f * 2.1 + s.clock * 5) * 18, owner.y - 8 - ph * 46, 4.5 * (1 - ph * 0.6), 9 * (1 - ph * 0.5), 0, 0, TAU);
-          ctx.fill();
-        }
+        const py = oy + Math.sin(a) * (orbR * 0.48);
+
+        // Luminous trailing arc ribbon
+        ctx.strokeStyle = pills[idx];
+        ctx.lineWidth = 3.0;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.48;
+        ctx.beginPath();
+        ctx.ellipse(owner.x, oy, orbR, orbR * 0.48, 0, a - 0.72, a);
+        ctx.stroke();
+
+        // Soft glowing aura orb + pure white core
+        ctx.globalAlpha = 0.92;
+        const og = ctx.createRadialGradient(px, py, 1, px, py, 13);
+        og.addColorStop(0, '#ffffff');
+        og.addColorStop(0.35, pills[idx]);
+        og.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(px, py, 13, 0, TAU); ctx.fill();
       }
       ctx.restore();
     }
 
+    // 7. Skyward Chakra Pillars (Pill Swallow Beam & Butterfly Vortex Pillar)
     for (const bm of s.pillBeams) {
       const p = clamp(bm.age / bm.ttl, 0, 1);
       ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.82;
-      const bw = (bm.guardian ? 90 : 54) * (1 - p * 0.45);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - p) * 0.78;
+      const bw = (bm.guardian ? 82 : 52) * (1 - p * 0.45);
       const g = ctx.createLinearGradient(bm.x - bw, bm.y, bm.x + bw, bm.y);
       g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.3, bm.color); g.addColorStop(0.5, bm.core);
       g.addColorStop(0.7, bm.color); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(bm.x - bw, bm.y - 420, bw * 2, 430);
-      if (bm.guardian) {
-        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.arc(bm.x, bm.y, 60 + p * 185, 0, TAU); ctx.stroke();
+      ctx.fillRect(bm.x - bw, bm.y - 440, bw * 2, 450);
+      ctx.restore();
+    }
+
+    for (const b of s.butterflies) {
+      const p = clamp(b.age / b.ttl, 0, 1);
+      if (p < 0.75) {
+        const bp = p / 0.75;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = (1 - bp) * 0.65;
+        const bw = (b.isOpening ? 56 : 92) * (1 - bp * 0.4);
+        const bg = ctx.createLinearGradient(b.tx - bw, b.ty, b.tx + bw, b.ty);
+        bg.addColorStop(0, 'rgba(244,114,182,0)');
+        bg.addColorStop(0.35, 'rgba(236,72,153,0.72)');
+        bg.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+        bg.addColorStop(0.65, 'rgba(236,72,153,0.72)');
+        bg.addColorStop(1, 'rgba(244,114,182,0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(b.tx - bw, b.ty - 460, bw * 2, 470);
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    // 7. Visible Shatter Cracked Armor Marks on debuffed foes
-    for (const e of s.shatterList) {
-      if (!targetable(e)) continue;
-      ctx.save();
-      ctx.translate(e.x, e.y - (e.r || 14) - 10);
-      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-7, -7); ctx.lineTo(7, 7); ctx.moveTo(7, -7); ctx.lineTo(-7, 7); ctx.stroke();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 8. Lv.8 Super Expansion: Twin `forms.fist` Prop Slams + Flying Boulders
+    // 8. Lv.8 2.65x Towering Giant Choji Slamming His OWN Twin Fists!
     for (const st of s.stomps) {
       if (st.delay > 0) continue;
       const p = clamp(st.age / st.impactAt, 0, 1);
       const fade = st.impacted ? clamp(1 - (st.age - st.impactAt) / (st.ttl - st.impactAt), 0, 1) : 1;
-      const dropY = st.impacted ? 0 : (1 - p * p) * 240;
-      const fSize = Math.round(st.r * 0.72);
-      for (const side of [-1, 1]) {
-        const fx = st.tx + side * fSize * 0.34;
-        const fy = st.ty - dropY;
-        const drew = art?.drawProp?.(ctx, 'fist', fx, fy, fSize, {
-          rot: Math.PI * 0.5 + side * 0.14,
-          alpha: fade,
+      const fSize = Math.round(Math.min(185, st.r * 0.60));
+      const arms = st.isBoth ? [-1, 1] : [st.side || 1];
+
+      for (const side of arms) {
+        // Real Giant Choji shoulder sockets (feet at owner.y, total height ~64*2.65=170px, shoulders at -25*sc, ±22*sc!)
+        const shX = owner.x + side * Math.round(21 * Math.min(2.65, sc));
+        const shY = owner.y - Math.round(26 * Math.min(2.65, sc));
+        const targetX = st.tx + (st.isBoth ? side * fSize * 0.42 : 0);
+        const targetY = st.ty;
+        const arcLift = st.impacted ? 0 : Math.sin(p * Math.PI) * 95;
+        const fx = st.impacted ? targetX : (shX + (targetX - shX) * (0.25 + 0.75 * p));
+        const fy = st.impacted ? targetY : (shY + (targetY - shY) * (p * p) - arcLift);
+        const armAng = Math.atan2(fy - shY, fx - shX);
+        const wristX = fx - Math.cos(armAng) * (fSize * 0.28);
+        const wristY = fy - Math.sin(armAng) * (fSize * 0.28);
+
+        drawCelArm(ctx, shX, shY, wristX, wristY, 17, Math.max(20, fSize * 0.20), side * -26, {
+          over: st.isChoza, alpha: fade,
         });
-        if (!drew) {
-          ctx.save(); ctx.globalAlpha = fade;
-          ctx.fillStyle = st.isChoza ? '#b45309' : '#fb923c';
-          ctx.strokeStyle = '#431407'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(fx, fy, fSize * 0.42, 0, TAU); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
+        art?.drawProp?.(ctx, 'fist', fx, fy, fSize, { rot: armAng, alpha: fade });
       }
+
+      // 2.5D flying boulders with shadows
       ctx.save(); ctx.globalAlpha = fade;
       for (const rk of st.rocks) {
         const rx = st.tx + rk.x, ry = st.ty + rk.y;
@@ -1548,45 +1768,75 @@
       ctx.restore();
     }
 
-    // 9. Burst Rings & Shockwaves
+    // 9. 2.5D Squashed Shockwave Ellipses (ry = rx * 0.64)
     for (const b of s.bursts) {
       const p = clamp(b.age / b.ttl, 0, 1);
-      const rad = b.r * (0.28 + 0.78 * p);
+      const ease = 1 - Math.pow(1 - p, 2.4);
+      const rad = b.r * (0.24 + 0.76 * ease);
       ctx.save();
-      ctx.globalAlpha = (1 - p) * (b.kind === 'butterfly' ? 0.92 : 0.78);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - p) * (b.kind === 'butterfly' ? 0.88 : 0.76);
       ctx.strokeStyle = b.color;
-      ctx.lineWidth = b.kind === 'butterfly' ? 13 * (1 - p * 0.6) : 5.5 * (1 - p * 0.5);
-      ctx.beginPath(); ctx.arc(b.x, b.y, rad, 0, TAU); ctx.stroke();
+      ctx.lineWidth = (b.kind === 'butterfly' ? 9 : 4.8) * (1 - p * 0.55);
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, rad, rad * 0.64, 0, 0, TAU); ctx.stroke();
       if (b.ring) {
-        ctx.strokeStyle = b.ring; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(b.x, b.y, rad * 0.84, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = b.ring; ctx.lineWidth = 2.2 * (1 - p * 0.4);
+        ctx.beginPath(); ctx.ellipse(b.x, b.y, rad * 0.74, rad * 0.74 * 0.64, 0, 0, TAU); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 10. Butterfly Chakra Petals & Starlight Dust
+    // 10. Fluffy Ninja Smoke Poofs, Dust Wakes & Stretched Sparks
+    for (const pt of s.particles) {
+      const p = clamp(pt.age / pt.life, 0, 1);
+      ctx.save();
+      if (pt.kind === 'smoke') {
+        ctx.globalAlpha = (1 - p) * 0.62;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * (0.7 + p * 0.85), 0, TAU);
+        ctx.fill();
+      } else if (pt.kind === 'spark') {
+        const ang = Math.atan2(pt.vy, pt.vx);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = (1 - p) * 0.92;
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 2.4 * (1 - p * 0.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.lineTo(pt.x - Math.cos(ang) * pt.len, pt.y - Math.sin(ang) * pt.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 11. Starlight Butterfly Chakra Petals
     for (const pt of s.petals) {
       const a = clamp(1 - pt.age / pt.ttl, 0, 1);
       ctx.save();
-      ctx.globalAlpha = a * 0.88;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.90;
       ctx.fillStyle = pt.hue;
-      ctx.beginPath(); ctx.ellipse(pt.x, pt.y, pt.r, pt.r * 0.58, pt.age * 4, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(pt.x, pt.y, pt.r, pt.r * 0.52, pt.age * 4, 0, TAU); ctx.fill();
       if (pt.star) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.35, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+        const sl = pt.r * 1.4;
+        ctx.beginPath(); ctx.moveTo(pt.x - sl, pt.y); ctx.lineTo(pt.x + sl, pt.y);
+        ctx.moveTo(pt.x, pt.y - sl); ctx.lineTo(pt.x, pt.y + sl); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 11. Anime Impact Speed Lines
+    // 12. Brief Anime Impact Speed Lines
     if (s.impactFrame > 0) {
       ctx.save();
-      ctx.globalAlpha = clamp(s.impactFrame * 4.2, 0, 0.52);
-      ctx.strokeStyle = '#fdf2f8'; ctx.lineWidth = 3;
-      for (let k = 0; k < 16; k++) {
-        const a = (k * TAU) / 16 + s.clock * 7;
+      ctx.globalAlpha = clamp(s.impactFrame * 3.8, 0, 0.44);
+      ctx.strokeStyle = '#fdf2f8'; ctx.lineWidth = 2.6;
+      for (let k = 0; k < 14; k++) {
+        const a = (k * TAU) / 14 + s.clock * 7;
         ctx.beginPath();
-        ctx.moveTo(owner.x + Math.cos(a) * 68, owner.y + Math.sin(a) * 68);
+        ctx.moveTo(owner.x + Math.cos(a) * 76, owner.y + Math.sin(a) * 76);
         ctx.lineTo(owner.x + Math.cos(a) * 245, owner.y + Math.sin(a) * 245);
         ctx.stroke();
       }
@@ -1650,6 +1900,7 @@
           this.hp = Math.max(1, Math.round(this.maxHp * 0.28));
           s.impactFrame = 0.18;
           spawnPetals(s, this.x, this.y, 48, 160);
+          spawnPoof(s, this.x, this.y - 20, 1.5, '#fdf2f8');
           s.pillBeams.push({ x: this.x, y: this.y, color: '#ef4444', core: '#f472b6', tier: 3, age: 0, ttl: 0.65, guardian: true });
           s.bursts.push({ x: this.x, y: this.y, r: 265, age: 0, ttl: 0.55, color: '#ec4899', ring: '#22c55e', kind: 'butterfly' });
           for (const e of enemiesIn(this.x, this.y, 265)) {
@@ -1680,6 +1931,9 @@
       }
       if (move?.digiMode === 'choji-butterfly-bomb' && s.butterflyTimer > 0) {
         return { label: `蝶化${s.butterflyTimer.toFixed(1)}s`, fraction: clamp(s.butterflyTimer / 6.0, 0, 1) };
+      }
+      if (move?.digiMode === 'choji-super-stomp' && s.titanTimer > 0) {
+        return { label: `巨人${s.titanTimer.toFixed(1)}s`, fraction: clamp(s.titanTimer / 3.8, 0, 1) };
       }
       const cdMap = {
         'choji-kunai': 'kunai',
