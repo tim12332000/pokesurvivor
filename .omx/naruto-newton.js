@@ -89,14 +89,14 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { tree: 0.4, appleDirect: 0.8, cradle: 2.2, optics: 7.0, invert: 5.5 },
+        cooldowns: { tree: 0.4, appleDirect: 0.8, meteor: 2.2, optics: 7.0, invert: 5.5 },
         pose: null,
         trees: [],         // Living Golden Apple Trees planted on the battlefield!
         fallingApples: [], // Ripe apples dropping from trees & bouncing head-to-head!
         planetAngles: Array.from({ length: 10 }, (_, i) => (i * TAU) / 6),
         planetHits: new Map(), // "pIdx:eId" -> nextAllowedTime
-        cradles: [],       // Giant 3D chrome Newton's Cradle stages
-        bowlingFoes: [],   // Live bowling enemies that domino-explode & shake apple trees!
+        meteors: [],       // Falling flaming celestial meteors pulled by Universal Gravitation!
+        craters: [],       // Molten gravity craters that scorch & slow foes
         optics: [],        // 1666 Tri-Prism Optical Web & Supernova
         inversions: [],    // Anti-gravity lift & slam fields (enemies visibly float up!)
         liftedFoes: new Map(), // enemy -> { z, vz }
@@ -164,13 +164,14 @@
       };
     }
     if (mode === 'newton-gravity') {
-      // Lv.4 Giant 3D Newton's Cradle Bowling (shakes trees & domino-explodes hordes!)
+      // Lv.4 Universal Gravitation: Celestial Meteor Strike (pulls hordes + shakes apple trees + molten crater!)
       return {
         cd: Math.max(4.4, (7.0 - (lv - 1) * 0.48) * cm),
-        spheres: Math.min(7, 3 + lv + Math.floor(qb / 3)),
-        dmg: Math.round((175 + (lv - 1) * 55) * atkScale(owner, move)),
-        dominoDmg: Math.round((145 + (lv - 1) * 44) * atkScale(owner, move)),
-        sweepR: Math.round((158 + lv * 16) * gm),
+        meteors: Math.min(4, 1 + Math.floor(lv / 2) + Math.floor(qb / 2)),
+        dmg: Math.round((215 + (lv - 1) * 68) * atkScale(owner, move)),
+        craterDmg: Math.round((42 + (lv - 1) * 14) * atkScale(owner, move)),
+        radius: Math.round((138 + lv * 14) * gm),
+        scale: gm,
       };
     }
     if (mode === 'newton-optics') {
@@ -307,36 +308,52 @@
     s.cooldowns.tree = p.cd;
   }
 
-  // --- Skill 3: Giant 3D Newton's Cradle Bowling (Domino Foes + Shakes Apple Trees!) ---
-  function castCradle(s, move) {
+  // --- Skill 3: Universal Gravitation — Celestial Meteor Strike (Pulls Hordes + Shakes Apple Trees!) ---
+  function castMeteor(s, move) {
     const p = profile(s.owner, move);
-    const cluster = densestCluster(s.owner.x, s.owner.y, 270);
-    if (!cluster) { s.cooldowns.cradle = 0.35; return; }
-    setPose(s, 'gravity', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.55);
+    const list = enemiesIn(s.owner.x, s.owner.y, 340);
+    if (!list.length) { s.cooldowns.meteor = 0.35; return; }
+    const cluster = densestCluster(s.owner.x, s.owner.y, 340) || list[0];
+    setPose(s, 'gravity', Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x), 0.60);
 
-    const cx = (s.owner.x + cluster.x) * 0.5;
-    const cy = (s.owner.y + cluster.y) * 0.5;
-    s.cradles.push({
-      move, cx, cy,
-      spheres: p.spheres, dmg: p.dmg, dominoDmg: p.dominoDmg, sweepR: p.sweepR,
-      age: 0, ttl: 1.42, rightHitDone: false, leftHitDone: false,
-    });
-    G.Audio?.play?.('crit', 0.28, 1.15);
-    s.cooldowns.cradle = p.cd;
+    for (let k = 0; k < p.meteors; k++) {
+      const tgt = k === 0 ? cluster : (list[(k * 3) % list.length] || cluster);
+      const jitter = k === 0 ? 0 : 48;
+      const tx = clamp(tgt.x + (Math.random() - 0.5) * jitter, 50, (G.World?.w || 2000) - 50);
+      const ty = clamp(tgt.y + (Math.random() - 0.5) * jitter, 50, (G.World?.h || 2000) - 50);
+      s.meteors.push({
+        move, tx, ty,
+        delay: k * 0.26,
+        age: 0, dur: 0.48,
+        r: p.radius, rockR: Math.round(28 * Math.min(1.45, p.scale)),
+        dmg: p.dmg, craterDmg: p.craterDmg,
+        impacted: false,
+      });
+    }
+    G.Audio?.play?.('crit', 0.28, 0.92);
+    s.cooldowns.meteor = p.cd;
   }
 
-  function triggerCradleSweep(s, cr, dirSign) {
-    const hx = cr.cx + dirSign * 78, hy = cr.cy + 14;
-    s.bursts.push({ x: hx, y: hy, r: cr.sweepR * 0.78, age: 0, ttl: 0.30, color: '#fbbf24', ring: '#ffffff', kind: 'cradle' });
+  function impactMeteor(s, m) {
+    s.impactFrame = Math.max(s.impactFrame, 0.07);
+    s.bursts.push({ x: m.tx, y: m.ty, r: m.r * 1.15, age: 0, ttl: 0.38, color: '#f97316', ring: '#fde047', kind: 'meteor' });
+    s.craters.push({
+      move: m.move, x: m.tx, y: m.ty, r: m.r * 0.86,
+      dmg: m.craterDmg, age: 0, ttl: 1.85, tickT: 0.32,
+    });
+    for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6 + Math.random() * 0.35;
+      s.crashSparks.push({ x: m.tx + Math.cos(a) * m.r * 0.45, y: m.ty + Math.sin(a) * m.r * 0.32, age: 0, ttl: 0.28, color: '#fb923c' });
+    }
 
-    // CROSS-SKILL ECOSYSTEM SYNERGY: If Cradle slams near any Gravity Apple Tree, SHAKE ALL RIPE APPLES DOWN AT ONCE!
+    // CROSS-SKILL ECOSYSTEM SYNERGY: Meteor tremor shakes nearby Golden Apple Trees to drop all ripe apples!
     const mApple = moveByMode(s.owner, 'newton-apple');
     if (mApple) {
       const pa = profile(s.owner, mApple);
       for (const tr of s.trees) {
-        if (dist(hx, hy, tr.x, tr.y) <= cr.sweepR + 75) {
-          tr.shakeT = 0.45;
-          const nearby = enemiesIn(tr.x, tr.y, tr.r + 65);
+        if (dist(m.tx, m.ty, tr.x, tr.y) <= m.r + 110) {
+          tr.shakeT = 0.48;
+          const nearby = enemiesIn(tr.x, tr.y, tr.r + 75);
           for (let k = 0; k < 4; k++) {
             const tgt = nearby[k % Math.max(1, nearby.length)];
             const ax = tgt ? tgt.x : tr.x + (Math.random() - 0.5) * 90;
@@ -347,19 +364,15 @@
       }
     }
 
-    for (const e of enemiesIn(hx, hy, cr.sweepR)) {
+    for (const e of enemiesIn(m.tx, m.ty, m.r)) {
       if (!stateLegal(s)) break;
-      dealDamage(s, e, cr.dmg, cr.move, { kb: isBossEnemy(e) ? 20 : 125, kx: dirSign, ky: 0, bossMul: 0.30 });
-      if (!isBossEnemy(e) && targetable(e) && s.bowlingFoes.length < 18) {
-        s.bowlingFoes.push({
-          enemy: e, move: cr.move,
-          vx: dirSign * 450, vy: (e.y - hy) * 1.4,
-          age: 0, ttl: 0.36, dmg: cr.dominoDmg,
-          hit: new Set([e]), chainDepth: 0,
-        });
-      }
+      const ang = Math.atan2(e.y - m.ty, e.x - m.tx);
+      dealDamage(s, e, m.dmg, m.move, {
+        kb: isBossEnemy(e) ? 18 : 115, kx: Math.cos(ang), ky: Math.sin(ang),
+        color: '#fb923c', bossMul: 0.30,
+      });
     }
-    G.Audio?.play?.('crit', 0.32, dirSign > 0 ? 1.25 : 1.02);
+    G.Audio?.play?.('boom', 0.38, 0.85);
   }
 
   // --- Skill 4: 1666 Tri-Prism Optical Web & Supernova ---
@@ -548,11 +561,11 @@
       }
     }
 
-    // 3. Giant 3D Newton's Cradle Bowling
+    // 3. Universal Gravitation — Celestial Meteor Strike
     const mGrav = moveByMode(owner, 'newton-gravity');
     if (mGrav) {
-      s.cooldowns.cradle -= dt;
-      if (s.cooldowns.cradle <= 0) castCradle(s, mGrav);
+      s.cooldowns.meteor -= dt;
+      if (s.cooldowns.meteor <= 0) castMeteor(s, mGrav);
     }
 
     // 4. 1666 Tri-Prism Optical Web & Supernova
@@ -611,37 +624,42 @@
       }
     }
 
-    // Update Giant Newton's Cradles & Live Bowling Foes
-    for (let i = s.cradles.length - 1; i >= 0; i--) {
+    // Update Falling Celestial Meteors & Molten Gravity Craters
+    for (let i = s.meteors.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
-      const cr = s.cradles[i];
-      cr.age += dt;
-      if (!cr.rightHitDone && cr.age >= 0.38) { cr.rightHitDone = true; triggerCradleSweep(s, cr, +1); }
-      if (!cr.leftHitDone && cr.age >= 0.92) { cr.leftHitDone = true; triggerCradleSweep(s, cr, -1); }
-      if (cr.age >= cr.ttl) s.cradles.splice(i, 1);
-    }
-    for (let i = s.bowlingFoes.length - 1; i >= 0; i--) {
-      if (!stateLegal(s)) return;
-      const bf = s.bowlingFoes[i];
-      bf.age += dt;
-      if (!targetable(bf.enemy) || bf.age >= bf.ttl) { s.bowlingFoes.splice(i, 1); continue; }
-      const nx = bf.enemy.x + bf.vx * dt, ny = bf.enemy.y + bf.vy * dt;
-      if (!G.World?.isWall?.(nx, ny)) { bf.enemy.x = nx; bf.enemy.y = ny; }
-      bf.vx *= Math.pow(0.2, dt); bf.vy *= Math.pow(0.2, dt);
-      for (const other of enemiesIn(bf.enemy.x, bf.enemy.y, 34)) {
-        if (!stateLegal(s)) break;
-        if (bf.hit.has(other)) continue;
-        bf.hit.add(other);
-        s.crashSparks.push({ x: (bf.enemy.x + other.x) * 0.5, y: (bf.enemy.y + other.y) * 0.5 - 10, age: 0, ttl: 0.24, color: '#fbbf24' });
-        s.bursts.push({ x: other.x, y: other.y, r: 54, age: 0, ttl: 0.22, color: '#fbbf24', ring: '#ffffff', kind: 'domino' });
-        dealDamage(s, other, bf.dmg, bf.move, { kb: isBossEnemy(other) ? 16 : 95, kx: Math.sign(bf.vx) || 1, ky: 0, bossMul: 0.26 });
-        if (!isBossEnemy(other) && bf.chainDepth < 2 && s.bowlingFoes.length < 22 && targetable(other)) {
-          s.bowlingFoes.push({
-            enemy: other, move: bf.move, vx: bf.vx * 0.85, vy: bf.vy * 0.85,
-            age: 0, ttl: 0.28, dmg: bf.dmg * 0.9, hit: new Set([...bf.hit, other]), chainDepth: bf.chainDepth + 1,
-          });
+      const m = s.meteors[i];
+      if (m.delay > 0) { m.delay -= dt; continue; }
+      m.age += dt;
+      // Pull nearby enemies toward impact center during gravity lock-on!
+      for (const e of enemiesIn(m.tx, m.ty, m.r * 1.18)) {
+        const d = dist(m.tx, m.ty, e.x, e.y);
+        if (d > 10) {
+          const pull = (isBossEnemy(e) ? 35 : 155) * dt;
+          const nx = e.x + ((m.tx - e.x) / d) * pull;
+          const ny = e.y + ((m.ty - e.y) / d) * pull;
+          if (!G.World?.isWall?.(nx, ny)) { e.x = nx; e.y = ny; }
         }
       }
+      if (!m.impacted && m.age >= m.dur) {
+        m.impacted = true;
+        impactMeteor(s, m);
+        s.meteors.splice(i, 1);
+      }
+    }
+    for (let i = s.craters.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const cr = s.craters[i];
+      cr.age += dt;
+      cr.tickT -= dt;
+      if (cr.tickT <= 0) {
+        cr.tickT = 0.36;
+        for (const e of enemiesIn(cr.x, cr.y, cr.r)) {
+          if (!stateLegal(s)) break;
+          if (typeof e.applySlow === 'function') e.applySlow(isBossEnemy(e) ? 0.82 : 0.52, 0.42);
+          dealDamage(s, e, cr.dmg, cr.move, { color: '#fb923c', bossMul: 0.26 });
+        }
+      }
+      if (cr.age >= cr.ttl) s.craters.splice(i, 1);
     }
 
     // Update 1666 Tri-Prism Optical Web & Supernova
@@ -759,6 +777,61 @@
       ctx.lineWidth = 1.6;
       ctx.setLineDash([6, 6]);
       ctx.beginPath(); ctx.arc(0, 0, tr.r, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2.5 Molten Gravity Craters & Meteor Lock-On Gravity Circles!
+    for (const cr of s.craters) {
+      const fade = clamp(1 - cr.age / cr.ttl, 0, 1);
+      ctx.save();
+      ctx.translate(cr.x, cr.y);
+      ctx.scale(1, 0.68);
+      ctx.globalAlpha = fade * 0.82;
+      const g = ctx.createRadialGradient(0, 0, 8, 0, 0, cr.r);
+      g.addColorStop(0, 'rgba(251, 146, 60, 0.72)');
+      g.addColorStop(0.55, 'rgba(124, 45, 18, 0.55)');
+      g.addColorStop(0.88, 'rgba(88, 28, 135, 0.32)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, cr.r, 0, TAU); ctx.fill();
+      // Glowing magma fissures
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 2.4;
+      for (let k = 0; k < 6; k++) {
+        const a = (k * TAU) / 6 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+        ctx.lineTo(Math.cos(a + 0.14) * cr.r * 0.55, Math.sin(a + 0.14) * cr.r * 0.55);
+        ctx.lineTo(Math.cos(a - 0.08) * cr.r * 0.88, Math.sin(a - 0.08) * cr.r * 0.88);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const m of s.meteors) {
+      if (m.delay > 0) continue;
+      const p = clamp(m.age / m.dur, 0, 1);
+      ctx.save();
+      ctx.translate(m.tx, m.ty);
+      ctx.scale(1, 0.68);
+      // Purple-gold Universal Gravitation pull circle (Fujitora style!)
+      const g = ctx.createRadialGradient(0, 0, 6, 0, 0, m.r);
+      g.addColorStop(0, 'rgba(192, 132, 252, 0.42)');
+      g.addColorStop(0.65, 'rgba(126, 34, 206, 0.26)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, m.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, m.r * (1 - p * 0.25), 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([10, 7]);
+      ctx.rotate(s.clock * 4.5);
+      ctx.beginPath(); ctx.arc(0, 0, m.r * 0.72, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      // Growing dark shadow of descending meteor
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+      ctx.beginPath(); ctx.arc(0, 0, m.rockR * (0.35 + 0.95 * p), 0, TAU); ctx.fill();
       ctx.restore();
     }
 
@@ -913,49 +986,52 @@
       ctx.restore();
     }
 
-    // 4. Giant 3D Chrome Newton's Cradle Stage
-    for (const cr of s.cradles) {
-      const fade = clamp(Math.min(cr.age * 8, (cr.ttl - cr.age) * 5), 0, 1);
-      const count = cr.spheres, ballR = 16, spacing = ballR * 2.04;
-      const barY = cr.cy - 80, restY = cr.cy + 10, cordLen = restY - barY;
-      const startX = cr.cx - ((count - 1) * spacing) * 0.5;
-      let leftAngle = 0, rightAngle = 0, impulseIdx = -1;
-      if (cr.age < 0.26) leftAngle = -1.20 * Math.cos((cr.age / 0.26) * Math.PI * 0.5);
-      else if (cr.age < 0.38) impulseIdx = Math.floor(((cr.age - 0.26) / 0.12) * count);
-      else if (cr.age < 0.82) rightAngle = 1.30 * Math.sin(((cr.age - 0.38) / 0.44) * Math.PI);
-      else if (cr.age < 0.92) impulseIdx = count - 1 - Math.floor(((cr.age - 0.82) / 0.10) * count);
-      else leftAngle = -1.30 * Math.sin(clamp((cr.age - 0.92) / 0.48, 0, 1) * Math.PI);
+    // 4. Celestial Gravity Meteors (Blazing Atmospheric Entry Trail + Molten Core!)
+    for (const m of s.meteors) {
+      if (m.delay > 0) continue;
+      const p = clamp(m.age / m.dur, 0, 1);
+      const ease = p * p;
+      const sx = m.tx + 240, sy = m.ty - 380;
+      const mx = sx + (m.tx - sx) * ease;
+      const my = sy + (m.ty - sy) * ease;
+      const r = m.rockR * (0.72 + 0.38 * p);
 
       ctx.save();
-      ctx.globalAlpha = fade;
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(startX - 42, barY); ctx.lineTo(startX + (count - 1) * spacing + 42, barY); ctx.stroke();
-      for (let i = 0; i < count; i++) {
-        const anchorX = startX + i * spacing;
-        const ang = i === 0 ? leftAngle : (i === count - 1 ? rightAngle : 0);
-        const bx = anchorX + Math.sin(ang) * cordLen, by = barY + Math.cos(ang) * cordLen;
-        const isLit = (i === impulseIdx);
-        ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(anchorX, barY); ctx.lineTo(bx, by); ctx.stroke();
-        const g = ctx.createRadialGradient(bx - 5, by - 5, 2, bx, by, ballR);
-        g.addColorStop(0, isLit ? '#fef08a' : '#ffffff');
-        g.addColorStop(0.45, isLit ? '#f59e0b' : '#cbd5e1');
-        g.addColorStop(0.85, '#334155'); g.addColorStop(1, '#020617');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(bx, by, isLit ? ballR + 3 : ballR, 0, TAU); ctx.fill();
-        ctx.strokeStyle = isLit ? '#fde047' : '#0f172a'; ctx.lineWidth = 2.4; ctx.stroke();
-      }
+      // Blazing diagonal atmospheric entry plasma cone
+      const grad = ctx.createLinearGradient(mx, my, mx + 120, my - 190);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.28, 'rgba(251, 146, 60, 0.85)');
+      grad.addColorStop(0.68, 'rgba(192, 132, 252, 0.45)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = r * 1.65;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 120, my - 190); ctx.stroke();
+
+      // Meteor rocky body with molten fissures
+      ctx.translate(mx, my);
+      const rg = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.15, 0, 0, r);
+      rg.addColorStop(0, '#fef08a');
+      rg.addColorStop(0.32, '#f97316');
+      rg.addColorStop(0.72, '#7c2d12');
+      rg.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Glowing magma cracks across the meteor
+      ctx.strokeStyle = '#fef9c3';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.55, -r * 0.1); ctx.lineTo(0, r * 0.15); ctx.lineTo(r * 0.5, -r * 0.25);
+      ctx.moveTo(0, r * 0.15); ctx.lineTo(-r * 0.15, r * 0.62);
+      ctx.stroke();
       ctx.restore();
     }
 
-    // 4b. Bowling trails & collision sparks
-    for (const bf of s.bowlingFoes) {
-      if (!targetable(bf.enemy)) continue;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(bf.enemy.x, bf.enemy.y - 10); ctx.lineTo(bf.enemy.x - bf.vx * 0.08, bf.enemy.y - 10 - bf.vy * 0.08); ctx.stroke();
-      ctx.restore();
-    }
+    // 4b. Impact crash sparks
     for (const sp of s.crashSparks) {
       const t = sp.age / sp.ttl;
       ctx.save(); ctx.translate(sp.x, sp.y); ctx.globalAlpha = 1 - t;
@@ -1077,7 +1153,7 @@
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
     G.JujutsuGrowth.registerQuantityConsumer('newton-apple', (player, move) => ({ 黃金蘋果樹上限: profile(player, move).maxTrees }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-cradle', (player, move) => ({ 太陽系行星數: profile(player, move).planets }));
-    G.JujutsuGrowth.registerQuantityConsumer('newton-gravity', (player, move) => ({ 巨型牛頓擺球數: profile(player, move).spheres }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-gravity', (player, move) => ({ 天墜隕星數: profile(player, move).meteors }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-optics', (player, move) => ({ 三稜鏡光譜束: profile(player, move).beams }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-calculus', (player, move) => ({ 反重力半徑: profile(player, move).radius }));
   }
@@ -1112,7 +1188,7 @@
       const s = stateFor(owner);
       if (!s) return null;
       if (move?.digiMode === 'newton-cradle') return { label: `${profile(owner, move).planets}行星`, fraction: 0 };
-      const cdMap = { 'newton-apple': 'tree', 'newton-gravity': 'cradle', 'newton-optics': 'optics', 'newton-calculus': 'invert' };
+      const cdMap = { 'newton-apple': 'tree', 'newton-gravity': 'meteor', 'newton-optics': 'optics', 'newton-calculus': 'invert' };
       const cdKey = cdMap[move?.digiMode];
       if (cdKey) {
         const rem = Math.max(0, s.cooldowns[cdKey] || 0);
