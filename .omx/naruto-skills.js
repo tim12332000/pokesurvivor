@@ -981,26 +981,26 @@
   }
   const chojiSource='https://naruto-official.com/en/character/choji';
   const chojiDesigns=[
-    ['naruto-choji','部分倍化・巨苦無連擲','kunai',1,1.85,28,'【Lv.1 倍化忍具】擲出倍化赤鐵巨苦無貫穿敵群並吃「忍具連彈 +1」真實彈跳，每次命中與彈跳都為秋道秘藥補充卡路里熱量！'],
-    ['naruto-choji-tank','肉彈針戰車','spiky-tank',2,5.6,54,'【Lv.2 針刺彈跳碾壓】射出纏滿苦無尖刺的高速旋轉巨球在敵陣間連環折返碾壓！高熱過載或卡路里 ≥ 60 時點燃「烈焰針戰車」留下灼燒焦痕！'],
-    ['naruto-choji-palm','部分倍化・雙巨掌拍擊','mega-palm',4,6.8,145,'【Lv.4 巨腕聚怪破防】左右伸出超巨大倍化雙掌將敵群強吸拍扁至中心並施加 3.5 秒「震盪破防」，大幅強化後續蝶彈與泰山壓頂爆傷！'],
-    ['naruto-choji-pills','秋道三色秘藥','three-pills',5,0,110,'【Lv.5 卡路里熱量系統】累積卡路里至 100% 自動釋放赤熱衝擊環並進入 6 秒高熱過載！依階數解鎖菠菜丸（移速）→咖哩丸（減傷）→辣椒丸（全傷 +28% 與瀕死極限蝶化回血）！'],
-    ['naruto-choji-butterfly','蝶彈爆擊・超倍化蝶化','butterfly-bomb',6,23.0,1180,'【Lv.6 招牌清屏大招】展開巨大洋紅查克拉蝶翼微吸敵群，隨後以灼熱蝶彈巨拳轟出雙層全屏清場衝擊波並瞬吸全場寶石；破防敵人更會連鎖引爆！後接 5 秒蝶翼餘韻全面膨脹所有倍化招式！'],
-    ['naruto-choji-stomp','超倍化・泰山壓頂','super-stomp',8,10.5,285,'【Lv.8 巨人重壓・彈射戰車】鎖定最密敵群降下超倍化巨人鐵拳砸出三層熔岩地裂！衝擊波掃到場上的肉彈針戰車時會立即點燃並重置彈跳次數高速再彈射！']
+    ['naruto-choji','部分倍化・碎岩怒拳','kunai',1,1.48,46,'【Lv.1 最後一片洋芋片怒擊】伸出倍化赤甲巨腕直拳轟碎敵陣，拳勁震出尖銳碎岩吃「忍具連彈 +1」真實彈跳並補充卡路里！每第 4 拳或高熱量觸發金紅暴怒巨拳，掃到肉彈戰車更能將戰車轟飛加速！'],
+    ['naruto-choji-tank','肉彈針戰車・父子雙戰車','spiky-tank',2,6.5,86,'【Lv.2 三階段進化・犁地碾壓】依秘藥與熱量進化「普通肉彈 → 雙層棕髮鋼針 → 烈焰超針戰車」在敵陣間犁出深溝連環折返！Lv.4 或過載時更召喚父親秋道丁座「肉彈雙戰車」交錯合擊引爆震波！'],
+    ['naruto-choji-palm','部分倍化・超張手','mega-palm',4,7.0,175,'【Lv.4 五指巨掌・聚怪破防】雙掌瞬間倍化迸發高壓查克拉線，從兩側「啪！」十字氣壓拍扁聚怪並刻下「龜裂破防印記」！過載加速冷卻、蝶化餘韻延伸翅脈震波，Lv.4 解鎖父子對角雙連拍！'],
+    ['naruto-choji-pills','秋道三色秘藥','three-pills',5,0,170,'【Lv.5 菠菜・咖哩・辣椒丸】身側旋轉三色實體秘藥球，卡路里滿 100% 吞藥爆出天際查克拉光柱與燃脂火焰過載！Lv.5 辣椒丸解鎖每局 1 次瀕死「極限蝶化覺悟」展開守護同伴光環殘血反殺！'],
+    ['naruto-choji-butterfly','蝶彈爆擊・破繭蝶化','butterfly-bomb',6,21.5,2750,'【Lv.6 完美的豬鹿蝶・破繭覺醒】腳下收束破繭光環展開雙層發光翅脈巨蝶翼，左拳凝縮螺旋光球轟出全屏蝶紋衝擊波與地面蝶形裂紋、瞬吸寶石並點燃全場戰車！後接 5 秒光之蝴蝶鱗粉餘韻！'],
+    ['naruto-choji-stomp','超倍化・蝶翼巨人降臨','super-stomp',8,9.2,780,'【Lv.8 外道魔像對決・雙巨人重砸】投下摩天蝶翼巨人巨影，雙赤甲巨拳交錯重砸爆出三層折線裂谷與飛濺巨石，並再彈射場上肉彈戰車！高階與蝶化時召喚秋道丁座巨人先手聚怪、蝶化丁次重砸收尾！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of chojiDesigns){
     const design={
       name,mode:'choji-'+key,icon:id,type:key==='butterfly-bomb'||key==='three-pills'?'fire':'fighting',learnLevel,cd,dmg,
       range:key==='butterfly-bomb'||key==='spiky-tank'?420:360,
-      radius:key==='butterfly-bomb'?310:key==='super-stomp'?170:key==='mega-palm'?155:92,
+      radius:key==='butterfly-bomb'?330:key==='super-stomp'?250:key==='mega-palm'?168:92,
       passive:true,autoCast:true,
       ups:physicsUps.map((u,idx)=>({...u,t:
-        key==='kunai'?'倍化巨苦無數量、寬度與彈跳威力提升（Lv.4 解鎖命中震地濺射）':
-        key==='spiky-tank'?'肉彈針戰車球體半徑、彈跳次數與碾壓傷害大幅提升':
-        key==='mega-palm'?'雙巨掌拍擊範圍與破防重傷提升（Lv.4 解鎖十字雙連拍）':
-        key==='three-pills'?(idx===3?'【Lv.5 辣椒丸覺醒】全傷 +28% 並解鎖瀕死「極限蝶化」無敵回血 40%':idx===1?'【Lv.3 咖哩丸】常駐減傷 +18%、體型微脹與卡路里爆環威力提升':'卡路里充能加速與赤熱衝擊環威力大幅提升'):
-        key==='butterfly-bomb'?'查克拉蝶翼清屏半徑、連環波數與蝶彈爆擊威力大幅提升':
-        '超倍化巨人鐵拳重壓半徑、餘震段數與戰車再彈射威力提升',
+        key==='kunai'?'倍化巨腕拳寬、碎岩連彈數與暴怒拳威力提升（Lv.4 解鎖飛石震地濺射）':
+        key==='spiky-tank'?'肉彈針戰車鋼針規模與衝撞傷害提升（Lv.3 展開雙層鋼針、Lv.4 召喚父子雙戰車）':
+        key==='mega-palm'?'五指超張手範圍與聚怪破防威力提升（Lv.4 解鎖父子對角雙連拍）':
+        key==='three-pills'?(idx===3?'【Lv.5 紅・辣椒丸】全傷 +28% 並解鎖瀕死「極限蝶化守護光環」殘血反殺':idx===1?'【Lv.3 黃・咖哩丸】解鎖第二顆秘藥球、聚怪強化與金黃光柱過載':'卡路里充能加速與吞藥光柱爆環威力大幅提升'):
+        key==='butterfly-bomb'?'破繭查克拉蝶翼清屏半徑、連環波數與蝶彈爆擊威力大幅提升':
+        '超倍化雙拳重壓半徑、折線裂谷威力與父子雙巨人連砸強化',
         m:key==='three-pills'?{}:{...u.m}
       })),
       source_url:chojiSource,desc:desc+' 學會即生效，不占主動槽。'
@@ -1009,7 +1009,7 @@
     if(key==='kunai')profiles.push([30027,'choji',name,'Choji Akimichi','01_1680',{...design,count:2}]);
     else extra.push([id,[30027],design]);
     const chojiIcons={
-      'kunai':['.........kk.','........kwwk','.......kwwwk','......kwwwwk','.....kwwwwk.','....kwwwwk..','...krrwwk...','..krrrwk....','.krrrk......','k.krrk......','kk..k.......','............'],
+      'kunai':['...kkkkk....','..koooook...','.koooooook..','.kooyyyook..','..krrrrrk...','..krrrrrk...','...kkkkk....','.kk.....kk..','kyyk...kyyk.','.kk.....kk..','............','............'],
       'spiky-tank':['.....kk.....','..k..kk..k..','.kkrrrrrrkk.','krrrrrrrrrrk','krrwwrrwwrrk','kkrrrrrrrrkk','krrwwrrwwrrk','krrrrrrrrrrk','.kkrrrrrrkk.','..k..kk..k..','.....kk.....','............'],
       'mega-palm':['.kk......kk.','kook....kook','koook..koook','koook..koook','krrrk..krrrk','krrrk..krrrk','.kk......kk.','....kyyk....','...kywwyk...','....kyyk....','............','............'],
       'three-pills':['....kkkk....','..kkggggkk..','.kggwwwwggk.','kggk....kggk','k..kyyyyk..k','..kyywwyyk..','..kyyyyyyk..','...kkkkkk...','..krrrrrrk..','.krrwwwwrrk.','..kkkkkkkk..','............'],
