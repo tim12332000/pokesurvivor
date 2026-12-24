@@ -18,6 +18,7 @@
     'einstein-photon',
     'einstein-relativity',
     'einstein-general',
+    'einstein-laser',
     'einstein-blackhole',
     'einstein-unified',
   ]);
@@ -86,11 +87,13 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { photon: 0.30, timeStop: 2.8, blackhole: 7.2, wormhole: 5.5 },
+        cooldowns: { photon: 0.30, timeStop: 2.8, laser: 3.2, blackhole: 7.2, wormhole: 5.5 },
         pose: null,
         photons: [],
         photoelectrons: [],
         twins: [],         // PERSISTENT Light-Speed Twin Einstein companions (Twin Paradox!)
+        twinSlashes: [],   // Cross-slash flashes when Twins teleport-strike foes!
+        lasers: [],        // Lv.5 Stimulated Emission Quantum Orbital Lasers (synced with Twins + Wormhole refraction!)
         timeStop: null,    // THE WORLD Roman-Clock Time-Stop field
         storedDamage: new Map(),
         frozenBullets: [], // Hostile bullets reversed on time resume!
@@ -170,6 +173,16 @@
         radius: Math.round((205 + (lv - 1) * 18) * gm),
         stopSec: 1.45 + (lv - 1) * 0.16,
         burstDmg: Math.round((245 + (lv - 1) * 75) * atkScale(owner, move)),
+      };
+    }
+    if (mode === 'einstein-laser') {
+      // Lv.5 Stimulated Emission — Einstein LASER (Owner + ALL Twin clones fire simultaneously; refracts through Wormholes!)
+      return {
+        cd: Math.max(3.8, (6.2 - (lv - 1) * 0.44) * cm),
+        beams: Math.min(3, 1 + Math.floor(qb / 3)),
+        dmg: Math.round((165 + (lv - 1) * 52) * atkScale(owner, move)),
+        width: Math.round((22 + lv * 4) * gm),
+        len: Math.round((460 + lv * 35) * gm),
       };
     }
     if (mode === 'einstein-blackhole') {
@@ -338,6 +351,76 @@
     s.cooldowns.timeStop = p.cd;
   }
 
+  function lineHitEnemies(x0, y0, x1, y1, halfW) {
+    const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+    const segLen = Math.max(1, dist(x0, y0, x1, y1));
+    const list = enemiesIn(mx, my, segLen * 0.5 + halfW + 18);
+    const dx = (x1 - x0) / segLen, dy = (y1 - y0) / segLen;
+    const out = [];
+    for (const e of list) {
+      const rx = e.x - x0, ry = e.y - y0;
+      const proj = rx * dx + ry * dy;
+      if (proj < -halfW || proj > segLen + halfW) continue;
+      const perp = Math.abs(rx * -dy + ry * dx);
+      if (perp <= halfW + (e.r || 12)) out.push(e);
+    }
+    return out;
+  }
+
+  function pointToSegDist(px, py, x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const l2 = dx * dx + dy * dy;
+    if (l2 < 1) return dist(px, py, x0, y0);
+    const t = clamp(((px - x0) * dx + (py - y0) * dy) / l2, 0, 1);
+    return dist(px, py, x0 + t * dx, y0 + t * dy);
+  }
+
+  // --- Skill 3.5 (Lv.5): Stimulated Emission — Einstein LASER (Owner + All Twins Sync Fire + Wormhole 3-Way Split!) ---
+  function fireLaserBeam(s, move, sx, sy, ang, len, width, dmg, canRefract) {
+    const ex = sx + Math.cos(ang) * len;
+    const ey = sy + Math.sin(ang) * len;
+    s.lasers.push({ sx, sy, ex, ey, width, age: 0, ttl: 0.34, refracted: !canRefract });
+    for (const e of lineHitEnemies(sx, sy, ex, ey, width * 0.68)) {
+      if (!stateLegal(s)) break;
+      dealDamage(s, e, dmg, move, { color: canRefract ? '#38bdf8' : '#e879f9', bossMul: 0.28 });
+    }
+    // CROSS-SKILL SYNERGY: If laser crosses any active Wormhole portal, split into 3 refracted lasers from the paired exit!
+    if (canRefract && s.wormholes.length) {
+      for (const wh of s.wormholes) {
+        const hitA = pointToSegDist(wh.ax, wh.ay, sx, sy, ex, ey) <= wh.r * 0.65;
+        const hitB = pointToSegDist(wh.bx, wh.by, sx, sy, ex, ey) <= wh.r * 0.65;
+        if (hitA || hitB) {
+          const ox = hitA ? wh.bx : wh.ax, oy = hitA ? wh.by : wh.ay;
+          s.bursts.push({ x: ox, y: oy, r: 68, age: 0, ttl: 0.26, color: '#e879f9', ring: '#38bdf8', kind: 'refract' });
+          for (const off of [-0.38, 0, 0.38]) {
+            fireLaserBeam(s, move, ox, oy, ang + off, len * 0.78, width * 0.75, dmg * 0.65, false);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  function castLaser(s, move) {
+    const p = profile(s.owner, move);
+    const cluster = densestCluster(s.owner.x, s.owner.y, 420);
+    if (!cluster) { s.cooldowns.laser = 0.40; return; }
+    const baseAng = Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x);
+    setPose(s, 'photon', baseAng, 0.38);
+    // Owner fires main beams
+    for (let k = 0; k < p.beams; k++) {
+      const off = p.beams === 1 ? 0 : (k - (p.beams - 1) * 0.5) * 0.22;
+      fireLaserBeam(s, move, s.owner.x, s.owner.y, baseAng + off, p.len, p.width, p.dmg, true);
+    }
+    // SYNERGY: Every active Twin Paradox Clone ALSO fires a synchronized quantum laser at the target!
+    for (const tw of s.twins) {
+      const twAng = Math.atan2(cluster.y - tw.y, cluster.x - tw.x);
+      fireLaserBeam(s, move, tw.x, tw.y, twAng, p.len * 0.85, p.width * 0.78, p.dmg * 0.62, true);
+    }
+    G.Audio?.play?.('crit', 0.34, 1.65);
+    s.cooldowns.laser = p.cd;
+  }
+
   // --- Skill 4: Interstellar Gargantua E=mc² Singularity ---
   function castBlackHole(s, move) {
     const p = profile(s.owner, move);
@@ -435,6 +518,8 @@
     if (mPho) { s.cooldowns.photon -= dt; if (s.cooldowns.photon <= 0) castPhoton(s, mPho); }
     const mGen = moveByMode(owner, 'einstein-general');
     if (mGen) { s.cooldowns.timeStop -= dt; if (s.cooldowns.timeStop <= 0) castTimeStop(s, mGen); }
+    const mLas = moveByMode(owner, 'einstein-laser');
+    if (mLas) { s.cooldowns.laser -= dt; if (s.cooldowns.laser <= 0) castLaser(s, mLas); }
     const mBH = moveByMode(owner, 'einstein-blackhole');
     if (mBH) { s.cooldowns.blackhole -= dt; if (s.cooldowns.blackhole <= 0) castBlackHole(s, mBH); }
     const mUni = moveByMode(owner, 'einstein-unified');
@@ -466,13 +551,24 @@
             const ang = Math.atan2(tgt.y - tw.y, tgt.x - tw.x);
             tw.aim = ang;
             const d = dist(tw.x, tw.y, tgt.x, tgt.y);
-            if (d > 24) {
+            if (d > 28 && tw.strikeCd <= 0 && d < 150) {
+              // Relativistic blink-slash directly behind the target!
+              tw.x = tgt.x + Math.cos(ang) * 16;
+              tw.y = tgt.y + Math.sin(ang) * 16;
+              tw.strikeCd = 0.24;
+              tw.strikesDone++;
+              s.twinSlashes.push({ x: tgt.x, y: tgt.y, ang, age: 0, ttl: 0.22 });
+              s.bursts.push({ x: tgt.x, y: tgt.y, r: 44, age: 0, ttl: 0.18, color: '#e0f2fe', ring: '#38bdf8', kind: 'twin' });
+              dealDamage(s, tgt, pt.strikeDmg, mTwin, { color: '#e0f2fe', bossMul: 0.28 });
+              if (tw.strikesDone >= 4) tw.state = 'return';
+            } else if (d > 24) {
               tw.x += Math.cos(ang) * pt.speed * dt;
               tw.y += Math.sin(ang) * pt.speed * dt;
             } else if (tw.strikeCd <= 0) {
               tw.strikeCd = 0.24;
               tw.strikesDone++;
-              s.bursts.push({ x: tgt.x, y: tgt.y, r: 42, age: 0, ttl: 0.18, color: '#e0f2fe', ring: '#38bdf8', kind: 'twin' });
+              s.twinSlashes.push({ x: tgt.x, y: tgt.y, ang, age: 0, ttl: 0.22 });
+              s.bursts.push({ x: tgt.x, y: tgt.y, r: 44, age: 0, ttl: 0.18, color: '#e0f2fe', ring: '#38bdf8', kind: 'twin' });
               dealDamage(s, tgt, pt.strikeDmg, mTwin, { color: '#e0f2fe', bossMul: 0.28 });
               if (tw.strikesDone >= 4) tw.state = 'return';
             }
@@ -645,6 +741,8 @@
       if (wh.age >= wh.ttl) s.wormholes.splice(i, 1);
     }
 
+    for (let i = s.lasers.length - 1; i >= 0; i--) { s.lasers[i].age += dt; if (s.lasers[i].age >= s.lasers[i].ttl) s.lasers.splice(i, 1); }
+    for (let i = s.twinSlashes.length - 1; i >= 0; i--) { s.twinSlashes[i].age += dt; if (s.twinSlashes[i].age >= s.twinSlashes[i].ttl) s.twinSlashes.splice(i, 1); }
     for (let i = s.bursts.length - 1; i >= 0; i--) { s.bursts[i].age += dt; if (s.bursts[i].age >= s.bursts[i].ttl) s.bursts.splice(i, 1); }
   }
 
@@ -670,9 +768,19 @@
         const a = (k * TAU) / 12 - Math.PI * 0.5;
         ctx.fillText(ROMAN[k], Math.cos(a) * ts.r * 0.92, Math.sin(a) * ts.r * 0.92 + 4);
       }
-      // Frozen golden clock hands
+      // Animated ticking golden clock hands + JOJO Time-Stop Ripple Ring
+      const rippleP = clamp(ts.age / 0.35, 0, 1);
+      if (rippleP < 1) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 8 * (1 - rippleP);
+        ctx.beginPath(); ctx.arc(0, 0, ts.r * (0.2 + 0.9 * rippleP), 0, TAU); ctx.stroke();
+      }
+      const secAngle = Math.floor(ts.age * 4) * 0.12 - Math.PI * 0.5;
       ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -ts.r * 0.65); ctx.moveTo(0, 0); ctx.lineTo(ts.r * 0.42, 0); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(Math.cos(secAngle) * ts.r * 0.68, Math.sin(secAngle) * ts.r * 0.68);
+      ctx.moveTo(0, 0); ctx.lineTo(ts.r * 0.42, 0);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -733,13 +841,59 @@
       }
     }
 
-    // 2. Stored Time-Stop Golden Lock Rings on Frozen Enemies
+    // 1.5. Twin Paradox Relativistic Cross-Slashes & Stimulated Emission Orbital Lasers!
+    for (const sl of s.twinSlashes) {
+      const t = clamp(sl.age / sl.ttl, 0, 1);
+      ctx.save();
+      ctx.translate(sl.x, sl.y - 12);
+      ctx.rotate(sl.ang);
+      ctx.globalAlpha = 1 - t;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 5 * (1 - t) + 1;
+      const len = 26 + t * 18;
+      ctx.beginPath();
+      ctx.moveTo(-len, -len * 0.45); ctx.lineTo(len, len * 0.45);
+      ctx.moveTo(-len, len * 0.45); ctx.lineTo(len, -len * 0.45);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const ls of s.lasers) {
+      const t = clamp(ls.age / ls.ttl, 0, 1);
+      const fade = 1 - t;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      // Outer purple-cyan plasma halo
+      ctx.strokeStyle = ls.refracted ? '#e879f9' : '#38bdf8';
+      ctx.globalAlpha = 0.65 * fade;
+      ctx.lineWidth = ls.width * (1.25 - t * 0.45);
+      ctx.beginPath(); ctx.moveTo(ls.sx, ls.sy - 14); ctx.lineTo(ls.ex, ls.ey - 14); ctx.stroke();
+      // Inner incandescent white-gold laser core
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = 0.96 * fade;
+      ctx.lineWidth = ls.width * 0.42 * fade;
+      ctx.beginPath(); ctx.moveTo(ls.sx, ls.sy - 14); ctx.lineTo(ls.ex, ls.ey - 14); ctx.stroke();
+      // Muzzle charge flare
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(ls.sx, ls.sy - 14, ls.width * 0.65 * fade, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Stored Time-Stop Golden Time-Crack Marks on Frozen Enemies
     if (s.timeStop) {
       for (const [e, rec] of s.storedDamage) {
         if (!targetable(e)) continue;
+        const r = (e.r || 12) + 6 + Math.min(8, rec.hits * 2);
         ctx.save(); ctx.translate(e.x, e.y - 10);
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(0, 0, (e.r || 12) + 6 + Math.min(8, rec.hits * 2), 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+        // Glowing fracture spikes indicating stacked delayed detonation!
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+        for (let k = 0; k < 4; k++) {
+          const a = (k * TAU) / 4 + s.clock * 2;
+          ctx.beginPath(); ctx.moveTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+          ctx.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7)); ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -779,6 +933,26 @@
 
       ctx.save();
       ctx.translate(bh.x, bh.y - 26);
+
+      // Spiraling stardust accretion streams + horizontal singularity flash line on pinch!
+      if (isPinch) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.moveTo(-coreR * 9, 0); ctx.lineTo(coreR * 9, 0); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 6; k++) {
+          const a = bh.age * 5.2 + (k * TAU) / 6;
+          const rOut = coreR * 3.6;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * rOut, Math.sin(a) * rOut * 0.45);
+          ctx.lineTo(Math.cos(a + 0.5) * coreR * 1.4, Math.sin(a + 0.5) * coreR * 0.6);
+          ctx.stroke();
+        }
+      }
 
       // Upper & Lower Gravitationally-Lensed Warped Accretion Arches (Interstellar Gargantua signature!)
       ctx.strokeStyle = isPinch ? '#ffffff' : '#fb923c';
@@ -859,6 +1033,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('einstein-photon', (player, move) => ({ 量子波刃數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('einstein-relativity', (player, move) => ({ 光速雙生分身: profile(player, move).twins }));
     G.JujutsuGrowth.registerQuantityConsumer('einstein-general', (player, move) => ({ 定格領域半徑: profile(player, move).radius }));
+    G.JujutsuGrowth.registerQuantityConsumer('einstein-laser', (player, move) => ({ 量子雷射束: profile(player, move).beams }));
     G.JujutsuGrowth.registerQuantityConsumer('einstein-blackhole', (player, move) => ({ 奇點黑洞數: profile(player, move).holes }));
     G.JujutsuGrowth.registerQuantityConsumer('einstein-unified', (player, move) => ({ 蟲洞對數: profile(player, move).portals }));
   }
@@ -894,7 +1069,7 @@
       const s = stateFor(owner);
       if (!s) return null;
       if (move?.digiMode === 'einstein-relativity') return { label: `雙生×${s.twins.length}`, fraction: 0 };
-      const cdMap = { 'einstein-photon': 'photon', 'einstein-general': 'timeStop', 'einstein-blackhole': 'blackhole', 'einstein-unified': 'wormhole' };
+      const cdMap = { 'einstein-photon': 'photon', 'einstein-general': 'timeStop', 'einstein-laser': 'laser', 'einstein-blackhole': 'blackhole', 'einstein-unified': 'wormhole' };
       const cdKey = cdMap[move?.digiMode];
       if (cdKey) {
         const rem = Math.max(0, s.cooldowns[cdKey] || 0);

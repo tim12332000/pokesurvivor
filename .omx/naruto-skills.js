@@ -904,70 +904,76 @@
   const physicsSource='https://www.youtube.com/watch?v=57WtX0nOgRU';
   const physicsUps=Array.from({length:4},(_,i)=>({t:'物理奧義威力大幅提升',m:{dmg:[1.24,1.54/1.24,1.92/1.54,2.40/1.92][i]}}));
   const newtonDesigns=[
-    ['naruto-newton','萬有引力・黃金蘋果樹林','apple',1,4.8,24,'【Lv.1 走位種樹＋果園連環落果】在戰場上種出掛滿紅蘋果的黃金蘋果樹（每級與數量卡提高上限，最多 7 棵）！敵人靠近樹下即觸發蘋果垂直加速砸頭並受牛頓第三定律拋物線彈跳連砸（吃忍具連彈 +1）！'],
-    ['naruto-newton-cradle','開普勒・太陽系行星公轉','cradle',2,0,28,'【Lv.2 常駐太陽系星軌護衛】牛頓化身太陽！水星、金星、地球（帶小月球）、火星、木星、帶光環土星依開普勒第二定律繞身公轉（近日點暴衝撞飛敵潮、順手吸寶石，土星環可切碎敵方子彈），每級 +1 顆行星！'],
+    ['naruto-newton','萬有引力・黃金蘋果樹林','apple',1,4.4,30,'【Lv.1 走位種樹＋果園連環落果】在戰場種出掛滿紅蘋果的黃金蘋果樹（最多 7 棵）！敵人靠近落果並依第三定律越彈越大（第 3 彈變超重力金蘋果炸裂，吃忍具連彈 +1）；太陽系行星飛過果樹還會直接把蘋果掃下來！'],
+    ['naruto-newton-cradle','開普勒・太陽系行星公轉','cradle',2,0,68,'【Lv.2 常駐太陽系星軌護衛】牛頓化身太陽！水星、金星、地球（帶小月球）、火星、木星、帶光環土星依開普勒第二定律繞身公轉（近日點暴衝彗星尾、順手吸寶石、土星環切碎敵方子彈，經過蘋果樹還會震落金蘋果），每級 +1 顆行星！'],
     ['naruto-newton-gravity','萬有引力・天墜隕星','gravity',4,7.0,215,'【Lv.4 聚怪隕星轟炸＋震落滿樹蘋果】展開紫金萬有引力魔法陣強吸敵潮，從天外拉下燃燒電漿拖尾的巨型天體隕星轟然砸落，炸出持續灼燒的熔岩重力坑，並震動附近黃金蘋果樹一次震落滿樹蘋果狂砸！'],
-    ['naruto-newton-optics','經典光學・三稜鏡彩虹光網','optics',6,23.2,1350,'【Lv.6 1666 三稜鏡折射結界奧義】在敵潮周圍召喚 3 面浮空晶體三稜鏡，純白太陽光入射後折射出 7 道彩虹極光帶於三稜鏡間交織成全屏光譜結界網，終結匯聚引爆紫金超新星清屏！'],
-    ['naruto-newton-calculus','反重力・天球星盤覺醒','calculus',8,11.8,265,'【Lv.8 懸浮星盤＋反重力重摔】腳下展開金色旋轉星盤常駐移速／暴擊／增傷，週期發動重力反轉將周圍敵群浮空舉起再轟然重摔砸地；Lv.3 解鎖瀕死反重力無敵保命！']
+    ['naruto-newton-tide','萬有引力・月潮雙星刃','tide',5,6.4,155,'【Lv.5 月球潮汐海嘯＋灌溉蘋果林】以萬有引力拉起碧藍銀白雙弧潮汐浪刃橫掃全場，將敵潮像海浪般沖飛聚團，並灌溉經過的黃金蘋果樹延長壽命、瞬間催熟 3 顆金蘋果連環砸敵！'],
+    ['naruto-newton-optics','經典光學・三稜鏡彩虹光網','optics',6,23.2,1180,'【Lv.6 1666 旋轉三稜鏡折射結界】在敵潮周圍召喚 3 面高速公轉收束的水晶三稜鏡，純白太陽光折射成 7 道彩虹極光雷射網絞殺全場，最後三鏡合體引爆全光譜日冕超新星清屏！'],
+    ['naruto-newton-calculus','反重力・天球星盤覺醒','calculus',8,11.8,265,'【Lv.8 懸浮星盤＋反重力浮空重摔】腳下展開金色旋轉星盤常駐移速／暴擊／增傷，週期發動反重力光柱將周圍敵群舉上半空再轟然重摔砸地；Lv.3 解鎖瀕死反重力無敵保命！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of newtonDesigns){
     const design={
-      name,mode:'newton-'+key,icon:id,type:key==='optics'?'fire':key==='calculus'?'electric':'psychic',learnLevel,cd,dmg,
+      name,mode:'newton-'+key,icon:id,type:key==='optics'?'fire':key==='calculus'||key==='tide'?'electric':'psychic',learnLevel,cd,dmg,
       range:key==='optics'?360:key==='gravity'?330:320,
-      radius:key==='optics'?230:key==='gravity'?148:90,
+      radius:key==='optics'?230:key==='gravity'||key==='tide'?165:90,
       passive:true,autoCast:true,
       ups:physicsUps.map((u,idx)=>({...u,t:
-        key==='apple'?'重力蘋果彈數、反作用震波與引力印記爆破威力提升（吃數量卡與忍具連彈）':
-        key==='cradle'?'懸浮牛頓擺鋼球 +1 顆、動量連環衝擊距離與威力大幅提升':
-        key==='gravity'?'引力核心牽引半徑、持續時間與重力坍縮傷害大幅提升':
-        key==='optics'?'七色光譜雷射射程、掃射傷害與紫紅超新星清屏爆發大幅提升':
-        (idx===1?'【Lv.3 覺醒】解鎖致命傷害「慣性反作用」保命反彈；軌道轟炸強化':'移速、暴擊率、全招引力增傷與天體軌道轟炸次數提升'),
+        key==='apple'?'黃金蘋果樹上限、蘋果傷害與第三定律連彈次數提升（吃數量卡與忍具連彈）':
+        key==='cradle'?'太陽系繞身行星 +1 顆、近日點暴衝傷害與刮樹落果威力大幅提升':
+        key==='gravity'?'天墜隕星顆數增加、重力聚怪半徑與熔岩重力坑傷害大幅提升':
+        key==='tide'?'月潮雙星刃波數與寬度增加、沖聚傷害與蘋果樹灌溉連落強化':
+        key==='optics'?'旋轉三稜鏡光譜雷射傷害與全光譜日冕超新星清屏爆發大幅提升':
+        (idx===1?'【Lv.3 覺醒】解鎖瀕死反重力無敵震飛保命；反重力重摔威力提升':'移速、暴擊率、全招增傷與反重力浮空重摔範圍與威力提升'),
         m:key==='calculus'?{}:{...u.m}
       })),
       source_url:physicsSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='calculus'?'buff':key==='gravity'||key==='optics'?'aura':'projectile';
+    kinds[design.mode]=key==='calculus'?'buff':key==='gravity'||key==='optics'||key==='tide'?'aura':'projectile';
     if(key==='apple')profiles.push([30025,'newton',name,'Isaac Newton','01_1669',{...design,count:1}]);
     else extra.push([id,[30025],design]);
     const newtonIcons={
       'apple':['.....kk.....','....kggk....','...krrrrk...','..krwrrrrk..','.krwwrrrrrk.','.krrrrrrrrk.','.krrrrrrrrk.','..krrrrrrk..','...krrrrk...','....kkkk....','............','............'],
-      'cradle':['kkkkkkkkkkkk','k..k..k..k..','k..k..k..k..','k..k..k..k..','k..k..k..k..','.kk.kk.kk.kk','kwwkwwkwwkww','kbbkbbkbbkbb','.kk.kk.kk.kk','............','............','............'],
+      'cradle':['....kkkk....','..kkyyyykk..','.kybbbbbbky.','kybwwbbbbbyk','kybwwbbbbbyk','kybbbbbbbbyk','.kybbbbbbky.','..kkyyyykk..','....kkkk....','............','............','............'],
       'gravity':['...kkkkkk...','.kkrrrrrrkk.','krrkkkkkkrrk','krkppppppkrk','krkpkkkkpkrk','krkpkrrkpkrk','krkpkkkkpkrk','krkppppppkrk','krrkkkkkkrrk','.kkrrrrrrkk.','...kkkkkk...','............'],
+      'tide':['...kkkkkk...','.kkbbbbbbkk.','kbbwwwwwwbbk','kbwwbbbbwwbk','kbwbbkkbbwbk','kbbwkkkkwbbk','.kkbbbbbbkk.','..kwwwwwwk..','.kbbbbbbbbk.','..kkkkkkkk..','............','............'],
       'optics':['.....kk.....','....kwwk....','...kwbbwk...','..kwbbbbwk..','.krrrrrwwbk.','kyyyyyywwwk.','kggggggbwwk.','kbbbbbbwwbk.','kppppppwwwk.','..kkkkkkkk..','............','............'],
       'calculus':['..kkkkkkkk..','.kbbbbbbbbk.','kbyyyyyyyybk','kbykbbbkyybk','kbykbbkbyybk','kbykbkbbbybk','kbykbbkbyybk','kbykbbbkyybk','kbyyyyyyyybk','.kbbbbbbbbk.','..kkkkkkkk..','............']
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#38bdf8',p:'#c026d3',r:'#ef4444',y:'#fde047',g:'#22c55e'},outline:true,rows:newtonIcons[key]};
   }
   const einsteinDesigns=[
-    ['naruto-einstein','光電效應・量子彈珠檯','photon',1,1.76,21,'【Lv.1 諾貝爾物理學獎】射出高頻紫金量子波刃（吃數量卡與忍具連彈真實彈跳），命中敵人瞬間爆出 3～5 道熾烈青光自由電子像彈珠般射穿周圍敵群！'],
-    ['naruto-einstein-relativity','雙生子悖論・光速分身','relativity',2,0,34,'【Lv.2 常駐光速雙生夥伴】召喚常駐銀白光速雙生愛因斯坦主動瞬移追打敵群！每當雙生分身飛回本體身邊「重逢同步時鐘」，兩人之間的時間差會引爆巨型時空衝擊環並吸滿寶石！'],
-    ['naruto-einstein-general','狹義相對論・羅馬時鐘定格','general',4,10.5,165,'【Lv.4 THE WORLD 時間定格齊爆】展開羅馬數字金色大時鐘領域凍結周圍敵人與敵方子彈，定格期間本體與雙生分身打出的所有傷害增幅 +40% 累積，時間恢復流動瞬間全場同步轟飛齊爆！'],
-    ['naruto-einstein-blackhole','廣義相對論・卡岡圖雅黑洞','blackhole',6,23.5,1080,'【Lv.6 星際效應雙層透鏡黑洞】展開具上下雙層重力透鏡吸積盤的電影級巨型黑洞瘋狂吞噬全場敵潮與寶石，0.18 秒極致坍縮歸點後炸開純白虛空 E=mc² 滅世光爆清屏！'],
-    ['naruto-einstein-unified','愛因斯坦-羅森橋・星際蟲洞','unified',8,13.2,175,'【Lv.8 雙星門空投＋全圖吸寶】常駐移速／暴擊／冷卻加速，開啟藍粉雙星雲蟲洞把遠處敵群傳送重摔砸向另一群敵人並瞬吸全圖寶石；Lv.3 解鎖瀕死「時間倒流」無敵保命！']
+    ['naruto-einstein','光電效應・量子彈珠檯','photon',1,1.92,30,'【Lv.1 諾貝爾物理學獎】射出高頻紫金量子波刃（吃數量卡與忍具連彈真實彈跳），命中敵人瞬間爆出 3～5 道熾烈青光自由電子像彈珠般射穿周圍敵群！'],
+    ['naruto-einstein-relativity','雙生子悖論・光速分身','relativity',2,0,38,'【Lv.2 常駐光速瞬移雙生夥伴】召喚常駐銀白光速雙生愛因斯坦以光速殘影瞬移十字連斬敵群！打滿 4 斬化作流星飛回本體「重逢同步時鐘」，引爆金色時空震波並吸滿寶石！'],
+    ['naruto-einstein-general','狹義相對論・羅馬時鐘定格','general',4,14.0,245,'【Lv.4 THE WORLD 時間定格齊爆】閃現時空漣漪並展開雙層黃金羅馬大鐘凍結敵人與彈幕，定格期間所有攻擊在敵人頭上刻下時間裂紋並增幅 +40% 蓄積，時間恢復瞬間全場同時引爆！'],
+    ['naruto-einstein-laser','受激輻射・量子軌道雷射砲','laser',5,6.2,165,'【Lv.5 雷射之父・全分身同步齊射】愛因斯坦與所有光速雙生分身同步瞄準怪群齊射貫穿全屏的青白高能軌道雷射！若雷射穿過星際蟲洞，更會從另一端蟲洞折射分裂成 3 道雷射橫掃全場！'],
+    ['naruto-einstein-blackhole','廣義相對論・卡岡圖雅黑洞','blackhole',6,23.5,1040,'【Lv.6 星際效應雙層透鏡黑洞】展開上下雙重重力透鏡與螺旋星塵吸積盤吞噬全場敵潮，拉扯敵人麵條化後經過 0.18 秒奇點純白切線歸點，炸開 E=mc² 滅世超新星清屏！'],
+    ['naruto-einstein-unified','愛因斯坦-羅森橋・星際蟲洞','unified',8,12.8,275,'【Lv.8 雙星門空投＋折射雷射＋吸寶】常駐移速／暴擊／冷卻加速，開啟藍粉雙星雲蟲洞把敵群空投砸向另一群敵人、瞬吸全圖寶石並折射量子雷射；Lv.3 解鎖瀕死「時間倒流」保命！']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of einsteinDesigns){
     const design={
-      name,mode:'einstein-'+key,icon:id,type:key==='photon'||key==='unified'?'electric':'psychic',learnLevel,cd,dmg,
-      range:key==='blackhole'?380:key==='general'?330:350,
+      name,mode:'einstein-'+key,icon:id,type:key==='photon'||key==='unified'||key==='laser'?'electric':'psychic',learnLevel,cd,dmg,
+      range:key==='blackhole'||key==='laser'?420:key==='general'?330:350,
       radius:key==='blackhole'?270:key==='general'?152:92,
       passive:true,autoCast:true,
       ups:physicsUps.map((u,idx)=>({...u,t:
-        key==='photon'?'光子彈數、自由電子連鎖目標與時空曲率爆破威力提升（吃數量卡與忍具連彈）':
-        key==='relativity'?'光速武鬥殘影 +1 道、洛倫茲護盾持續時間與突襲威力大幅提升':
-        key==='general'?'3D 時空網格範圍、時間膨脹緩速幅度、持續時間與擠壓傷害提升':
-        key==='blackhole'?'奇點黑洞吞噬半徑、吸積盤撕裂傷害與 E=mc² 清屏大爆發大幅提升':
-        (idx===1?'【Lv.3 覺醒】解鎖致命傷害「時間倒流」無敵回血保命；蟲洞折躍強化':'移速、暴擊、全技能冷卻加速與蟲洞折躍轟擊威力提升'),
+        key==='photon'?'光子波刃彈數、自由電子爆射數量與威力提升（吃數量卡與忍具連彈）':
+        key==='relativity'?'光速雙生分身數量增加、瞬移連斬傷害與重逢同步震波威力大幅提升':
+        key==='general'?'羅馬時鐘定格範圍、持續時間與時間恢復同時結算爆發威力提升':
+        key==='laser'?'量子軌道雷射寬度、穿透傷害與蟲洞折射分裂威力大幅提升':
+        key==='blackhole'?'卡岡圖雅黑洞吞噬半徑、吸積盤撕裂與 E=mc² 滅世光爆威力大幅提升':
+        (idx===1?'【Lv.3 覺醒】解鎖瀕死「時間倒流」無敵回血保命；蟲洞空投強化':'移速、暴擊、全技能冷卻加速與星際蟲洞空投轟擊威力提升'),
         m:key==='unified'?{}:{...u.m}
       })),
       source_url:physicsSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='unified'?'buff':key==='general'||key==='blackhole'?'aura':'projectile';
+    kinds[design.mode]=key==='unified'?'buff':key==='general'||key==='blackhole'||key==='laser'?'aura':'projectile';
     if(key==='photon')profiles.push([30026,'einstein',name,'Albert Einstein','01_1670',{...design,count:1}]);
     else extra.push([id,[30026],design]);
     const einsteinIcons={
       'photon':['......kk....','.....kyyk...','....kywwyk..','...kywwwwyk.','..kywwyywwyk','.kywwy..ywwk','..kyy....yyk','...k..kk..k.','.....kyyk...','......kk....','............','............'],
       'relativity':['...kk...kk..','..kwwk.kbbk.','.kwwwk.kbbbk','kwwwwkkkbbbk','.kwwwk.kbbk.','..kwwk..kk..','...kk..kwwk.','......kwwwwk','.......kwwk.','........kk..','............','............'],
       'general':['kkkkkkkkkkkk','kp.p.kp.p.kp','k.p.pk.p.pk.','kppkkkkkkppk','k.kpyyyypk.k','k.kpykkypk.k','k.kpyyyypk.k','kppkkkkkkppk','k.p.pk.p.pk.','kp.p.kp.p.kp','kkkkkkkkkkkk','............'],
+      'laser':['..........kk','........kbbk','......kbwwbk','....kbwwwwbk','..kbwwyywwbk','kbwwyywwbk..','kwwyywbk....','kyywbk......','kbbk........','kk..........','............','............'],
       'blackhole':['...kkkkkk...','.kkyyyyyykk.','kyppkkkkppyk','kypk....kpyk','kypk....kpyk','kypk....kpyk','kypk....kpyk','kyppkkkkppyk','.kkyyyyyykk.','...kkkkkk...','............','............'],
       'unified':['....kkkk....','..kkbbbbkk..','.kbwwyywwbk.','kbwyyppyywbk','kbwypwwpywbk','kbwypwwpywbk','kbwyyppyywbk','.kbwwyywwbk.','..kkbbbbkk..','....kkkk....','............','............']
     };

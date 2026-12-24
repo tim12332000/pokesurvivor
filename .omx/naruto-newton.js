@@ -18,6 +18,7 @@
     'newton-apple',
     'newton-cradle',
     'newton-gravity',
+    'newton-tide',
     'newton-optics',
     'newton-calculus',
   ]);
@@ -89,7 +90,7 @@
       s = {
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
-        cooldowns: { tree: 0.4, appleDirect: 0.8, meteor: 2.2, optics: 7.0, invert: 5.5 },
+        cooldowns: { tree: 0.4, appleDirect: 0.8, meteor: 2.2, tide: 3.4, optics: 7.0, invert: 5.5 },
         pose: null,
         trees: [],         // Living Golden Apple Trees planted on the battlefield!
         fallingApples: [], // Ripe apples dropping from trees & bouncing head-to-head!
@@ -97,6 +98,7 @@
         planetHits: new Map(), // "pIdx:eId" -> nextAllowedTime
         meteors: [],       // Falling flaming celestial meteors pulled by Universal Gravitation!
         craters: [],       // Molten gravity craters that scorch & slow foes
+        tides: [],         // Lv.5 Lunar Tidal Slash — sweeping azure-silver tsunami crescents!
         optics: [],        // 1666 Tri-Prism Optical Web & Supernova
         inversions: [],    // Anti-gravity lift & slam fields (enemies visibly float up!)
         liftedFoes: new Map(), // enemy -> { z, vz }
@@ -172,6 +174,16 @@
         craterDmg: Math.round((42 + (lv - 1) * 14) * atkScale(owner, move)),
         radius: Math.round((138 + lv * 14) * gm),
         scale: gm,
+      };
+    }
+    if (mode === 'newton-tide') {
+      // Lv.5 Lunar Tidal Slash — sweeping tsunami arcs that herd hordes & irrigate Golden Apple Trees!
+      return {
+        cd: Math.max(4.0, (6.4 - (lv - 1) * 0.45) * cm),
+        waves: Math.min(4, 2 + Math.floor((lv - 1) / 2) + Math.floor(qb / 2)),
+        dmg: Math.round((155 + (lv - 1) * 48) * atkScale(owner, move)),
+        range: Math.round((270 + lv * 24) * gm),
+        arcWidth: Math.round((115 + lv * 14) * gm),
       };
     }
     if (mode === 'newton-optics') {
@@ -302,7 +314,7 @@
     s.trees.push({
       move, x: tx, y: ty, r: p.treeR,
       age: 0, ttl: 15.0,
-      dropCd: 0.35, ripeApples: 4, shakeT: 0,
+      dropCd: 0.35, planetShakeCd: 0, ripeApples: 4, shakeT: 0,
     });
     s.bursts.push({ x: tx, y: ty, r: 44, age: 0, ttl: 0.28, color: '#22c55e', ring: '#fde047', kind: 'tree' });
     s.cooldowns.tree = p.cd;
@@ -375,6 +387,28 @@
     G.Audio?.play?.('boom', 0.38, 0.85);
   }
 
+  // --- Skill 3.5 (Lv.5): Lunar Tidal Slash (Azure-Silver Tsunami Waves + Irrigates Apple Trees!) ---
+  function castTide(s, move) {
+    const p = profile(s.owner, move);
+    const cluster = densestCluster(s.owner.x, s.owner.y, 320);
+    const baseA = cluster ? Math.atan2(cluster.y - s.owner.y, cluster.x - s.owner.x) : (s.owner.facingAngle || 0);
+    setPose(s, 'gravity', baseA, 0.45);
+    for (let k = 0; k < p.waves; k++) {
+      const ang = baseA + (k * TAU) / p.waves;
+      s.tides.push({
+        move,
+        sx: s.owner.x, sy: s.owner.y,
+        x: s.owner.x, y: s.owner.y,
+        ang, vx: Math.cos(ang) * 430, vy: Math.sin(ang) * 430,
+        age: 0, ttl: p.range / 430,
+        width: p.arcWidth, dmg: p.dmg,
+        hit: new Set(), irrigated: new Set(),
+      });
+    }
+    G.Audio?.play?.('crit', 0.30, 1.32);
+    s.cooldowns.tide = p.cd;
+  }
+
   // --- Skill 4: 1666 Tri-Prism Optical Web & Supernova ---
   function castOptics(s, move) {
     const p = profile(s.owner, move);
@@ -391,11 +425,11 @@
       y: cy + Math.sin(baseA + (k * TAU) / 3) * p.radius * 0.62,
     }));
     s.optics.push({
-      move, cx, cy, prisms,
+      move, cx, cy, prisms, baseA, orbitR: p.radius * 0.78,
       beams: p.beams, beamDmg: p.beamDmg,
       novaRadius: p.novaRadius, novaDmg: p.novaDmg,
-      age: 0, incidentT: 0.38, webT: 1.25, ttl: 2.02,
-      nextTick: 0.38, novaDone: false,
+      age: 0, incidentT: 0.34, webT: 1.25, ttl: 2.02,
+      nextTick: 0.34, novaDone: false,
     });
     G.Audio?.play?.('level', 0.38, 0.85);
     s.cooldowns.optics = p.cd;
@@ -514,6 +548,7 @@
         const tr = s.trees[i];
         tr.age += dt;
         if (tr.shakeT > 0) tr.shakeT = Math.max(0, tr.shakeT - dt);
+        if (tr.planetShakeCd > 0) tr.planetShakeCd = Math.max(0, tr.planetShakeCd - dt);
         tr.dropCd -= dt;
         if (tr.dropCd <= 0) {
           const under = enemiesIn(tr.x, tr.y, tr.r);
@@ -544,6 +579,21 @@
         const px = owner.x + Math.cos(s.planetAngles[i]) * rx;
         const py = owner.y + Math.sin(s.planetAngles[i]) * ry;
         magnetGems(px, py, pl.r * 3.8, 1.8);
+        // SYNERGY: Orbiting planets sweeping past a Golden Apple Tree shake ripe apples loose!
+        if (mApple && s.trees.length) {
+          const pa = profile(owner, mApple);
+          for (const tr of s.trees) {
+            if (tr.planetShakeCd <= 0 && dist(px, py, tr.x, tr.y) <= pl.r + 42) {
+              tr.planetShakeCd = 1.6;
+              tr.shakeT = 0.28;
+              const under = enemiesIn(tr.x, tr.y, tr.r + 80);
+              for (let k = 0; k < 2; k++) {
+                const tgt = under[k % Math.max(1, under.length)];
+                if (tgt) spawnAppleDrop(s, mApple, pa, tgt.x, tgt.y, 85 + k * 14);
+              }
+            }
+          }
+        }
         for (const e of enemiesIn(px, py, pl.r + 22)) {
           if (!stateLegal(s)) break;
           const key = `${i}:${e.id}`;
@@ -566,6 +616,13 @@
     if (mGrav) {
       s.cooldowns.meteor -= dt;
       if (s.cooldowns.meteor <= 0) castMeteor(s, mGrav);
+    }
+
+    // 3.5. Lunar Tidal Slash (Lv.5)
+    const mTide = moveByMode(owner, 'newton-tide');
+    if (mTide) {
+      s.cooldowns.tide -= dt;
+      if (s.cooldowns.tide <= 0) castTide(s, mTide);
     }
 
     // 4. 1666 Tri-Prism Optical Web & Supernova
@@ -591,8 +648,10 @@
         a.z -= a.vz * dt;
         if (a.z <= 0) {
           a.z = 0;
-          s.bursts.push({ x: a.x, y: a.y, r: a.splashR, age: 0, ttl: 0.24, color: '#dc2626', ring: '#fde047', kind: 'apple' });
-          const hits = enemiesIn(a.x, a.y, a.splashR);
+          const superApple = a.bounceCount >= 2;
+          const hitR = superApple ? a.splashR * 1.35 : a.splashR;
+          s.bursts.push({ x: a.x, y: a.y, r: hitR, age: 0, ttl: superApple ? 0.30 : 0.24, color: superApple ? '#fbbf24' : '#dc2626', ring: '#fde047', kind: 'apple' });
+          const hits = enemiesIn(a.x, a.y, hitR);
           let mainVictim = null;
           for (const e of hits) {
             if (!stateLegal(s)) break;
@@ -662,11 +721,55 @@
       if (cr.age >= cr.ttl) s.craters.splice(i, 1);
     }
 
-    // Update 1666 Tri-Prism Optical Web & Supernova
+    // Update Lunar Tidal Slash Waves (herd enemies + irrigate Golden Apple Trees!)
+    for (let i = s.tides.length - 1; i >= 0; i--) {
+      if (!stateLegal(s)) return;
+      const td = s.tides[i];
+      td.age += dt;
+      td.x += td.vx * dt;
+      td.y += td.vy * dt;
+      for (const e of enemiesIn(td.x, td.y, td.width * 0.52)) {
+        if (!stateLegal(s)) break;
+        if (td.hit.has(e)) continue;
+        td.hit.add(e);
+        dealDamage(s, e, td.dmg, td.move, {
+          kb: isBossEnemy(e) ? 20 : 120, kx: Math.cos(td.ang), ky: Math.sin(td.ang),
+          color: '#38bdf8', bossMul: 0.28,
+        });
+      }
+      // SYNERGY: Tidal wave irrigates Golden Apple Trees -> extends life & drops 3 ripe golden apples!
+      if (mApple) {
+        const pa = profile(owner, mApple);
+        for (const tr of s.trees) {
+          if (!td.irrigated.has(tr) && dist(td.x, td.y, tr.x, tr.y) <= td.width * 0.65) {
+            td.irrigated.add(tr);
+            tr.ttl = Math.min(24, tr.ttl + 4.0);
+            tr.shakeT = 0.42;
+            s.bursts.push({ x: tr.x, y: tr.y, r: 58, age: 0, ttl: 0.30, color: '#38bdf8', ring: '#fde047', kind: 'tide' });
+            const nearby = enemiesIn(tr.x, tr.y, tr.r + 90);
+            for (let k = 0; k < 3; k++) {
+              const tgt = nearby[k % Math.max(1, nearby.length)];
+              if (tgt) spawnAppleDrop(s, mApple, pa, tgt.x, tgt.y, 92 + k * 12);
+            }
+          }
+        }
+      }
+      if (td.age >= td.ttl || G.World?.isWall?.(td.x, td.y)) s.tides.splice(i, 1);
+    }
+
+    // Update 1666 Tri-Prism Optical Web & Supernova (Rotating converging crystal prisms!)
     for (let i = s.optics.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) return;
       const o = s.optics[i];
       o.age += dt;
+      // Dynamically spin & tighten the 3 crystal prisms around the center!
+      const webProg = clamp((o.age - o.incidentT) / o.webT, 0, 1);
+      const curR = o.orbitR * (1 - webProg * 0.48);
+      const spin = o.baseA + webProg * 2.8;
+      for (let k = 0; k < 3; k++) {
+        o.prisms[k].x = o.cx + Math.cos(spin + (k * TAU) / 3) * curR;
+        o.prisms[k].y = o.cy + Math.sin(spin + (k * TAU) / 3) * curR * 0.78;
+      }
       if (o.age >= o.incidentT && o.age <= o.incidentT + o.webT && o.age >= o.nextTick) {
         o.nextTick += 0.24;
         const hitSet = new Set();
@@ -978,11 +1081,32 @@
         ctx.stroke();
       }
       ctx.translate(a.x, ay);
-      const r = 10 + Math.min(4, a.bounceCount * 1.2);
-      ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
+      const isSuper = a.bounceCount >= 2;
+      const r = 10 + Math.min(6, a.bounceCount * 2.0);
+      ctx.fillStyle = isSuper ? '#f59e0b' : '#dc2626'; ctx.strokeStyle = isSuper ? '#fef08a' : '#0f172a'; ctx.lineWidth = isSuper ? 2.8 : 2.2;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fecaca'; ctx.beginPath(); ctx.arc(-3, -3, 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = isSuper ? '#ffffff' : '#fecaca'; ctx.beginPath(); ctx.arc(-3, -3, 3.2, 0, TAU); ctx.fill();
       ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(4, -r - 2, 4.5, 2.4, -0.4, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    // 3.5. Lunar Tidal Slash Sweeping Tsunami Crescents!
+    for (const td of s.tides) {
+      const fade = clamp(1 - td.age / td.ttl, 0, 1);
+      ctx.save();
+      ctx.translate(td.x, td.y - 12);
+      ctx.rotate(td.ang);
+      ctx.globalAlpha = 0.90 * fade;
+      ctx.globalCompositeOperation = 'lighter';
+      // Outer azure tsunami crescent
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(-td.width * 0.25, 0, td.width * 0.56, -0.95, 0.95); ctx.stroke();
+      // Inner luminous silver-white foam crest
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(-td.width * 0.20, 0, td.width * 0.56, -0.82, 0.82); ctx.stroke();
       ctx.restore();
     }
 
@@ -1087,12 +1211,19 @@
       ctx.restore();
     }
 
-    // 6. Anti-Gravity Upward Floating Energy Ribbons
+    // 6. Anti-Gravity Upward Floating Energy Ribbons + Victim Levitation Columns
     for (const inv of s.inversions) {
       if (inv.slammed) continue;
       const p = clamp(inv.age / inv.liftDur, 0, 1);
       ctx.save();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.78;
+      for (const e of inv.victims) {
+        if (!targetable(e)) continue;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y + 4); ctx.lineTo(e.x, e.y - 38 - p * 42); ctx.stroke();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(e.x, e.y - 18 - p * 26, (e.r || 12) + 4, 6, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+      }
       for (let k = 0; k < 8; k++) {
         const a = (k * TAU) / 8 + inv.age * 2.5;
         const bx = inv.x + Math.cos(a) * inv.r * 0.65;
@@ -1154,6 +1285,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('newton-apple', (player, move) => ({ 黃金蘋果樹上限: profile(player, move).maxTrees }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-cradle', (player, move) => ({ 太陽系行星數: profile(player, move).planets }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-gravity', (player, move) => ({ 天墜隕星數: profile(player, move).meteors }));
+    G.JujutsuGrowth.registerQuantityConsumer('newton-tide', (player, move) => ({ 月潮浪刃數: profile(player, move).waves }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-optics', (player, move) => ({ 三稜鏡光譜束: profile(player, move).beams }));
     G.JujutsuGrowth.registerQuantityConsumer('newton-calculus', (player, move) => ({ 反重力半徑: profile(player, move).radius }));
   }
@@ -1188,7 +1320,7 @@
       const s = stateFor(owner);
       if (!s) return null;
       if (move?.digiMode === 'newton-cradle') return { label: `${profile(owner, move).planets}行星`, fraction: 0 };
-      const cdMap = { 'newton-apple': 'tree', 'newton-gravity': 'meteor', 'newton-optics': 'optics', 'newton-calculus': 'invert' };
+      const cdMap = { 'newton-apple': 'tree', 'newton-gravity': 'meteor', 'newton-tide': 'tide', 'newton-optics': 'optics', 'newton-calculus': 'invert' };
       const cdKey = cdMap[move?.digiMode];
       if (cdKey) {
         const rem = Math.max(0, s.cooldowns[cdKey] || 0);
