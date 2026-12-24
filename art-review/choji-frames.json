@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "dex": 30027,
   "slug": "choji",
   "portrait": {
@@ -206,7 +206,7 @@
     "butterfly": {
       "source": "choji/butterfly-v1.png",
       "bodyHeight": 140,
-      "sha256": "ef5d0145f237bf52724d0c4ac2634a9b0358a1b77171928b2d16d2b15882aa24",
+      "sha256": "c3ba5100973046cc1c2c465a06d6c2dcce47cb9887d980b22242c52eee730763",
       "frames": {
         "idle": {
           "rect": [
@@ -220,7 +220,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 113,
+          "visibleWidth": 112,
           "visibleHeight": 140
         },
         "dash1": {
@@ -236,7 +236,7 @@
           ],
           "bodyHeight": 140,
           "visibleWidth": 118,
-          "visibleHeight": 128
+          "visibleHeight": 127
         },
         "dash2": {
           "rect": [
@@ -250,7 +250,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 117,
+          "visibleWidth": 116,
           "visibleHeight": 127
         },
         "cast": {
@@ -265,7 +265,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 127,
+          "visibleWidth": 125,
           "visibleHeight": 130
         },
         "frontIdle": {
@@ -280,7 +280,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 130,
+          "visibleWidth": 129,
           "visibleHeight": 140
         },
         "frontCharge": {
@@ -295,7 +295,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 125,
+          "visibleWidth": 124,
           "visibleHeight": 122
         },
         "frontBurst": {
@@ -325,7 +325,7 @@
             194
           ],
           "bodyHeight": 140,
-          "visibleWidth": 129,
+          "visibleWidth": 128,
           "visibleHeight": 140
         }
       }
@@ -394,7 +394,7 @@
     },
     "arms": {
       "source": "choji/arms-v1.png",
-      "sha256": "dc4f67f782bdfd8a9c16756f5d51ffce68e91e4b69f104dd12026ad2fb9052c9",
+      "sha256": "7829e3f8e23bed0baab28c3931c9b01539fbecc2205337faab85e110b8d99bcc",
       "frames": {
         "armFist": {
           "rect": [
@@ -408,7 +408,7 @@
             160
           ],
           "visibleWidth": 304,
-          "visibleHeight": 124,
+          "visibleHeight": 100,
           "shoulderX": 32,
           "tipX": 294,
           "midY": 160,
@@ -426,13 +426,13 @@
             160
           ],
           "visibleWidth": 304,
-          "visibleHeight": 121,
+          "visibleHeight": 133,
           "shoulderX": 32,
           "tipX": 294,
           "midY": 160,
           "span": 262
         },
-        "boulderVert1": {
+        "boulderSpinH": {
           "rect": [
             0,
             320,
@@ -444,9 +444,9 @@
             160
           ],
           "visibleWidth": 304,
-          "visibleHeight": 301
+          "visibleHeight": 303
         },
-        "boulderVert2": {
+        "boulderSpinV": {
           "rect": [
             320,
             320,
@@ -457,8 +457,8 @@
             160,
             160
           ],
-          "visibleWidth": 304,
-          "visibleHeight": 301
+          "visibleWidth": 295,
+          "visibleHeight": 304
         }
       }
     }

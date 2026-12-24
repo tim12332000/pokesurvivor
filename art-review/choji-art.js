@@ -1,8 +1,8 @@
-/* Choji Akimichi (dex 30027) v5 — 100% Real Anime Sprite Runtime (Cohesive Expanding Arms, 2-Frame Vertical Boulder & True Growth Scaling). */
+/* Choji Akimichi (dex 30027) v6 — Canon Shippuden / Naruto Mobile / Storm 4 Multi-Form Runtime. */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261224v5';
+  const VER = 'choji20261224v6d';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -188,114 +188,127 @@
   }
 
   /**
-   * True 2.5D Anime Spiky Human Boulder renderer — ZERO procedural spheres or triangle spikes!
-   * - Horizontal motion (|dirX| >= |dirY| * 0.85): rotates `forms.boulder` CW right / CCW left.
-   * - Vertical motion (|dirY| > |dirX| * 0.85): alternates the real anime `boulderVert1` <-> `boulderVert2`
-   *   frames from `arms-v1.png` for a crisp tumbling vertical boulder roll with subtle squash/stretch.
+   * Canon Shippuden / Naruto Mobile Spiky Human Bullet Tank renderer!
+   * - Horizontal motion: rapidly spins `arms.boulderSpinH` CW right / CCW left with subtle squash/stretch.
+   * - Vertical motion: tumbles `arms.boulderSpinV` with rapid alternating wobble & vertical squash/stretch.
+   * - Adds Naruto Mobile ground-friction polish: billowing cream/white dust cloud puffs, orange-white
+   *   contact sparks spraying off the rim, and crisp cyan-white (or gold for Choza) kinetic speed arcs!
    */
   function drawRollingBoulder(ctx, x, y, diam, rollPhase, dirX = 1, dirY = 0, opts = {}) {
-    const r = diam * 0.44;
+    const r = diam * 0.45;
     const alpha = opts.alpha ?? 1;
     const isChoza = !!opts.isChoza;
     const flame = !!opts.flame;
     const cy = y - r * 0.72;
-
-    // 1. Soft 2.5D ground contact shadow
-    drawGroundShadow(ctx, x, y + 4, r * 1.08, r * 0.42, 0.42 * alpha);
-
-    // Subtle energy wake arc for Choza / Flame mode
-    if (isChoza || flame) {
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.72;
-      ctx.globalCompositeOperation = 'lighter';
-      const arcCol = isChoza ? '#fbbf24' : '#fb923c';
-      ctx.strokeStyle = arcCol;
-      ctx.lineWidth = Math.max(2.5, r * 0.08);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.ellipse(x, y + 2, r * 1.18, r * 0.52, 0, rollPhase * 0.9, rollPhase * 0.9 + Math.PI * 1.15);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 2, r * 1.06, r * 0.46, 0, -rollPhase * 1.1, -rollPhase * 1.1 + Math.PI * 0.9);
-      ctx.stroke();
-      ctx.restore();
-    }
-
     const absX = Math.abs(dirX), absY = Math.abs(dirY);
     const horizontal = absX >= absY * 0.85;
+    const signX = dirX >= 0 ? 1 : -1;
+    const signY = dirY >= 0 ? 1 : -1;
 
-    if (horizontal) {
-      // Case A: True horizontal wheel roll (CW right, CCW left!)
-      const sign = dirX >= 0 ? 1 : -1;
-      const rot = rollPhase * sign;
-      const drew = drawProp(ctx, 'boulder', x, cy, diam, {
-        rot,
-        scaleX: 1.05,
-        scaleY: 0.95,
+    // 1. Soft 2.5D ground contact shadow
+    drawGroundShadow(ctx, x, y + 4, r * 1.15, r * 0.44, 0.44 * alpha);
+
+    // 2. Layered billowing cream/white Naruto Mobile dust plume hugging the ground behind roll direction!
+    ctx.save();
+    const trailX = horizontal ? -signX : 0;
+    const trailY = horizontal ? 0 : -signY;
+    for (let i = 0; i < 7; i++) {
+      const puffR = r * (0.28 + (i % 3) * 0.14 + i * 0.05);
+      const px = x + trailX * r * (0.18 + i * 0.24) + Math.sin(rollPhase * 2.5 + i * 2.1) * r * (horizontal ? 0.18 : 0.42);
+      const py = y + 2 - puffR * 0.22 + trailY * r * (0.12 + i * 0.16) + Math.cos(rollPhase * 3 + i * 1.4) * r * 0.08;
+      const pg = ctx.createRadialGradient(px, py, puffR * 0.08, px, py, puffR);
+      pg.addColorStop(0, `rgba(250, 245, 234, ${alpha * Math.max(0.14, 0.72 - i * 0.085)})`);
+      pg.addColorStop(0.55, `rgba(226, 214, 194, ${alpha * Math.max(0.08, 0.42 - i * 0.05)})`);
+      pg.addColorStop(1, 'rgba(226, 214, 194, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(px, py, puffR * 1.32, puffR * 0.74, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Real Shippuden spiky hair boulder sprite (`boulderSpinH` / `boulderSpinV` from `arms-v1.png`)
+    let drew = false;
+    const armsFrames = metadata?.sheets?.arms?.frames;
+    if (horizontal && armsFrames?.boulderSpinH && images.arms) {
+      drew = drawSheetFrame(ctx, images.arms, armsFrames.boulderSpinH, x, cy, diam * 1.08, {
+        rot: rollPhase * 1.5 * signX,
+        scaleX: 1.08,
+        scaleY: 0.92,
         flash: opts.flash,
         alpha,
       });
-      if (drew) {
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.65;
-        ctx.strokeStyle = isChoza ? '#fde047' : (flame ? '#fef08a' : '#f8fafc');
-        ctx.lineWidth = Math.max(2, r * 0.07);
-        ctx.lineCap = 'round';
-        for (let k = -1; k <= 1; k++) {
-          const ly = cy + k * r * 0.48;
-          const tailLen = r * (0.6 + (k === 0 ? 0.35 : 0));
-          ctx.beginPath();
-          ctx.moveTo(x - sign * r * 0.72, ly);
-          ctx.lineTo(x - sign * (r * 0.72 + tailLen), ly);
-          ctx.stroke();
-        }
-        ctx.restore();
-        return true;
-      }
+    } else if (!horizontal && armsFrames?.boulderSpinV && images.arms) {
+      const sq = Math.sin(rollPhase * 3.4) * 0.055;
+      const flipAlt = (Math.floor(Math.abs(rollPhase) * 3.0) % 2) === 1;
+      drew = drawSheetFrame(ctx, images.arms, armsFrames.boulderSpinV, x, cy, diam * 1.08, {
+        flipX: flipAlt,
+        flipY: dirY < 0,
+        scaleX: 0.96 + sq,
+        scaleY: 1.04 - sq,
+        flash: opts.flash,
+        alpha,
+      });
+    } else {
+      drew = drawProp(ctx, 'boulder', x, cy, diam, {
+        rot: horizontal ? rollPhase * signX : 0,
+        flipY: !horizontal && dirY < 0,
+        flash: opts.flash,
+        alpha,
+      });
     }
 
-    // Case B: True 2-frame Anime Vertical Tumbling Boulder (moving UP / DOWN!)
-    const signY = dirY >= 0 ? 1 : -1;
-    const vertFrameKey = (Math.floor(Math.abs(rollPhase) * 2.2) % 2 === 0) ? 'boulderVert1' : 'boulderVert2';
-    const vertFrame = metadata?.sheets?.arms?.frames?.[vertFrameKey];
-    const sq = Math.sin(rollPhase * 2) * 0.045;
-
-    const drewVert = vertFrame && images.arms
-      ? drawSheetFrame(ctx, images.arms, vertFrame, x, cy, diam * 1.02, {
-          flipY: dirY < 0,
-          scaleX: 1 + sq,
-          scaleY: 1 - sq,
-          flash: opts.flash,
-          alpha,
-        })
-      : drawProp(ctx, 'boulder', x, cy, diam, {
-          flipY: dirY < 0,
-          scaleX: 1 + sq,
-          scaleY: 1 - sq,
-          flash: opts.flash,
-          alpha,
-        });
-
-    if (drewVert) {
-      // Crisp vertical motion-blur speed lines trailing behind roll direction
+    // 4. Organic billowing dust wisps in front bottom contact rim + tapered trailing friction sparks
+    //    (ZERO hard geometric headphone semicircles, ZERO straight laser/candle lines!)
+    if (drew) {
       ctx.save();
-      ctx.globalAlpha = alpha * 0.65;
-      ctx.strokeStyle = isChoza ? '#fde047' : (flame ? '#fef08a' : 'rgba(255,255,255,0.82)');
-      ctx.lineWidth = Math.max(2, r * 0.065);
+      // Subtle translucent billowing dust crown hugging the lower ground contact arc
+      for (let i = -2; i <= 2; i++) {
+        const px = x + i * r * 0.28 + trailX * r * 0.14;
+        const py = y + 3 - Math.abs(Math.sin(rollPhase * 3.2 + i)) * r * 0.14;
+        const pr = r * (0.20 + (i === 0 ? 0.08 : 0));
+        const dg = ctx.createRadialGradient(px, py, 2, px, py, pr);
+        dg.addColorStop(0, `rgba(255, 250, 240, ${alpha * 0.56})`);
+        dg.addColorStop(1, 'rgba(235, 224, 206, 0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.ellipse(px, py, pr * 1.4, pr * 0.65, 0, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // Soft faint kinetic wake arc (low opacity, no hard neon headphone ring!)
+      const wakeCol = isChoza ? 'rgba(251, 191, 36, 0.36)' : 'rgba(186, 230, 253, 0.34)';
+      ctx.strokeStyle = wakeCol;
+      ctx.lineWidth = Math.max(2, r * 0.055);
       ctx.lineCap = 'round';
-      for (let k = -1; k <= 1; k++) {
-        const lx = x + k * r * 0.56;
-        const tailLen = r * (0.58 + (k === 0 ? 0.34 : 0));
+      for (let aIdx = 0; aIdx < 2; aIdx++) {
+        const baseA = (horizontal ? (signX > 0 ? Math.PI : 0) : (signY > 0 ? -Math.PI * 0.5 : Math.PI * 0.5)) + (aIdx === 0 ? -0.45 : 0.22);
+        const span = 0.55 + (aIdx === 0 ? 0.25 : 0);
         ctx.beginPath();
-        ctx.moveTo(lx, cy - signY * r * 0.78);
-        ctx.lineTo(lx, cy - signY * (r * 0.78 + tailLen));
+        ctx.ellipse(x, cy, r * (1.08 + aIdx * 0.12), r * (1.00 + aIdx * 0.10), 0, baseA, baseA + span);
+        ctx.stroke();
+      }
+
+      // Lively orange-white Naruto Mobile ground-friction sparks spraying backward off the contact rim!
+      const sparkCount = 12;
+      for (let k = 0; k < sparkCount; k++) {
+        const phase = ((rollPhase * 2.1 + k * 0.29) % 1 + 1) % 1;
+        const spread = (k / sparkCount - 0.5) * 1.8;
+        const sx = x + trailX * r * (0.14 + phase * 1.12) + (horizontal ? Math.sin(k * 3.1) * r * 0.16 : spread * r * 0.78);
+        const sy = y + 3 - phase * r * (0.26 + (k % 3) * 0.18) + (horizontal ? spread * r * 0.24 : trailY * r * phase * 0.68);
+        const tailLen = (1 - phase) * (11 + (k % 3) * 4);
+        ctx.globalAlpha = alpha * (1 - phase * 0.55);
+        ctx.strokeStyle = k % 3 === 0 ? '#ffffff' : (k % 2 === 0 ? '#f97316' : '#fde047');
+        ctx.lineWidth = k % 3 === 0 ? 2.0 : 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - trailX * tailLen * 0.85 + (horizontal ? 0 : spread * 5), sy + 4);
         ctx.stroke();
       }
       ctx.restore();
     }
-    return !!drewVert;
+    return !!drew;
   }
 
   function draw(ctx, actor, options = {}) {

@@ -147,13 +147,13 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-tank-vertical.png'))
 
-        # 4. Dual curved shoulder-extended 5-finger Super Open Hand Slap!
+        # 4. Dual symmetrical shoulder-extended Super Open Hand Slap (facing forward down = both left & right shoulders clearly visible!)
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
           s.selfTankTimer = 0; s.tanks = []; s.sizeScale = 1.40;
           s.palms = [{
             id: 401, move: pl.moves.find(m => m.digiMode === 'choji-mega-palm'),
-            aim: 0, reach: 125, r: 170, tx: pl.x + 125, ty: pl.y, dmg: 180,
+            aim: Math.PI * 0.5, reach: 30, r: 165, tx: pl.x, ty: pl.y + 30, dmg: 180,
             pullMax: 80, shatterDur: 3.5, age: 0.08, clapAt: 1.2, ttl: 2.0,
             rotOffset: 0, clapped: false, extraWave: false, bGlow: false, over: false,
           }];
@@ -162,32 +162,36 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-palm-clap.png'))
 
-        # 5. Towering 2.65x Giant Choji slamming his OWN twin fists!
+        # 5. Towering 2.65x Giant Choji slamming BOTH symmetrical left & right giant fists forward!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
           s.palms = []; s.titanTimer = 3.6; s.sizeScale = 2.65;
           s.stomps = [{
             id: 501, move: pl.moves.find(m => m.digiMode === 'choji-super-stomp'),
-            side: 0, isBoth: true, isChoza: false, ang: 0, dist: 128,
-            tx: pl.x + 128, ty: pl.y + 8, r: 225, dmg: 900,
-            cracks: Array.from({length: 8}, (_, k) => {
-              const a = k * Math.PI * 2 / 8;
-              return [{x:0,y:0}, {x:Math.cos(a)*85, y:Math.sin(a)*52}, {x:Math.cos(a+0.15)*165, y:Math.sin(a+0.15)*98}];
-            }),
-            rocks: [], delay: 0, age: 0.35, impactAt: 0.30, ttl: 2.0, impacted: true,
+            side: 0, isBoth: true, isChoza: false, ang: Math.PI * 0.5, dist: 120,
+            tx: pl.x, ty: pl.y + 120, r: 225, dmg: 900,
+            cracks: [],
+            rocks: [
+              {x: -68, y: -22, z: 18, vx: 0, vy: 0, vz: 0, r: 11, rot: 0.4, vrot: 0},
+              {x: 74, y: -30, z: 26, vx: 0, vy: 0, vz: 0, r: 12, rot: 1.1, vrot: 0},
+              {x: 82, y: 24, z: 14, vx: 0, vy: 0, vz: 0, r: 10, rot: 2.2, vrot: 0},
+              {x: -54, y: 34, z: 10, vx: 0, vy: 0, vz: 0, r: 9, rot: 0.8, vrot: 0},
+              {x: 16, y: -48, z: 22, vx: 0, vy: 0, vz: 0, r: 10, rot: 1.6, vrot: 0},
+            ],
+            delay: 0, age: 0.35, impactAt: 0.30, ttl: 2.0, impacted: true,
           }];
-          s.bursts.push({ x: pl.x + 128, y: pl.y + 8, r: 220, age: 0.08, ttl: 0.55, color: '#ea580c', ring: '#fde047', kind: 'stomp' });
+          s.bursts.push({ x: pl.x, y: pl.y + 120, r: 220, age: 0.08, ttl: 0.55, color: '#0ea5e9', ring: '#e0f2fe', kind: 'stomp' });
           s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
         }""")
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-titan-giant.png'))
 
-        # 6. Dedicated Butterfly Mode sprite + 2.5D dual dashed chakra vortex + skyward magenta pillar!
+        # 6. Dedicated Butterfly Mode sprite (CYAN WINGS!) + 2.5D dual dashed cyan chakra vortex + skyward cyan pillar!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
           s.stomps = []; s.titanTimer = 0; s.sizeScale = 1.38; s.butterflyTimer = 4.5;
           s.butterflies = [{ id: 601, tx: pl.x, ty: pl.y, coreR: 220, outerR: 340, age: 0.15, ttl: 1.8, isOpening: false }];
-          s.bursts.push({ x: pl.x, y: pl.y, r: 300, age: 0.10, ttl: 0.65, color: '#ec4899', ring: '#fdf2f8', kind: 'butterfly' });
+          s.bursts.push({ x: pl.x, y: pl.y, r: 300, age: 0.10, ttl: 0.65, color: '#38bdf8', ring: '#e0f2fe', kind: 'butterfly' });
           s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
         }""")
         page.wait_for_timeout(120)
@@ -206,7 +210,7 @@ def main() -> None:
     assert report['bounceEligible'] is True, 'naruto-choji not registered in NinjaToolBounce'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V5 KIT QA PASSED!')
+    print('CHOJI V6 KIT QA PASSED!')
 
 
 if __name__ == '__main__':
