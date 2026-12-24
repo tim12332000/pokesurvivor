@@ -94,6 +94,16 @@ def main() -> None:
           G.Combat.tick(0.05, pl);
           out.cancelProtected = (hit1 > 0 && hit2 === 0 && eFar.hp === 500);
           G.EnemyMgr.queryCircle = origQuery;
+
+          // Verify strictly monotonic permanent expansion (never shrinks back down after titanTimer expires!)
+          const s2 = G.NarutoChoji.stateFor(pl);
+          s2.titanTimer = 0.25;
+          for (let i = 0; i < 12; i++) G.Combat.tick(0.05, pl);
+          s2.titanTimer = 0;
+          s2.overloadTimer = 0;
+          for (let i = 0; i < 12; i++) G.Combat.tick(0.05, pl);
+          out.monotonicSize = Number((s2.sizeScale || 0).toFixed(3));
+          out.monotonicPassed = s2.sizeScale >= 2.55;
           return out;
         }""")
 
@@ -209,6 +219,7 @@ def main() -> None:
     assert report['slotsCount'] == 0, f"Choji passive skills leaked into slots: {report['slotsCount']}"
     assert report['bounceEligible'] is True, 'naruto-choji not registered in NinjaToolBounce'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
+    assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
     print('CHOJI V6 KIT QA PASSED!')
 

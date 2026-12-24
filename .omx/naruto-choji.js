@@ -85,7 +85,8 @@
         calorie: 0,                 // 0..100 Calorie metabolism gauge (feeds Pill Overheat)
         growthStacks: 0,            // Persistent food expansion stacks (NEVER reset on Overheat!)
         chipRageTimer: 0,           // 3s "Last Potato Chip" buff after eating food
-        sizeScale: 1.0,             // Physical body scale read by choji-art.js (1.0 -> 1.60 -> 1.95 -> 2.65!)
+        sizeScale: 1.0,             // Monotonic body scale read by choji-art.js (NEVER shrinks back once grown!)
+        maxSizeScale: 1.0,          // Highest scale ever reached in this run (1.0 -> 1.60 -> 1.95 -> 2.65!)
         titanTimer: 0,              // 3.8s Super Expansion 2.65x giant window
         titanStepCd: 0,
         selfTankTimer: 0,           // >0: Choji HIMSELF is transformed into Spiky Human Boulder!
@@ -523,6 +524,7 @@
     s.calorie = 0; // Only consumes calorie meter; persistent growthStacks remain & body expands +0.35!
     s.overloadTimer = 6.0;
     s.overloadTier = p.tier;
+    s.maxSizeScale = Math.max(s.maxSizeScale || 1, Math.min(1.95, baseGrowthScale(s) + 0.35));
     const colMain = p.tier >= 3 ? '#ef4444' : p.tier === 2 ? '#eab308' : '#22c55e';
     const colCore = p.tier >= 3 ? '#fecaca' : p.tier === 2 ? '#fef08a' : '#bbf7d0';
     spawnPoof(s, s.owner.x, s.owner.y - 18, 1.35, colCore);
@@ -786,8 +788,9 @@
     const p = profile(s.owner, move);
     const list = enemiesIn(s.owner.x, s.owner.y, 380);
     if (!list.length) { s.cooldowns.stomp = 0.4; return; }
-    // Physically expand Choji into a towering 2.65x Giant for 3.8s!
+    // Physically expand Choji into a towering 2.65x Giant permanently!
     s.titanTimer = 3.8;
+    s.maxSizeScale = Math.max(s.maxSizeScale || 1, 2.65);
     s.titanStepCd = 0.25;
     spawnPoof(s, s.owner.x, s.owner.y - 24, 1.85);
     spawnDust(s, s.owner.x, s.owner.y, 8);
@@ -824,7 +827,9 @@
     const wantSize = s.titanTimer > 0
       ? 2.65
       : (s.overloadTimer > 0 ? Math.min(1.95, base + 0.35) : base);
-    s.sizeScale += (wantSize - s.sizeScale) * 0.32;
+    // Strictly monotonic body expansion: once Choji grows larger, he NEVER shrinks back down!
+    s.maxSizeScale = Math.max(s.maxSizeScale || 1, wantSize);
+    s.sizeScale += (s.maxSizeScale - s.sizeScale) * 0.28;
 
     const mPill = moveByMode(owner, 'choji-three-pills');
     if (mPill) {
@@ -1209,15 +1214,13 @@
     if (s.overloadTimer > 0) s.overloadTimer = Math.max(0, s.overloadTimer - dt);
     if (s.impactFrame > 0) s.impactFrame = Math.max(0, s.impactFrame - dt);
 
-    // Towering 2.65x Giant stomp dust footsteps!
-    if (s.titanTimer > 0) {
-      s.titanTimer = Math.max(0, s.titanTimer - dt);
-      if (s.moving) {
-        s.titanStepCd -= dt;
-        if (s.titanStepCd <= 0) {
-          s.titanStepCd = 0.28;
-          spawnDust(s, owner.x, owner.y + 4, 4, '#d6c1a3');
-        }
+    // Towering 2.65x Giant stomp dust footsteps (stays active once permanently expanded!)
+    if (s.titanTimer > 0) s.titanTimer = Math.max(0, s.titanTimer - dt);
+    if ((s.titanTimer > 0 || s.sizeScale >= 2.4) && s.moving) {
+      s.titanStepCd -= dt;
+      if (s.titanStepCd <= 0) {
+        s.titanStepCd = 0.28;
+        spawnDust(s, owner.x, owner.y + 4, 4, '#d6c1a3');
       }
     }
 
