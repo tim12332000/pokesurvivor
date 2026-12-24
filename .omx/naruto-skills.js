@@ -979,6 +979,45 @@
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',b:'#38bdf8',p:'#c084fc',y:'#fde047'},outline:true,rows:einsteinIcons[key]};
   }
+  const chojiSource='https://naruto-official.com/en/character/choji';
+  const chojiDesigns=[
+    ['naruto-choji','部分倍化・巨苦無連擲','kunai',1,1.85,28,'【Lv.1 倍化忍具】擲出倍化赤鐵巨苦無貫穿敵群並吃「忍具連彈 +1」真實彈跳，每次命中與彈跳都為秋道秘藥補充卡路里熱量！'],
+    ['naruto-choji-tank','肉彈針戰車','spiky-tank',2,5.6,54,'【Lv.2 針刺彈跳碾壓】射出纏滿苦無尖刺的高速旋轉巨球在敵陣間連環折返碾壓！高熱過載或卡路里 ≥ 60 時點燃「烈焰針戰車」留下灼燒焦痕！'],
+    ['naruto-choji-palm','部分倍化・雙巨掌拍擊','mega-palm',4,6.8,145,'【Lv.4 巨腕聚怪破防】左右伸出超巨大倍化雙掌將敵群強吸拍扁至中心並施加 3.5 秒「震盪破防」，大幅強化後續蝶彈與泰山壓頂爆傷！'],
+    ['naruto-choji-pills','秋道三色秘藥','three-pills',5,0,110,'【Lv.5 卡路里熱量系統】累積卡路里至 100% 自動釋放赤熱衝擊環並進入 6 秒高熱過載！依階數解鎖菠菜丸（移速）→咖哩丸（減傷）→辣椒丸（全傷 +28% 與瀕死極限蝶化回血）！'],
+    ['naruto-choji-butterfly','蝶彈爆擊・超倍化蝶化','butterfly-bomb',6,23.0,1180,'【Lv.6 招牌清屏大招】展開巨大洋紅查克拉蝶翼微吸敵群，隨後以灼熱蝶彈巨拳轟出雙層全屏清場衝擊波並瞬吸全場寶石；破防敵人更會連鎖引爆！後接 5 秒蝶翼餘韻全面膨脹所有倍化招式！'],
+    ['naruto-choji-stomp','超倍化・泰山壓頂','super-stomp',8,10.5,285,'【Lv.8 巨人重壓・彈射戰車】鎖定最密敵群降下超倍化巨人鐵拳砸出三層熔岩地裂！衝擊波掃到場上的肉彈針戰車時會立即點燃並重置彈跳次數高速再彈射！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of chojiDesigns){
+    const design={
+      name,mode:'choji-'+key,icon:id,type:key==='butterfly-bomb'||key==='three-pills'?'fire':'fighting',learnLevel,cd,dmg,
+      range:key==='butterfly-bomb'||key==='spiky-tank'?420:360,
+      radius:key==='butterfly-bomb'?310:key==='super-stomp'?170:key==='mega-palm'?155:92,
+      passive:true,autoCast:true,
+      ups:physicsUps.map((u,idx)=>({...u,t:
+        key==='kunai'?'倍化巨苦無數量、寬度與彈跳威力提升（Lv.4 解鎖命中震地濺射）':
+        key==='spiky-tank'?'肉彈針戰車球體半徑、彈跳次數與碾壓傷害大幅提升':
+        key==='mega-palm'?'雙巨掌拍擊範圍與破防重傷提升（Lv.4 解鎖十字雙連拍）':
+        key==='three-pills'?(idx===3?'【Lv.5 辣椒丸覺醒】全傷 +28% 並解鎖瀕死「極限蝶化」無敵回血 40%':idx===1?'【Lv.3 咖哩丸】常駐減傷 +18%、體型微脹與卡路里爆環威力提升':'卡路里充能加速與赤熱衝擊環威力大幅提升'):
+        key==='butterfly-bomb'?'查克拉蝶翼清屏半徑、連環波數與蝶彈爆擊威力大幅提升':
+        '超倍化巨人鐵拳重壓半徑、餘震段數與戰車再彈射威力提升',
+        m:key==='three-pills'?{}:{...u.m}
+      })),
+      source_url:chojiSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='three-pills'?'buff':key==='butterfly-bomb'||key==='mega-palm'||key==='super-stomp'?'aura':'projectile';
+    if(key==='kunai')profiles.push([30027,'choji',name,'Choji Akimichi','01_1680',{...design,count:2}]);
+    else extra.push([id,[30027],design]);
+    const chojiIcons={
+      'kunai':['.........kk.','........kwwk','.......kwwwk','......kwwwwk','.....kwwwwk.','....kwwwwk..','...krrwwk...','..krrrwk....','.krrrk......','k.krrk......','kk..k.......','............'],
+      'spiky-tank':['.....kk.....','..k..kk..k..','.kkrrrrrrkk.','krrrrrrrrrrk','krrwwrrwwrrk','kkrrrrrrrrkk','krrwwrrwwrrk','krrrrrrrrrrk','.kkrrrrrrkk.','..k..kk..k..','.....kk.....','............'],
+      'mega-palm':['.kk......kk.','kook....kook','koook..koook','koook..koook','krrrk..krrrk','krrrk..krrrk','.kk......kk.','....kyyk....','...kywwyk...','....kyyk....','............','............'],
+      'three-pills':['....kkkk....','..kkggggkk..','.kggwwwwggk.','kggk....kggk','k..kyyyyk..k','..kyywwyyk..','..kyyyyyyk..','...kkkkkk...','..krrrrrrk..','.krrwwwwrrk.','..kkkkkkkk..','............'],
+      'butterfly-bomb':['.kk......kk.','kppk....kppk','kpppk..kpppk','kppwkkkkwppk','kppwwppwwppk','.kppwwwwppk.','..kkppppkk..','.kppk..kppk.','kpppk..kpppk','.kkk....kkk.','............','............'],
+      'super-stomp':['...kkkkkk...','..kooooook..','.koooooooook','.koooooooook','..kooooook..','...krrrrk...','....kkkk....','..kyyyyyyk..','.kyykkkkyyk.','kyy......yyk','............','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',r:'#dc2626',o:'#fb923c',y:'#fde047',g:'#22c55e',p:'#f472b6'},outline:true,rows:chojiIcons[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
@@ -1157,7 +1196,7 @@
     const origAddMove = G.Player.prototype.addMove;
     G.Player.prototype.addMove = function (id, ...args) {
       const def = G.Moves.BY_ID[id];
-      if (def?.passive && (this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
+      if (def?.passive && (this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
         if (this.hasMove(id)) return false;
         this.moves.push(G.Moves.instance(id, 1));
         this.arrange();
