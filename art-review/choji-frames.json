@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 5,
   "dex": 30027,
   "slug": "choji",
   "portrait": {
@@ -389,6 +389,76 @@
           ],
           "visibleWidth": 240,
           "visibleHeight": 235
+        }
+      }
+    },
+    "arms": {
+      "source": "choji/arms-v1.png",
+      "sha256": "dc4f67f782bdfd8a9c16756f5d51ffce68e91e4b69f104dd12026ad2fb9052c9",
+      "frames": {
+        "armFist": {
+          "rect": [
+            0,
+            0,
+            320,
+            320
+          ],
+          "anchor": [
+            160,
+            160
+          ],
+          "visibleWidth": 304,
+          "visibleHeight": 124,
+          "shoulderX": 32,
+          "tipX": 294,
+          "midY": 160,
+          "span": 262
+        },
+        "armPalm": {
+          "rect": [
+            320,
+            0,
+            320,
+            320
+          ],
+          "anchor": [
+            160,
+            160
+          ],
+          "visibleWidth": 304,
+          "visibleHeight": 121,
+          "shoulderX": 32,
+          "tipX": 294,
+          "midY": 160,
+          "span": 262
+        },
+        "boulderVert1": {
+          "rect": [
+            0,
+            320,
+            320,
+            320
+          ],
+          "anchor": [
+            160,
+            160
+          ],
+          "visibleWidth": 304,
+          "visibleHeight": 301
+        },
+        "boulderVert2": {
+          "rect": [
+            320,
+            320,
+            320,
+            320
+          ],
+          "anchor": [
+            160,
+            160
+          ],
+          "visibleWidth": 304,
+          "visibleHeight": 301
         }
       }
     }

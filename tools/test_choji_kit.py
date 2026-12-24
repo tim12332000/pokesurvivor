@@ -201,12 +201,12 @@ def main() -> None:
     print(json.dumps(report, indent=2, ensure_ascii=False))
     assert report['dex'] == 30027, f"Expected dex 30027, got {report['dex']}"
     assert report['loaded'] is True, 'ChojiArt failed to load'
-    assert set(['body', 'butterfly', 'forms']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
+    assert set(['body', 'butterfly', 'forms', 'arms']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
     assert report['slotsCount'] == 0, f"Choji passive skills leaked into slots: {report['slotsCount']}"
     assert report['bounceEligible'] is True, 'naruto-choji not registered in NinjaToolBounce'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V4 KIT QA PASSED!')
+    print('CHOJI V5 KIT QA PASSED!')
 
 
 if __name__ == '__main__':

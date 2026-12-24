@@ -1299,87 +1299,6 @@
     }
   }
 
-  // --- Cel-Shaded Curved Expanding Arm Renderer (ALWAYS anchored cleanly into Choji's shoulder & prop cuff!) ---
-  function drawCelArm(ctx, x0, y0, x1, y1, w0, w1, curveOffset, opts = {}) {
-    const dx = x1 - x0, dy = y1 - y0;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    const cx = (x0 + x1) * 0.5 + nx * curveOffset;
-    const cy = (y0 + y1) * 0.5 + ny * curveOffset;
-    const wm = (w0 + w1) * 0.52;
-
-    const cStart = opts.bGlow ? '#ec4899' : (opts.over ? '#b91c1c' : '#b91c1c');
-    const cMid = opts.bGlow ? '#fbcfe8' : (opts.over ? '#fb923c' : '#f4b894');
-    const cShadow = opts.bGlow ? '#be185d' : (opts.over ? '#9a3412' : '#c97f5a');
-
-    ctx.save();
-    // Solid opaque arm so background grass doesn't ghost through mid-swing
-    ctx.globalAlpha = 1;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-
-    // Closed rounded-cap arm silhouette drawn BEFORE ink outline (zero red button dot!)
-    ctx.beginPath();
-    ctx.arc(x0, y0, w0 * 0.92, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-    ctx.quadraticCurveTo(cx - nx * wm, cy - ny * wm, x1 - nx * w1, y1 - ny * w1);
-    ctx.lineTo(x1 + nx * w1, y1 + ny * w1);
-    ctx.quadraticCurveTo(cx + nx * wm, cy + ny * wm, x0 + nx * w0, y0 + ny * w0);
-    ctx.closePath();
-
-    // Base cel-shaded gradient from shoulder armor -> sunlit skin -> wrist cuff
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, cStart);
-    g.addColorStop(0.24, cStart);
-    g.addColorStop(0.34, cMid);
-    g.addColorStop(0.84, cMid);
-    g.addColorStop(1, cShadow);
-    ctx.fillStyle = g;
-    ctx.fill();
-
-    // Inner cel shadow band along bottom edge for real cylindrical volume
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = cShadow;
-    ctx.lineWidth = Math.max(4, w1 * 0.55);
-    ctx.globalAlpha = 0.52;
-    ctx.beginPath();
-    ctx.moveTo(x0 - nx * (w0 * 0.72), y0 - ny * (w0 * 0.72));
-    ctx.quadraticCurveTo(cx - nx * (wm * 0.72), cy - ny * (wm * 0.72), x1 - nx * (w1 * 0.72), y1 - ny * (w1 * 0.72));
-    ctx.stroke();
-
-    // Specular highlight ridge along upper sunlit side
-    ctx.strokeStyle = 'rgba(255, 250, 240, 0.58)';
-    ctx.lineWidth = Math.max(2, w1 * 0.20);
-    ctx.globalAlpha = 0.70;
-    ctx.beginPath();
-    ctx.moveTo(x0 + nx * (w0 * 0.36), y0 + ny * (w0 * 0.36));
-    ctx.quadraticCurveTo(cx + nx * (wm * 0.36), cy + ny * (wm * 0.36), x1 + nx * (w1 * 0.36), y1 + ny * (w1 * 0.36));
-    ctx.stroke();
-    ctx.restore();
-
-    // Crisp dark manga ink outline wrapping smoothly around shoulder cap (no flat edge, no red dot!)
-    ctx.strokeStyle = '#3b150c';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(x0, y0, w0 * 0.92, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-    ctx.quadraticCurveTo(cx - nx * wm, cy - ny * wm, x1 - nx * w1, y1 - ny * w1);
-    ctx.moveTo(x0 + nx * w0, y0 + ny * w0);
-    ctx.quadraticCurveTo(cx + nx * wm, cy + ny * wm, x1 + nx * w1, y1 + ny * w1);
-    ctx.stroke();
-
-    // Gold trim seam on shoulder samurai armor sleeve
-    const sx = x0 + dx * 0.22, sy = y0 + dy * 0.22;
-    const sw = w0 + (w1 - w0) * 0.22;
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(sx + nx * sw, sy + ny * sw);
-    ctx.lineTo(sx - nx * sw, sy - ny * sw);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
   // --- High-Craft 2.5D Ground Rendering (Naruto v6 Perspective: ry = rx * 0.64) ---
   function drawGround(ctx, s) {
     const owner = s.owner;
@@ -1425,33 +1344,40 @@
       ctx.restore();
     }
 
-    // 3. Lv.8 Super Expansion 2.5D Fissure Canyons & Crushed Crater Shadow
+    // 3. Lv.8 Super Expansion Crater & Subtle Tapered Earth Fissures
     for (const st of s.stomps) {
       if (st.delay > 0) continue;
       ctx.save();
       if (!st.impacted) {
         const p = clamp(st.age / st.impactAt, 0, 1);
-        ctx.strokeStyle = st.isChoza ? 'rgba(251, 191, 36, 0.55)' : 'rgba(244, 114, 182, 0.55)';
+        ctx.strokeStyle = st.isChoza ? 'rgba(251, 191, 36, 0.55)' : 'rgba(217, 119, 6, 0.58)';
         ctx.lineWidth = 2.4;
         ctx.setLineDash([12, 8]);
         ctx.lineDashOffset = -s.clock * 90;
         ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * (1.05 - p * 0.15), st.r * 0.62 * (1.05 - p * 0.15), 0, 0, TAU); ctx.stroke();
       } else {
         const fade = clamp(1 - (st.age - st.impactAt) / (st.ttl - st.impactAt), 0, 1);
-        ctx.globalAlpha = fade * 0.85;
-        const cr = ctx.createRadialGradient(st.tx, st.ty, 6, st.tx, st.ty, st.r * 0.66);
-        cr.addColorStop(0, 'rgba(24, 10, 6, 0.72)');
-        cr.addColorStop(0.65, 'rgba(42, 18, 10, 0.36)');
-        cr.addColorStop(1, 'rgba(42, 18, 10, 0)');
+        ctx.globalAlpha = fade * 0.90;
+        const cr = ctx.createRadialGradient(st.tx, st.ty, 8, st.tx, st.ty, st.r * 0.72);
+        cr.addColorStop(0, 'rgba(18, 10, 6, 0.80)');
+        cr.addColorStop(0.45, 'rgba(42, 24, 12, 0.52)');
+        cr.addColorStop(0.8, 'rgba(72, 42, 20, 0.22)');
+        cr.addColorStop(1, 'rgba(72, 42, 20, 0)');
         ctx.fillStyle = cr;
-        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.66, st.r * 0.42, 0, 0, TAU); ctx.fill();
-        for (const pts of st.cracks) {
-          ctx.strokeStyle = '#3b150c'; ctx.lineWidth = 4.6;
-          ctx.beginPath(); ctx.moveTo(st.tx + pts[0].x, st.ty + pts[0].y);
-          for (let j = 1; j < pts.length; j++) ctx.lineTo(st.tx + pts[j].x, st.ty + pts[j].y);
-          ctx.stroke();
-          ctx.strokeStyle = st.isChoza ? '#fbbf24' : '#f472b6'; ctx.lineWidth = 2.0; ctx.stroke();
-        }
+        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.72, st.r * 0.46, 0, 0, TAU); ctx.fill();
+        // Soft multi-layered earthen impact crater & dust shock rim (zero spiderweb stick spokes!)
+        ctx.save();
+        const pit = ctx.createRadialGradient(st.tx, st.ty, 4, st.tx, st.ty, st.r * 0.42);
+        pit.addColorStop(0, 'rgba(18, 10, 6, 0.72)');
+        pit.addColorStop(0.65, 'rgba(56, 32, 16, 0.46)');
+        pit.addColorStop(1, 'rgba(56, 32, 16, 0)');
+        ctx.fillStyle = pit;
+        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.42, st.r * 0.27, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = st.isChoza ? 'rgba(253, 224, 71, 0.50)' : 'rgba(214, 193, 163, 0.48)';
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath(); ctx.ellipse(st.tx, st.ty, st.r * 0.62, st.r * 0.39, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -1525,18 +1451,18 @@
       art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
     }
 
-    // 2. Lv.1 Body-Anchored Expanding Giant Arm Sweep (Cel-shaded curved arm + crescent slash + fist prop!)
+    // 2. Lv.1 Body-Anchored Expanding Giant Arm Sweep (100% cohesive anime armFist sprite + razor wind-shear arcs!)
     for (const pn of s.punches) {
       const prog = clamp(pn.age / pn.dur, 0, 1);
       const fade = prog > 0.72 ? clamp(1 - (prog - 0.72) / 0.28, 0, 1) : 1;
       const extend = Math.sin(Math.min(1, prog * 1.15) * Math.PI);
-      const reach = pn.sweepR * (0.28 + 0.72 * Math.max(0.35, extend));
-      const fx = pn.ox + Math.cos(pn.curAng) * reach;
-      const fy = pn.oy + shOffY + Math.sin(pn.curAng) * reach;
-      const shX = pn.ox + Math.cos(pn.baseAng + Math.PI * 0.5) * Math.min(18, shOffX * 0.45);
-      const shY = pn.oy + shOffY;
-      const wristX = fx - Math.cos(pn.curAng) * (pn.fistSize * 0.28);
-      const wristY = fy - Math.sin(pn.curAng) * (pn.fistSize * 0.28);
+      const reach = pn.sweepR * (0.34 + 0.66 * Math.max(0.45, extend));
+      const scClamped = Math.min(2.65, sc);
+      const shX = pn.ox + Math.cos(pn.curAng) * Math.round(11 * Math.min(1.8, scClamped));
+      const shY = pn.oy - Math.round(20 * scClamped);
+      const fx = shX + Math.cos(pn.curAng) * reach;
+      const fy = shY + Math.sin(pn.curAng) * reach;
+      const flipArm = Math.cos(pn.curAng) < 0;
 
       // Soft 2.5D shadow under giant fist
       ctx.save();
@@ -1544,30 +1470,39 @@
       ctx.beginPath(); ctx.ellipse(fx, fy + 18, pn.fistSize * 0.42, pn.fistSize * 0.18, 0, 0, TAU); ctx.fill();
       ctx.restore();
 
-      // Multi-layer crescent wind-shear slash trail
+      // Razor-sharp anime wind-shear speed arcs (zero thick rounded beige sausage!)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fade * 0.65;
-      ctx.strokeStyle = pn.bGlow ? '#f472b6' : (pn.rage ? '#ef4444' : '#fb923c');
-      ctx.lineWidth = Math.max(10, pn.fistSize * 0.24) * fade;
+      ctx.globalAlpha = fade * 0.80;
+      ctx.strokeStyle = pn.bGlow ? '#f472b6' : (pn.rage ? '#fb923c' : '#fde047');
+      ctx.lineWidth = 4.2 * fade;
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(pn.ox, pn.oy + shOffY, reach * 0.92, pn.baseAng - 1.15, pn.curAng); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 0.96, Math.max(pn.baseAng - 1.1, pn.curAng - 0.92), pn.curAng - 0.08); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.2 * fade;
-      ctx.beginPath(); ctx.arc(pn.ox, pn.oy + shOffY, reach * 0.98, Math.max(pn.baseAng - 1.1, pn.curAng - 0.85), pn.curAng); ctx.stroke();
+      ctx.lineWidth = 2.0 * fade;
+      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 0.90, Math.max(pn.baseAng - 1.0, pn.curAng - 0.72), pn.curAng - 0.14); ctx.stroke();
+      ctx.strokeStyle = pn.bGlow ? 'rgba(244,114,182,0.55)' : 'rgba(254,240,138,0.55)';
+      ctx.lineWidth = 1.6 * fade;
+      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 1.04, Math.max(pn.baseAng - 1.0, pn.curAng - 0.65), pn.curAng - 0.05); ctx.stroke();
       ctx.restore();
 
-      // True body-anchored cel-shaded expanding arm!
-      drawCelArm(ctx, shX, shY, wristX, wristY, 9 * Math.min(1.6, sc), Math.max(14, pn.fistSize * 0.22), 14, {
-        bGlow: pn.bGlow, over: pn.flame || pn.rage, alpha: fade,
-      });
-
-      // Motion afterimage fist trail
-      if (prog > 0.15) {
-        const backAng = pn.curAng - 0.24;
-        art?.drawProp?.(ctx, 'fist', pn.ox + Math.cos(backAng) * reach, pn.oy + shOffY + Math.sin(backAng) * reach, pn.fistSize * 0.94, { rot: backAng, alpha: fade * 0.28 });
+      // Subtle motion afterimage trailing behind the punch arc
+      if (prog > 0.12) {
+        const backAng = pn.curAng - 0.22;
+        art?.drawArmSprite?.(
+          ctx, 'armFist', shX, shY,
+          shX + Math.cos(backAng) * reach * 0.96, shY + Math.sin(backAng) * reach * 0.96,
+          { flipY: Math.cos(backAng) < 0, alpha: fade * 0.22, thicknessMul: 0.74, maxScaleY: 0.48 }
+        );
       }
-      art?.drawProp?.(ctx, 'fist', fx, fy, pn.fistSize, { rot: pn.curAng, alpha: fade });
+
+      // Single cohesive anime giant muscular arm + clenched fist anchored at Choji's front shoulder!
+      art?.drawArmSprite?.(ctx, 'armFist', shX, shY, fx, fy, {
+        flipY: flipArm,
+        alpha: fade,
+        thicknessMul: 0.78,
+        maxScaleY: 0.50,
+      });
     }
 
     // 3. Lv.1 Bouncing Shattered Rock Shards
@@ -1599,48 +1534,43 @@
       art?.drawRollingBoulder?.(ctx, t.x, t.y, t.r * 2.1, t.roll, t.dirX, t.dirY, { isChoza: true, flame: t.flame });
     }
 
-    // 5. Lv.4 Dual Curved Shoulder-Extended Super Open Hand Slap!
+    // 5. Lv.4 Dual Shoulder-Extended Super Open Hand Slap (100% cohesive anime armPalm sprites!)
     for (const p of s.palms) {
       if (p.age < 0) continue;
       const t = clamp(p.age / p.clapAt, 0, 1);
       const fade = p.age > p.clapAt ? clamp(1 - (p.age - p.clapAt) / (p.ttl - p.clapAt), 0, 1) : 1;
       const gap = (1 - t * t) * p.r * 0.82;
-      const palmSize = Math.round(p.r * 0.68);
       const perp = p.aim + Math.PI * 0.5 + p.rotOffset;
       const cx = p.tx ?? (owner.x + Math.cos(p.aim) * p.reach);
       const cy = p.ty ?? (owner.y + Math.sin(p.aim) * p.reach);
+      const scClamped = Math.min(2.0, sc);
 
       for (const side of [-1, 1]) {
         const px = cx + Math.cos(perp) * side * gap;
         const py = cy + Math.sin(perp) * side * gap;
-        const shX = owner.x + Math.cos(perp) * side * Math.round(16 * Math.min(2.0, sc));
-        const shY = owner.y + shOffY + Math.sin(perp) * side * 8;
-        const armAng = Math.atan2(py - shY, px - shX);
-        const wristX = px - Math.cos(armAng) * (palmSize * 0.25);
-        const wristY = py - Math.sin(armAng) * (palmSize * 0.25);
-
-        // Soft curved shoulder arm arching outward naturally!
-        drawCelArm(ctx, shX, shY, wristX, wristY, 8 * Math.min(1.6, sc), Math.max(12, palmSize * 0.14), side * -32, {
-          bGlow: p.bGlow, over: p.over, alpha: fade,
-        });
+        // Push shoulder anchor cleanly outside Choji's torso so his face & headband stay visible!
+        const shX = owner.x + Math.cos(p.aim) * Math.round(14 * scClamped) + Math.cos(perp) * side * Math.round(15 * scClamped);
+        const shY = owner.y - Math.round(20 * scClamped) + Math.sin(perp) * side * Math.round(5 * scClamped);
 
         // High-speed approaching afterimage
         if (t < 0.82) {
-          const agap = gap + p.r * 0.18;
+          const agap = gap + p.r * 0.16;
           const ax = cx + Math.cos(perp) * side * agap;
           const ay = cy + Math.sin(perp) * side * agap;
-          art?.drawProp?.(ctx, 'palm', ax, ay, palmSize * 0.94, {
+          art?.drawArmSprite?.(ctx, 'armPalm', shX, shY, ax, ay, {
             flipY: side > 0,
-            rot: side > 0 ? armAng - Math.PI * 0.25 : armAng + Math.PI * 0.25,
-            alpha: fade * 0.28,
+            alpha: fade * 0.20,
+            thicknessMul: 0.72,
+            maxScaleY: 0.48,
           });
         }
 
-        // Exact verified wrist-to-arm rotation!
-        art?.drawProp?.(ctx, 'palm', px, py, palmSize, {
+        // Single cohesive anime giant arm + open pushing palm anchored at Choji's shoulder!
+        art?.drawArmSprite?.(ctx, 'armPalm', shX, shY, px, py, {
           flipY: side > 0,
-          rot: side > 0 ? armAng - Math.PI * 0.25 : armAng + Math.PI * 0.25,
           alpha: fade,
+          thicknessMul: 0.76,
+          maxScaleY: 0.50,
         });
       }
 
@@ -1716,11 +1646,11 @@
         ctx.globalAlpha = (1 - bp) * 0.65;
         const bw = (b.isOpening ? 56 : 92) * (1 - bp * 0.4);
         const bg = ctx.createLinearGradient(b.tx - bw, b.ty, b.tx + bw, b.ty);
-        bg.addColorStop(0, 'rgba(244,114,182,0)');
-        bg.addColorStop(0.35, 'rgba(236,72,153,0.72)');
-        bg.addColorStop(0.5, 'rgba(255,255,255,0.95)');
-        bg.addColorStop(0.65, 'rgba(236,72,153,0.72)');
-        bg.addColorStop(1, 'rgba(244,114,182,0)');
+        bg.addColorStop(0, 'rgba(236,72,153,0)');
+        bg.addColorStop(0.28, 'rgba(236,72,153,0.78)');
+        bg.addColorStop(0.5, 'rgba(253,242,248,0.92)');
+        bg.addColorStop(0.72, 'rgba(236,72,153,0.78)');
+        bg.addColorStop(1, 'rgba(236,72,153,0)');
         ctx.fillStyle = bg;
         ctx.fillRect(b.tx - bw, b.ty - 460, bw * 2, 470);
         ctx.restore();
@@ -1736,22 +1666,22 @@
       const arms = st.isBoth ? [-1, 1] : [st.side || 1];
 
       for (const side of arms) {
-        // Real Giant Choji shoulder sockets (feet at owner.y, total height ~64*2.65=170px, shoulders at -25*sc, ±22*sc!)
-        const shX = owner.x + side * Math.round(21 * Math.min(2.65, sc));
-        const shY = owner.y - Math.round(26 * Math.min(2.65, sc));
+        // Real Giant Choji shoulder sockets measured on 2.65x sprite: torso shoulders sit at ~±13*sc, -21*sc!
+        const scClamped = Math.min(2.65, sc);
+        const shX = owner.x + side * Math.round(13 * scClamped);
+        const shY = owner.y - Math.round(21 * scClamped);
         const targetX = st.tx + (st.isBoth ? side * fSize * 0.42 : 0);
         const targetY = st.ty;
         const arcLift = st.impacted ? 0 : Math.sin(p * Math.PI) * 95;
         const fx = st.impacted ? targetX : (shX + (targetX - shX) * (0.25 + 0.75 * p));
         const fy = st.impacted ? targetY : (shY + (targetY - shY) * (p * p) - arcLift);
-        const armAng = Math.atan2(fy - shY, fx - shX);
-        const wristX = fx - Math.cos(armAng) * (fSize * 0.28);
-        const wristY = fy - Math.sin(armAng) * (fSize * 0.28);
 
-        drawCelArm(ctx, shX, shY, wristX, wristY, 17, Math.max(20, fSize * 0.20), side * -26, {
-          over: st.isChoza, alpha: fade,
+        art?.drawArmSprite?.(ctx, 'armFist', shX, shY, fx, fy, {
+          flipY: side < 0,
+          alpha: fade,
+          thicknessMul: 0.78,
+          maxScaleY: 0.56,
         });
-        art?.drawProp?.(ctx, 'fist', fx, fy, fSize, { rot: armAng, alpha: fade });
       }
 
       // 2.5D flying boulders with shadows

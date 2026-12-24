@@ -33,6 +33,7 @@ BUTTERFLY_KEYS = [
 ]
 
 FORM_KEYS = ['boulder', 'fist', 'palm', 'food']
+ARM_KEYS = ['armFist', 'armPalm', 'boulderVert1', 'boulderVert2']
 
 
 def remove_green_bg(im: Image.Image) -> np.ndarray:
@@ -192,6 +193,43 @@ def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list
     }
 
 
+def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 320) -> dict:
+    rgba = remove_green_bg(Image.open(src_path))
+    cells = extract_grid(rgba, cols, rows, min_area=60)
+    assert len(cells) == len(keys), f'Expected {len(keys)} arms/boulders, got {len(cells)}'
+
+    atlas = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
+    frames: dict[str, dict] = {}
+    for idx, (key, arr) in enumerate(zip(keys, cells)):
+        ah, aw, _ = arr.shape
+        scale = min((cell - 16) / aw, (cell - 16) / ah)
+        nw, nh = max(1, round(aw * scale)), max(1, round(ah * scale))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
+        gx, gy = (idx % cols) * cell, (idx // cols) * cell
+        ox, oy = (cell - nw) // 2, (cell - nh) // 2
+        atlas.alpha_composite(sp, (gx + ox, gy + oy))
+        meta_entry: dict = {
+            'rect': [gx, gy, cell, cell],
+            'anchor': [cell // 2, cell // 2],
+            'visibleWidth': nw,
+            'visibleHeight': nh,
+        }
+        if key.startswith('arm'):
+            shoulder_x = ox + round(nw * 0.08)
+            tip_x = ox + round(nw * 0.94)
+            meta_entry['shoulderX'] = shoulder_x
+            meta_entry['tipX'] = tip_x
+            meta_entry['midY'] = cell // 2
+            meta_entry['span'] = max(1, tip_x - shoulder_x)
+        frames[key] = meta_entry
+    atlas.save(out_path, optimize=True)
+    return {
+        'source': rel_source,
+        'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        'frames': frames,
+    }
+
+
 def main() -> None:
     slug = 'choji'
     dex = 30027
@@ -238,8 +276,21 @@ def main() -> None:
         sheets['forms'] = f_meta
         print(f'Packed forms-v1.png ({f_meta["sha256"][:12]})')
 
+    arms_src = src_dir / 'arms-v1-props.jpg'
+    if not arms_src.exists():
+        arms_png_src = src_dir / 'arms-v1-props.png'
+        if arms_png_src.exists():
+            arms_src = arms_png_src
+    if arms_src.exists():
+        a_meta = pack_arms_sheet(
+            arms_src, out_dir / 'arms-v1.png', f'{slug}/arms-v1.png',
+            ARM_KEYS, 2, 2, 320,
+        )
+        sheets['arms'] = a_meta
+        print(f'Packed arms-v1.png ({a_meta["sha256"][:12]})')
+
     meta = {
-        'version': 3,
+        'version': 5,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -247,7 +298,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v3 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v5 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':
