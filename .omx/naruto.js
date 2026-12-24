@@ -1,7 +1,7 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
   // Public beta roster order: Naruto first, Jujutsu middle, LF2 last.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30025,30026,30013,30014,30015,30018,30019,30020,30021]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30025,30026,30027,30013,30014,30015,30018,30019,30020,30021]);
   const available=G.Catalog.isPlayable;
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
@@ -31,7 +31,8 @@
     ['neji','Neji Hyuga','日向寧次','第三班・白眼八卦',['fighting','psychic'],5,146,126],
     ['konan','Konan','小南','曉・式紙天使',['flying','fire'],5,142,128],
     ['newton','Isaac Newton','牛頓','經典物理・萬有引力',['psychic','fire'],5,152,126],
-    ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,118,118]
+    ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,118,118],
+    ['choji','Choji Akimichi','秋道丁次','第十班・倍化蝶化',['fighting','fire'],5,118,112]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
@@ -41,12 +42,12 @@
     const starter={dex,start,traits:['valiente','leal']};
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
-    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan','newton','einstein'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':slug==='choji'?'?v=choji20261224v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
-      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein'].includes(slug);
+      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji'].includes(slug);
       const count=slug==='kimimaro'?({Idle:2,Walk:3,Hurt:2,Faint:2}[anim]||4):authored?4:anim==='Walk'?4:action?Math.max(...Object.values(action.frames).map(frames=>frames.length)):1;
       const duration=slug==='kimimaro'?({Idle:12,Walk:7,Hurt:6,Faint:9}[anim]||6):authored?(anim==='Idle'?12:anim==='Faint'?9:6):anim==='Walk'?8:action?(action.duration||7):24;
       return [anim,{...geometry,n:count,d:action?.durations||Array(count).fill(duration)}];
@@ -63,6 +64,7 @@
       if(slug==='konan')return G.KonanArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='newton')return G.NewtonArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='einstein')return G.EinsteinArt.load().then(()=>{record.ready=true;return true;});
+      if(slug==='choji')return G.ChojiArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='shikamaru')return G.ShikamaruArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='madara')return G.MadaraArt.ready.then(()=>{record.ready=true;return true;});
       if(slug.startsWith('jjk-'))return G.JujutsuArt.load(dex).then(()=>{record.ready=true;return true;});
@@ -205,6 +207,16 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=state==='walk'?(es?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.EinsteinArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+      }
+      if(this.dex===30027&&!ui){
+        if(!record.ready){void record.loaded;return;}
+        const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
+        const cs=actor?G.NarutoChoji?.stateFor?.(actor):null;
+        const pose=actor?G.NarutoChoji?.activeFor?.(actor):null;
+        const walking=!!(actor?.walking||this.cur==='Walk'||cs?.moving);
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
+        const sampleTime=state==='walk'?(cs?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.ChojiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}

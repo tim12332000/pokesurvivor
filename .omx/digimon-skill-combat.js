@@ -378,7 +378,7 @@
     if(original)pl.activeGroup=function(){return original.call(this).filter(m=>!m.digimonSkill)};
     try { vanilla.tick(dt, pl, now); } finally { if (original) pl.activeGroup = original; }
     for(const m of custom) {
-      if((m.passive&&!m.autoCast)||G.NarutoGaara?.maintains(pl,m)||G.NarutoDeidara?.supports(m)||G.NarutoRework?.supports(m)||G.NarutoNeji?.supports(m)||G.NarutoKonan?.supports(m)||G.NarutoNewton?.supports(m)||G.NarutoEinstein?.supports(m))continue;
+      if((m.passive&&!m.autoCast)||G.NarutoGaara?.maintains(pl,m)||G.NarutoDeidara?.supports(m)||G.NarutoRework?.supports(m)||G.NarutoNeji?.supports(m)||G.NarutoKonan?.supports(m)||G.NarutoNewton?.supports(m)||G.NarutoEinstein?.supports(m)||G.NarutoChoji?.supports(m))continue;
       if(m.autoCast&&!(dt>0))continue;
       if(m.digiMode==='kusanagi-orbit'&&G.NarutoKusanagi?.active(pl))continue;
       m.t-=dt;if(m.t>0)continue;

@@ -70,6 +70,7 @@
     if(player?.dex===30024&&G.NarutoKonan?.supports(move))return G.NarutoKonan.statusFor?.(player,move)||{label:'式紙',fraction:0};
     if(player?.dex===30025&&G.NarutoNewton?.supports(move))return G.NarutoNewton.statusFor?.(player,move)||{label:'萬有引力',fraction:0};
     if(player?.dex===30026&&G.NarutoEinstein?.supports(move))return G.NarutoEinstein.statusFor?.(player,move)||{label:'相對論',fraction:0};
+    if(player?.dex===30027&&G.NarutoChoji?.supports(move))return G.NarutoChoji.statusFor?.(player,move)||{label:'倍化術',fraction:0};
     if(player?.dex===30017&&G.NarutoShikamaru?.supports(move))return G.NarutoShikamaru.statusFor?.(player,move)||{label:'戰術連動',fraction:0};
     if(!move?.id?.startsWith('jjk-'))return null;
     const api=player.dex===30013?G.JujutsuYuta:player.dex===30014?G.JjkRyu:G.JjkUro;

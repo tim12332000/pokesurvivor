@@ -90,7 +90,7 @@ for sheet in konan['sheets'].values():
     assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Konan PNG: {konan_atlas}'
     review_runtime.append(konan_atlas.as_posix())
 
-for phys_slug, phys_label in (('newton', 'Newton'), ('einstein', 'Einstein')):
+for phys_slug, phys_label in (('newton', 'Newton'), ('einstein', 'Einstein'), ('choji', 'Choji')):
     phys_meta = json.loads((ROOT / f'art-review/{phys_slug}-frames.json').read_text('utf-8'))
     review_runtime.extend([f'.omx/naruto-{phys_slug}.js', f'art-review/{phys_slug}-art.js',
                            f'art-review/{phys_slug}-frames.json', f'.omx/naruto/portraits/{phys_slug}.png'])
