@@ -1,8 +1,8 @@
-/* Choji Akimichi (dex 30027) v6 — Canon Shippuden / Naruto Mobile / Storm 4 Multi-Form Runtime. */
+/* Choji Akimichi (dex 30027) v7 — Pre-Drawn 360° Unified Choji+Giant-Arm(s) Attack Pose Sheets & Shippuden Boulder. */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261224v6e';
+  const VER = 'choji20261225v7b';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -11,7 +11,7 @@
 
   let metadata = null;
   let loadPromise = null;
-  const images = { body: null, butterfly: null, forms: null, arms: null };
+  const images = { body: null, butterfly: null, forms: null, arms: null, attackFist: null, attackPalm: null };
   const whiteCache = new WeakMap();
 
   function loadImage(src) {
@@ -42,6 +42,12 @@
         if (meta.sheets.arms) {
           tasks.push(loadImage(BASE + meta.sheets.arms.source + '?v=' + VER).then(img => { images.arms = img; }).catch(() => {}));
         }
+        if (meta.sheets.attackFist) {
+          tasks.push(loadImage(BASE + meta.sheets.attackFist.source + '?v=' + VER).then(img => { images.attackFist = img; }).catch(() => {}));
+        }
+        if (meta.sheets.attackPalm) {
+          tasks.push(loadImage(BASE + meta.sheets.attackPalm.source + '?v=' + VER).then(img => { images.attackPalm = img; }).catch(() => {}));
+        }
         await Promise.all(tasks);
         api.loaded = true;
         return api;
@@ -67,6 +73,69 @@
     g.fillRect(0, 0, c.width, c.height);
     whiteCache.set(img, c);
     return c;
+  }
+
+  function octantFromAngle(ang) {
+    let a = Number.isFinite(ang) ? ang : 0;
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    const deg = (a * 180) / Math.PI;
+    if (deg >= -22.5 && deg < 22.5) return { dir: 'e', flipX: false };
+    if (deg >= 22.5 && deg < 67.5) return { dir: 'se', flipX: false };
+    if (deg >= 67.5 && deg < 112.5) return { dir: 's', flipX: false };
+    if (deg >= 112.5 && deg < 157.5) return { dir: 'se', flipX: true };
+    if (deg >= 157.5 || deg < -157.5) return { dir: 'e', flipX: true };
+    if (deg >= -157.5 && deg < -112.5) return { dir: 'ne', flipX: true };
+    if (deg >= -112.5 && deg < -67.5) return { dir: 'n', flipX: false };
+    return { dir: 'ne', flipX: false };
+  }
+
+  function pickUnifiedAttack(cs) {
+    if (!cs) return null;
+    // Priority 1: Lv.8 Super Expansion Twin Fist Slam
+    if (Array.isArray(cs.stomps)) {
+      for (let i = cs.stomps.length - 1; i >= 0; i--) {
+        const st = cs.stomps[i];
+        if (!st || st.delay > 0) continue;
+        const oct = octantFromAngle(st.ang ?? Math.PI * 0.5);
+        const prog = Math.max(0, Math.min(1, st.age / Math.max(0.05, st.impactAt || 0.3)));
+        if (oct.dir === 's' && metadata?.sheets?.attackFist?.frames?.stomp_s && images.attackFist) {
+          return { sheetName: 'attackFist', key: 'stomp_s', flipX: false, ang: st.ang ?? Math.PI * 0.5, prog, kind: 'stomp' };
+        }
+        if (oct.dir === 'n' && metadata?.sheets?.attackFist?.frames?.punch_n && images.attackFist) {
+          return { sheetName: 'attackFist', key: 'punch_n', flipX: false, ang: st.ang ?? -Math.PI * 0.5, prog, kind: 'stomp' };
+        }
+        if (metadata?.sheets?.attackPalm?.frames?.stomp_e && images.attackPalm) {
+          return { sheetName: 'attackPalm', key: 'stomp_e', flipX: oct.flipX, ang: st.ang ?? 0, prog, kind: 'stomp' };
+        }
+      }
+    }
+    // Priority 2: Lv.4 Dual Cyan Super Open Hand Slap
+    if (Array.isArray(cs.palms)) {
+      for (let i = cs.palms.length - 1; i >= 0; i--) {
+        const p = cs.palms[i];
+        if (!p || p.age < 0) continue;
+        const oct = octantFromAngle(p.aim ?? 0);
+        const key = 'palm_' + oct.dir;
+        if (metadata?.sheets?.attackPalm?.frames?.[key] && images.attackPalm) {
+          const prog = Math.max(0, Math.min(1, p.age / Math.max(0.05, p.clapAt || 0.25)));
+          return { sheetName: 'attackPalm', key, flipX: oct.flipX, ang: p.aim ?? 0, prog, kind: 'palm' };
+        }
+      }
+    }
+    // Priority 3: Lv.1 Partial Multi-Size Giant Fist Punch
+    if (Array.isArray(cs.punches) && cs.punches.length > 0) {
+      const pn = cs.punches[cs.punches.length - 1];
+      if (pn) {
+        const oct = octantFromAngle(pn.baseAng ?? 0);
+        const key = 'punch_' + oct.dir;
+        if (metadata?.sheets?.attackFist?.frames?.[key] && images.attackFist) {
+          const prog = Math.max(0, Math.min(1, pn.age / Math.max(0.05, pn.dur || 0.28)));
+          return { sheetName: 'attackFist', key, flipX: oct.flipX, ang: pn.baseAng ?? 0, prog, kind: 'punch' };
+        }
+      }
+    }
+    return null;
   }
 
   function facingFromDir(dir, pose) {
@@ -371,7 +440,38 @@
       }
     }
 
-    // 3. Base Choji Form with Real Persistent Calorie Growth (1.0 -> 1.60 -> 1.95 -> 2.65 Titan Giant!)
+    // 3. Pre-Drawn 360° Unified "Choji + Giant Arm(s)" Attack Pose (zero stitched arms!)
+    const atk = state !== 'faint' ? pickUnifiedAttack(cs) : null;
+    if (atk) {
+      const sheet = metadata.sheets[atk.sheetName];
+      const img = images[atk.sheetName];
+      const frame = sheet?.frames?.[atk.key];
+      if (sheet && img && frame) {
+        drawGroundShadow(ctx, x, y + 4, 24 * sizeScale, 10 * sizeScale, 0.36);
+        const [sx, sy, sw, sh] = frame.rect;
+        const k = (height * sizeScale) / (frame.bodyHeight || sheet.bodyHeight || 160);
+        const lunge = Math.sin(atk.prog * Math.PI) * (atk.kind === 'stomp' ? 4 : 6) * Math.min(1.6, sizeScale);
+        const lx = Math.cos(atk.ang) * lunge;
+        const ly = Math.sin(atk.ang) * lunge * 0.65;
+
+        ctx.save();
+        ctx.translate(Math.round(x + lx), Math.round(y + ly));
+        ctx.globalAlpha *= options.alpha ?? 1;
+        if (atk.flipX) ctx.scale(-1, 1);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const src = options.flash ? whiteSheet(img) : img;
+        ctx.drawImage(
+          src, sx, sy, sw, sh,
+          -Math.round(frame.anchor[0] * k), -Math.round(frame.anchor[1] * k),
+          Math.round(sw * k), Math.round(sh * k)
+        );
+        ctx.restore();
+        return true;
+      }
+    }
+
+    // 4. Base Choji Form with Real Persistent Calorie Growth (1.0 -> 1.60 -> 1.95 -> 2.65 Titan Giant!)
     const sheet = metadata.sheets.body;
     const key = pickBaseKey(state, facing.view, time, pose);
     const frame = sheet.frames[key] || sheet.frames.idle;
@@ -408,6 +508,7 @@
     drawProp,
     drawArmSprite,
     drawRollingBoulder,
+    octantFromAngle,
     get metadata() { return metadata; },
   };
   window.ChojiArt = api;

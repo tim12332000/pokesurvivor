@@ -1477,56 +1477,37 @@
       ctx.restore();
     }
 
-    // 5. Lv.4 Dual Shoulder-Extended Super Open Hand Slap (rendered BEHIND Choji's body so cuffs NEVER cover his torso!)
-    const palmArt = G.ChojiArt;
-    const pSc = Math.min(2.0, s.sizeScale || 1);
+    // 5. Lv.4 Crisp White-Cyan Super Open Hand Slap Shockwave (high contrast over green grass & dirt!)
     for (const p of s.palms) {
       if (p.age < 0) continue;
       const t = clamp(p.age / p.clapAt, 0, 1);
       const fade = p.age > p.clapAt ? clamp(1 - (p.age - p.clapAt) / (p.ttl - p.clapAt), 0, 1) : 1;
-      const gap = (1 - t * t) * p.r * 0.82;
-      const perp = p.aim + Math.PI * 0.5 + p.rotOffset;
       const cx = p.tx ?? (owner.x + Math.cos(p.aim) * p.reach);
       const cy = p.ty ?? (owner.y + Math.sin(p.aim) * p.reach);
+      const rad = p.clapped ? p.r * (0.48 + 0.52 * (1 - fade)) : p.r * (0.28 + 0.30 * t);
 
-      for (const side of [-1, 1]) {
-        const px = cx + Math.cos(perp) * side * gap;
-        const py = cy + Math.sin(perp) * side * gap;
-        // Symmetrical shoulder sockets behind Choji's red torso armor (exact shoulder-blade height!)
-        const shX = owner.x + side * Math.round(13 * pSc);
-        const shY = owner.y - Math.round(20 * pSc);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // Crisp bright white-cyan shockwave ring
+      ctx.globalAlpha = fade * (p.clapped ? 0.90 : 0.72);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = p.clapped ? 5.2 * fade : 3.6;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rad, rad * 0.60, 0, 0, TAU); ctx.stroke();
 
-        if (t < 0.82) {
-          const agap = gap + p.r * 0.16;
-          const ax = cx + Math.cos(perp) * side * agap;
-          const ay = cy + Math.sin(perp) * side * agap;
-          palmArt?.drawArmSprite?.(ctx, 'armPalm', shX, shY, ax, ay, {
-            flipY: side < 0,
-            alpha: fade * 0.20,
-            thicknessMul: 0.64,
-            maxScaleY: 0.42,
-          });
-        }
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = p.clapped ? 2.6 * fade : 1.8;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rad * 0.78, rad * 0.78 * 0.60, 0, 0, TAU); ctx.stroke();
 
-        // Glowing cyan palm aura around the open hand!
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = fade * 0.68;
-        const pg = ctx.createRadialGradient(px, py, 2, px, py, 30);
-        pg.addColorStop(0, 'rgba(224,242,254,0.68)');
-        pg.addColorStop(0.55, 'rgba(56,189,248,0.40)');
-        pg.addColorStop(1, 'rgba(56,189,248,0)');
-        ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.arc(px, py, 30, 0, TAU); ctx.fill();
-        ctx.restore();
-
-        palmArt?.drawArmSprite?.(ctx, 'armPalm', shX, shY, px, py, {
-          flipY: side < 0,
-          alpha: fade,
-          thicknessMul: 0.68,
-          maxScaleY: 0.44,
-        });
-      }
+      // Tight pure-white-to-cyan impact core (no muddy translucent smudge over grass!)
+      ctx.globalAlpha = fade * (p.clapped ? 0.72 : 0.52);
+      const coreR = Math.max(16, rad * 0.42);
+      const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR);
+      rg.addColorStop(0, 'rgba(255,255,255,0.92)');
+      rg.addColorStop(0.42, 'rgba(125,211,252,0.58)');
+      rg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.ellipse(cx, cy, coreR, coreR * 0.62, 0, 0, TAU); ctx.fill();
+      ctx.restore();
     }
 
     // 6. Shattered Armor Debuff — subtle glowing 2.5D ring under enemy feet (NO crude orange X!)
@@ -1565,78 +1546,35 @@
       art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
     }
 
-    // 2. Lv.1 Body-Anchored Expanding Giant Arm Sweep (100% cohesive anime armFist sprite + razor wind-shear arcs!)
+    // 2. Lv.1 Crescent Wind-Shear Slash Arcs (unified Choji + Giant Fist sprite renders cleanly in choji-art.js!)
     for (const pn of s.punches) {
       const prog = clamp(pn.age / pn.dur, 0, 1);
-      const fade = prog > 0.72 ? clamp(1 - (prog - 0.72) / 0.28, 0, 1) : 1;
-      const extend = Math.sin(Math.min(1, prog * 1.15) * Math.PI);
-      const reach = pn.sweepR * (0.34 + 0.66 * Math.max(0.45, extend));
+      const fade = prog > 0.70 ? clamp(1 - (prog - 0.70) / 0.30, 0, 1) : 1;
       const scClamped = Math.min(2.65, sc);
-      // True shoulder height so the giant forearm bursts cleanly from Choji's shoulder (NOT pelvis/waist!)
-      const shX = pn.ox + Math.cos(pn.curAng) * Math.round(9 * Math.min(1.6, scClamped));
-      const shY = pn.oy - Math.round(25 * scClamped);
-      const fx = shX + Math.cos(pn.curAng) * reach;
-      const fy = shY + Math.sin(pn.curAng) * reach;
-      const flipArm = Math.cos(pn.curAng) < 0;
+      const arcR = Math.round((46 + Math.min(1.5, scClamped) * 18) * (pn.rage ? 1.15 : 1));
+      const cy = pn.oy - Math.round(20 * Math.min(2.0, scClamped));
+      const fx = pn.ox + Math.cos(pn.baseAng) * (arcR * 0.96);
+      const fy = cy + Math.sin(pn.baseAng) * (arcR * 0.72);
 
-      // Soft 2.5D shadow under giant fist
-      ctx.save();
-      ctx.fillStyle = `rgba(12, 10, 18, ${0.28 * fade})`;
-      ctx.beginPath(); ctx.ellipse(fx, fy + 18, pn.fistSize * 0.42, pn.fistSize * 0.18, 0, 0, TAU); ctx.fill();
-      ctx.restore();
-
-      // Subtle cyan-white chakra expansion seam right at the sleeve cuff (small & crisp, NEVER washes chest!)
+      // Tapered curved wind-shear crescent ahead of the punch (no stitched arm!)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fade * 0.48;
-      const jg = ctx.createRadialGradient(shX + 4, shY, 1, shX + 4, shY, 13 * Math.min(1.4, scClamped));
-      jg.addColorStop(0, '#ffffff');
-      jg.addColorStop(0.55, 'rgba(56,189,248,0.65)');
-      jg.addColorStop(1, 'rgba(56,189,248,0)');
-      ctx.fillStyle = jg;
-      ctx.beginPath(); ctx.arc(shX + 4, shY, 13 * Math.min(1.4, scClamped), 0, TAU); ctx.fill();
-
-      // Razor-sharp cyan-white wind-shear speed arcs!
-      ctx.globalAlpha = fade * 0.82;
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 4.2 * fade;
+      ctx.globalAlpha = fade * 0.78;
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 0.96, Math.max(pn.baseAng - 1.1, pn.curAng - 0.92), pn.curAng - 0.08); ctx.stroke();
+      ctx.strokeStyle = pn.bGlow ? '#38bdf8' : (pn.rage ? '#fb923c' : '#fde047');
+      ctx.lineWidth = 4.4 * fade;
+      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR, pn.baseAng - 0.75, pn.baseAng + 0.75); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.0 * fade;
-      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 0.90, Math.max(pn.baseAng - 1.0, pn.curAng - 0.72), pn.curAng - 0.14); ctx.stroke();
-      ctx.strokeStyle = 'rgba(186,230,253,0.65)';
-      ctx.lineWidth = 1.6 * fade;
-      ctx.beginPath(); ctx.arc(pn.ox, shY, reach * 1.04, Math.max(pn.baseAng - 1.0, pn.curAng - 0.65), pn.curAng - 0.05); ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR * 0.92, pn.baseAng - 0.56, pn.baseAng + 0.56); ctx.stroke();
 
-      // Subtle motion afterimage trailing behind the punch arc
-      if (prog > 0.12) {
-        const backAng = pn.curAng - 0.22;
-        art?.drawArmSprite?.(
-          ctx, 'armFist', shX, shY,
-          shX + Math.cos(backAng) * reach * 0.96, shY + Math.sin(backAng) * reach * 0.96,
-          { flipY: Math.cos(backAng) < 0, alpha: fade * 0.22, thicknessMul: 0.74, maxScaleY: 0.48 }
-        );
-      }
-
-      // Single cohesive anime giant muscular arm + clenched fist anchored at Choji's front shoulder!
-      art?.drawArmSprite?.(ctx, 'armFist', shX, shY, fx, fy, {
-        flipY: flipArm,
-        alpha: fade,
-        thicknessMul: 0.74,
-        maxScaleY: 0.46,
-      });
-
-      // Tiny soft rim halo right at sleeve joint edge (never washes out chest armor or scarf!)
-      ctx.save();
-      ctx.globalAlpha = fade * 0.34;
-      const cg = ctx.createRadialGradient(shX + Math.cos(pn.curAng) * 5, shY, 1, shX + Math.cos(pn.curAng) * 5, shY, 10 * Math.min(1.3, scClamped));
-      cg.addColorStop(0, 'rgba(240,249,255,0.85)');
-      cg.addColorStop(0.6, 'rgba(125,211,252,0.45)');
-      cg.addColorStop(1, 'rgba(56,189,248,0)');
-      ctx.fillStyle = cg;
-      ctx.beginPath(); ctx.arc(shX + Math.cos(pn.curAng) * 5, shY, 10 * Math.min(1.3, scClamped), 0, TAU); ctx.fill();
+      // Subtle punch impact flash at the front arc midpoint
+      const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 22 * Math.min(1.6, scClamped));
+      fg.addColorStop(0, 'rgba(255,255,255,0.75)');
+      fg.addColorStop(0.5, pn.rage ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.42)');
+      fg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.arc(fx, fy, 22 * Math.min(1.6, scClamped), 0, TAU); ctx.fill();
       ctx.restore();
     }
 
@@ -1689,27 +1627,28 @@
     if (s.pillTier > 0) {
       const pills = s.pillTier >= 3 ? ['#22c55e', '#eab308', '#ef4444'] : s.pillTier === 2 ? ['#22c55e', '#eab308'] : ['#22c55e'];
       const nearFull = s.calorie >= 85;
-      const orbR = Math.round((nearFull ? 26 : 38) * Math.min(1.9, sc));
+      const attacking = s.punches.length > 0 || s.palms.some(p => p.age >= 0) || s.stomps.some(st => st.delay <= 0);
+      const orbR = Math.round((nearFull ? 32 : 44) * Math.min(1.9, sc));
       const spd = nearFull ? 7.2 : 3.0;
-      const oy = owner.y - Math.round(26 * Math.min(2.0, sc));
+      const oy = owner.y - Math.round(28 * Math.min(2.0, sc));
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let idx = 0; idx < pills.length; idx++) {
         const a = s.clock * spd + (idx * TAU) / pills.length;
         const px = owner.x + Math.cos(a) * orbR;
-        const py = oy + Math.sin(a) * (orbR * 0.48);
+        const py = oy + Math.sin(a) * (orbR * 0.46);
 
         // Luminous trailing arc ribbon
         ctx.strokeStyle = pills[idx];
-        ctx.lineWidth = 3.0;
+        ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
-        ctx.globalAlpha = 0.48;
+        ctx.globalAlpha = attacking ? 0.28 : 0.44;
         ctx.beginPath();
-        ctx.ellipse(owner.x, oy, orbR, orbR * 0.48, 0, a - 0.72, a);
+        ctx.ellipse(owner.x, oy, orbR, orbR * 0.46, 0, a - 0.68, a);
         ctx.stroke();
 
         // Soft glowing aura orb + pure white core
-        ctx.globalAlpha = 0.92;
+        ctx.globalAlpha = attacking ? 0.62 : 0.88;
         const og = ctx.createRadialGradient(px, py, 1, px, py, 13);
         og.addColorStop(0, '#ffffff');
         og.addColorStop(0.35, pills[idx]);
@@ -1735,45 +1674,12 @@
       ctx.restore();
     }
 
-    // 8. Lv.8 2.65x Towering Giant Choji Slamming His OWN Twin Fists!
+    // 8. Lv.8 2.65x Towering Giant Choji Crater Debris (unified stomp pose renders cleanly in choji-art.js!)
     for (const st of s.stomps) {
       if (st.delay > 0) continue;
-      const p = clamp(st.age / st.impactAt, 0, 1);
       const fade = st.impacted ? clamp(1 - (st.age - st.impactAt) / (st.ttl - st.impactAt), 0, 1) : 1;
-      const fSize = Math.round(Math.min(185, st.r * 0.60));
-      const arms = st.isBoth ? [-1, 1] : [st.side || 1];
 
-      for (const side of arms) {
-        // TRUE symmetrical Giant Choji left/right shoulders (±15*sc, -23*sc covers base small arms completely — ZERO 4-arm look!)
-        const scClamped = Math.min(2.65, sc);
-        const shX = owner.x + side * Math.round(15 * scClamped);
-        const shY = owner.y - Math.round(23 * scClamped);
-        const targetX = st.tx + (st.isBoth ? side * Math.round(fSize * 0.46) : 0);
-        const targetY = st.ty;
-        const arcLift = st.impacted ? 0 : Math.sin(p * Math.PI) * 95;
-        const fx = st.impacted ? targetX : (shX + (targetX - shX) * (0.25 + 0.75 * p));
-        const fy = st.impacted ? targetY : (shY + (targetY - shY) * (p * p) - arcLift);
-
-        art?.drawArmSprite?.(ctx, 'armFist', shX, shY, fx, fy, {
-          flipY: side < 0,
-          alpha: fade,
-          thicknessMul: 0.78,
-          maxScaleY: 0.56,
-        });
-
-        // Subtle cyan-white expansion seam haze right over the shoulder joint
-        ctx.save();
-        ctx.globalAlpha = fade * 0.44;
-        const jg = ctx.createRadialGradient(shX + side * 4, shY, 2, shX + side * 4, shY, 18);
-        jg.addColorStop(0, 'rgba(240,249,255,0.88)');
-        jg.addColorStop(0.55, 'rgba(125,211,252,0.52)');
-        jg.addColorStop(1, 'rgba(56,189,248,0)');
-        ctx.fillStyle = jg;
-        ctx.beginPath(); ctx.arc(shX + side * 4, shY, 18, 0, TAU); ctx.fill();
-        ctx.restore();
-      }
-
-      // Soft cel-shaded two-tone flying boulders (NO thick black triangle outlines!)
+      // Soft cel-shaded two-tone flying boulders (NO thick black triangle outlines, NO stitched arms!)
       ctx.save(); ctx.globalAlpha = fade;
       for (const rk of st.rocks) {
         const rx = st.tx + rk.x, ry = st.ty + rk.y;

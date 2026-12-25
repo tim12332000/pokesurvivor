@@ -34,6 +34,8 @@ BUTTERFLY_KEYS = [
 
 FORM_KEYS = ['boulder', 'fist', 'palm', 'food']
 ARM_KEYS = ['armFist', 'armPalm', 'boulderSpinH', 'boulderSpinV']
+ATTACK_FIST_KEYS = ['punch_e', 'punch_se', 'punch_s', 'punch_ne', 'punch_n', 'stomp_s']
+ATTACK_PALM_KEYS = ['palm_e', 'palm_se', 'palm_s', 'palm_ne', 'palm_n', 'stomp_e']
 
 
 def remove_green_bg(im: Image.Image) -> np.ndarray:
@@ -363,6 +365,154 @@ def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[
     }
 
 
+def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
+    """Detect (foot_midpoint_x, foot_y, body_h) directly from Choji's actual sandals/feet
+    so every pose (including side/diagonal lunges) sits strictly centered between both feet
+    with zero sliding or snapping when switching directions or mirroring (flipX)."""
+    h, w, _ = arr.shape
+    a = arr[:, :, 3]
+    r = arr[:, :, 0].astype(np.int16)
+    g = arr[:, :, 1].astype(np.int16)
+    b = arr[:, :, 2].astype(np.int16)
+
+    armor = (a > 60) & (r > 120) & (r - np.maximum(g, b) > 45)
+    ys_arm, xs_arm = np.where(armor)
+    torso_cx = float(np.median(xs_arm)) if len(xs_arm) >= 25 else w * 0.5
+
+    # Find overall vertical extent near torso for head_y & foot_y
+    band = max(18, int(round(w * 0.22)))
+    x0 = max(0, int(round(torso_cx - band)))
+    x1 = min(w, int(round(torso_cx + band)))
+    ys_s, _ = np.where(a[:, x0:x1] > 80)
+    if len(ys_s) > 0:
+        head_y = float(ys_s.min())
+        torso_bot_y = float(ys_s.max())
+    else:
+        head_y, torso_bot_y = 0.0, float(h - 1)
+
+    # Locate true foot-midpoint X from the bottom horizontal band (exclude low outstretched front fist in punch_s!)
+    ys_all, xs_all = np.where(a > 80)
+    max_y = int(ys_all.max()) if len(ys_all) else h - 1
+    foot_band_top = max(0, max_y - max(10, int(round(h * 0.11))))
+    foot_mask = a[foot_band_top:max_y + 1, :] > 80
+    # Ignore any fist hanging strictly between the feet by taking left/right outer solid columns in foot band
+    col_any = np.any(foot_mask, axis=0)
+    foot_cols = np.where(col_any)[0]
+    if len(foot_cols) >= 4:
+        # Cluster contiguous X runs to separate left sandal vs right sandal (or fists)
+        splits = np.where(np.diff(foot_cols) > 6)[0] + 1
+        clusters = np.split(foot_cols, splits)
+        if len(clusters) >= 2:
+            # Pick the two outermost clusters representing left & right feet (exclude tiny noise < 4px)
+            good = [c for c in clusters if len(c) >= 4]
+            if len(good) >= 2:
+                # For stomp_s/punch_s where fists reach near feet, take the pair centered closest to torso_cx
+                best_pair = min(
+                    [(good[i], good[j]) for i in range(len(good)) for j in range(i + 1, len(good))],
+                    key=lambda pr: abs(0.5 * (np.mean(pr[0]) + np.mean(pr[1])) - torso_cx)
+                )
+                anchor_x = 0.5 * (float(np.mean(best_pair[0])) + float(np.mean(best_pair[1])))
+                # Compute foot_y from the selected sandal clusters
+                sel_mask = np.zeros_like(foot_mask)
+                for c in best_pair:
+                    sel_mask[:, c] = foot_mask[:, c]
+                fy_rel = np.where(sel_mask)[0]
+                foot_y = float(foot_band_top + fy_rel.max()) if len(fy_rel) else float(max_y)
+            else:
+                anchor_x = 0.5 * float(foot_cols[0] + foot_cols[-1])
+                foot_y = float(max_y)
+        else:
+            anchor_x = 0.5 * float(foot_cols[0] + foot_cols[-1])
+            foot_y = float(max_y)
+    else:
+        anchor_x = torso_cx
+        foot_y = torso_bot_y
+
+    body_h = float(np.clip(foot_y - head_y, h * 0.42, h * 0.98))
+    return anchor_x, foot_y, body_h
+
+
+def pack_attack_sheet(
+    src_path: Path, out_path: Path, rel_source: str,
+    keys: list[str], cols: int = 3, rows: int = 2,
+    cell_w: int = 320, cell_h: int = 280, target_body_h: int = 160,
+) -> tuple[dict, list[tuple[str, Image.Image, int, int]]]:
+    rgba = remove_green_bg_strict(Image.open(src_path))
+    cells = extract_grid(rgba, cols, rows, min_area=80)
+    assert len(cells) == len(keys), f'Expected {len(keys)} attack poses, got {len(cells)}'
+
+    # First pass: compute anchors & common scale so every pose fits cleanly inside cell_w x cell_h
+    anchors = [detect_choji_anchor(arr) for arr in cells]
+    med_body_h = float(np.median([bh for _, _, bh in anchors]))
+    base_scale = target_body_h / max(1.0, med_body_h)
+
+    atlas = Image.new('RGBA', (cell_w * cols, cell_h * rows), (0, 0, 0, 0))
+    frames: dict[str, dict] = {}
+    debug_items: list[tuple[str, Image.Image, int, int]] = []
+
+    for idx, (key, arr, (tcx, foot_y, body_h)) in enumerate(zip(keys, cells, anchors)):
+        ah, aw, _ = arr.shape
+        local_scale = min(base_scale, (cell_w - 16) / aw, (cell_h - 16) / ah)
+        # Keep each cell's body normalized tightly near target_body_h while never clipping limbs
+        nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
+        sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
+
+        # Place scaled torso center horizontally near cell_w // 2, clamped cleanly inside cell
+        stcx = tcx * local_scale
+        sfoot = foot_y * local_scale
+        ox = int(round(np.clip(cell_w * 0.5 - stcx, 6, cell_w - nw - 6)))
+        # Keep feet comfortably near bottom (target cell_h - 24), clamped inside cell
+        oy = int(round(np.clip((cell_h - 24) - sfoot, 6, cell_h - nh - 6)))
+
+        gx, gy = (idx % cols) * cell_w, (idx // cols) * cell_h
+        atlas.alpha_composite(sp, (gx + ox, gy + oy))
+        ax = int(round(ox + stcx))
+        ay = int(round(oy + sfoot))
+        norm_bh = max(1, round(body_h * local_scale))
+
+        cell_dbg = Image.new('RGBA', (cell_w, cell_h), (28, 34, 42, 255))
+        cell_dbg.alpha_composite(sp, (ox, oy))
+        debug_items.append((key, cell_dbg, ax, ay))
+
+        frames[key] = {
+            'rect': [gx, gy, cell_w, cell_h],
+            'anchor': [ax, ay],
+            'bodyHeight': norm_bh,
+            'visibleWidth': nw,
+            'visibleHeight': nh,
+        }
+
+    atlas.save(out_path, optimize=True)
+    return {
+        'source': rel_source,
+        'bodyHeight': target_body_h,
+        'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
+        'frames': frames,
+    }, debug_items
+
+
+def save_anchor_debug_sheet(debug_items: list[tuple[str, Image.Image, int, int]], out_path: Path) -> None:
+    if not debug_items:
+        return
+    from PIL import ImageDraw
+    cols = 3
+    rows = (len(debug_items) + cols - 1) // cols
+    cw, ch = debug_items[0][1].size
+    sheet = Image.new('RGBA', (cols * cw, rows * ch), (20, 24, 30, 255))
+    draw = ImageDraw.Draw(sheet)
+    for idx, (key, cell_im, ax, ay) in enumerate(debug_items):
+        gx, gy = (idx % cols) * cw, (idx // cols) * ch
+        sheet.alpha_composite(cell_im, (gx, gy))
+        cx, cy = gx + ax, gy + ay
+        draw.line((cx - 18, cy, cx + 18, cy), fill=(255, 0, 255, 255), width=3)
+        draw.line((cx, cy - 18, cx, cy + 18), fill=(0, 255, 255, 255), width=3)
+        draw.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), outline=(255, 255, 0, 255), width=2)
+        draw.text((gx + 8, gy + 8), f'{key} ({ax},{ay})', fill=(255, 255, 255, 255))
+        draw.rectangle((gx, gy, gx + cw - 1, gy + ch - 1), outline=(90, 100, 115, 255), width=1)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, optimize=True)
+
+
 def main() -> None:
     slug = 'choji'
     dex = 30027
@@ -425,8 +575,33 @@ def main() -> None:
         sheets['arms'] = a_meta
         print(f'Packed arms-v1.png ({a_meta["sha256"][:12]}) from {arms_src.name}')
 
+    debug_all: list[tuple[str, Image.Image, int, int]] = []
+    fist_src = src_dir / 'attack-fist-v1.jpg'
+    if fist_src.exists():
+        af_meta, af_dbg = pack_attack_sheet(
+            fist_src, out_dir / 'attack-fist-v1.png', f'{slug}/attack-fist-v1.png',
+            ATTACK_FIST_KEYS, 3, 2, 320, 280, 160,
+        )
+        sheets['attackFist'] = af_meta
+        debug_all.extend(af_dbg)
+        print(f'Packed attack-fist-v1.png ({af_meta["sha256"][:12]})')
+
+    palm_src = src_dir / 'attack-palm-v1.jpg'
+    if palm_src.exists():
+        ap_meta, ap_dbg = pack_attack_sheet(
+            palm_src, out_dir / 'attack-palm-v1.png', f'{slug}/attack-palm-v1.png',
+            ATTACK_PALM_KEYS, 3, 2, 320, 280, 160,
+        )
+        sheets['attackPalm'] = ap_meta
+        debug_all.extend(ap_dbg)
+        print(f'Packed attack-palm-v1.png ({ap_meta["sha256"][:12]})')
+
+    if debug_all:
+        save_anchor_debug_sheet(debug_all, out_dir / 'qa' / 'attack-anchors-debug.png')
+        print('Saved attack-anchors-debug.png')
+
     meta = {
-        'version': 6,
+        'version': 7,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -434,7 +609,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v6 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v7 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':

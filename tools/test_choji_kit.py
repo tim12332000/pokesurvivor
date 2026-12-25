@@ -107,15 +107,26 @@ def main() -> None:
           return out;
         }""")
 
-        # 1. Persistent growth 1.50x + body-anchored cel-shaded expanding giant arm!
+        # 0. True 1.0x Lv.1 idle baseline (same camera!) to verify >=2.65x monotonic growth visually
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
-          s.growthStacks = 10; s.sizeScale = 1.50; s.calorie = 75;
+          s.growthStacks = 0; s.sizeScale = 1.0; s.maxSizeScale = 1.0; s.calorie = 0;
+          s.selfTankTimer = 0; s.butterflyTimer = 0; s.titanTimer = 0; s.overloadTimer = 0;
+          s.tanks = []; s.palms = []; s.stomps = []; s.butterflies = []; s.punches = []; s.foods = [];
+          s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
+        }""")
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(OUT_DIR / 'v7-base-1x.png'))
+
+        # 1. Persistent growth 1.50x + unified Choji+Giant-Fist sprite facing RIGHT (0°)!
+        gf.evaluate("""() => {
+          const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
+          s.growthStacks = 10; s.sizeScale = 1.50; s.maxSizeScale = 1.50; s.calorie = 75;
           s.selfTankTimer = 0; s.butterflyTimer = 0; s.titanTimer = 0; s.tanks = []; s.palms = []; s.stomps = []; s.butterflies = [];
           s.foods = [{ id: 1, x: pl.x - 105, y: pl.y + 42, age: 0, ttl: 18, bobPhase: 0 }];
           s.punches = [{
             id: 201, move: pl.moves.find(m => m.digiMode === 'choji-kunai'),
-            ox: pl.x, oy: pl.y, baseAng: 0.12, curAng: 0.12,
+            ox: pl.x, oy: pl.y, baseAng: 0, curAng: 0,
             sweepR: 152, fistSize: 108, rage: true, bGlow: false, flame: false,
             age: 0.08, dur: 1.8, hitDone: true, dmg: 60, p: G.NarutoChoji.profile(pl, 'choji-kunai'),
           }];
@@ -123,6 +134,21 @@ def main() -> None:
         }""")
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-punch-grown.png'))
+
+        # 1b. Unified Choji+Giant-Fist sprite facing UP-LEFT (-135°, verifying 360° mirrored back-diagonal!)
+        gf.evaluate("""() => {
+          const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
+          s.foods = [];
+          s.punches = [{
+            id: 202, move: pl.moves.find(m => m.digiMode === 'choji-kunai'),
+            ox: pl.x, oy: pl.y, baseAng: -Math.PI * 0.75, curAng: -Math.PI * 0.75,
+            sweepR: 152, fistSize: 108, rage: false, bGlow: true, flame: false,
+            age: 0.08, dur: 1.8, hitDone: true, dmg: 60, p: G.NarutoChoji.profile(pl, 'choji-kunai'),
+          }];
+          s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
+        }""")
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(OUT_DIR / 'v7-punch-up-left.png'))
 
         # 2. Spiky Human Boulder — Horizontal roll RIGHT (+Choza tank rolling right)
         gf.evaluate("""() => {
@@ -141,15 +167,15 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-tank-horizontal.png'))
 
-        # 3. Spiky Human Boulder — Vertical barrel roller moving DOWN (+Choza vertical roller!)
+        # 3. Spiky Human Boulder — Vertical rolling tanks aligned along vertical axis!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
           s.moveDirX = 0; s.moveDirY = 1;
           s.selfTankTimer = 3.0; s.selfTankR = 64; s.selfTankRoll = 0.4;
           s.tanks = [{
             id: 302, move: pl.moves.find(m => m.digiMode === 'choji-spiky-tank'),
-            x: pl.x + 122, y: pl.y - 10, vx: 0, vy: 120, dirX: 0, dirY: 1, speed: 360,
-            r: 58, dmg: 80, stage: 3, flame: true, bouncesLeft: 4, roll: 0.9, dustCd: 0, age: 0, ttl: 4,
+            x: pl.x + 8, y: pl.y - 115, vx: 0, vy: 120, dirX: 0, dirY: 1, speed: 360,
+            r: 56, dmg: 80, stage: 3, flame: true, bouncesLeft: 4, roll: 0.9, dustCd: 0, age: 0, ttl: 4,
             hitCd: new Map(), bossDmgMap: new Map(),
           }];
           s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
@@ -157,13 +183,13 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-tank-vertical.png'))
 
-        # 4. Dual symmetrical shoulder-extended Super Open Hand Slap (facing forward down = both left & right shoulders clearly visible!)
+        # 4. Dual symmetrical unified cyan Super Open Hand Slap facing DOWN (90°)!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
-          s.selfTankTimer = 0; s.tanks = []; s.sizeScale = 1.40;
+          s.selfTankTimer = 0; s.tanks = []; s.sizeScale = 1.40; s.maxSizeScale = 1.40;
           s.palms = [{
             id: 401, move: pl.moves.find(m => m.digiMode === 'choji-mega-palm'),
-            aim: Math.PI * 0.5, reach: 30, r: 165, tx: pl.x, ty: pl.y + 30, dmg: 180,
+            aim: Math.PI * 0.5, reach: 68, r: 165, tx: pl.x, ty: pl.y + 68, dmg: 180,
             pullMax: 80, shatterDur: 3.5, age: 0.08, clapAt: 1.2, ttl: 2.0,
             rotOffset: 0, clapped: false, extraWave: false, bGlow: false, over: false,
           }];
@@ -171,6 +197,20 @@ def main() -> None:
         }""")
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-palm-clap.png'))
+
+        # 4b. Dual unified cyan Super Open Hand Slap facing RIGHT (0°, verifying side-view 360°!)
+        gf.evaluate("""() => {
+          const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
+          s.palms = [{
+            id: 402, move: pl.moves.find(m => m.digiMode === 'choji-mega-palm'),
+            aim: 0, reach: 82, r: 165, tx: pl.x + 82, ty: pl.y - 12, dmg: 180,
+            pullMax: 80, shatterDur: 3.5, age: 0.08, clapAt: 1.2, ttl: 2.0,
+            rotOffset: 0, clapped: false, extraWave: false, bGlow: false, over: false,
+          }];
+          s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
+        }""")
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(OUT_DIR / 'v7-palm-right.png'))
 
         # 5. Towering 2.65x Giant Choji slamming BOTH symmetrical left & right giant fists forward!
         gf.evaluate("""() => {
@@ -196,10 +236,10 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-titan-giant.png'))
 
-        # 6. Dedicated Butterfly Mode sprite (CYAN WINGS!) + 2.5D dual dashed cyan chakra vortex + skyward cyan pillar!
+        # 6. Dedicated Butterfly Mode sprite (CYAN WINGS!) at FULL permanent 2.65x giant scale + organic cyan wind ribbons!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
-          s.stomps = []; s.titanTimer = 0; s.sizeScale = 1.38; s.butterflyTimer = 4.5;
+          s.stomps = []; s.titanTimer = 0; s.sizeScale = 2.65; s.maxSizeScale = 2.65; s.butterflyTimer = 4.5;
           s.butterflies = [{ id: 601, tx: pl.x, ty: pl.y, coreR: 220, outerR: 340, age: 0.15, ttl: 1.8, isOpening: false }];
           s.bursts.push({ x: pl.x, y: pl.y, r: 300, age: 0.10, ttl: 0.65, color: '#38bdf8', ring: '#e0f2fe', kind: 'butterfly' });
           s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
@@ -215,13 +255,13 @@ def main() -> None:
     print(json.dumps(report, indent=2, ensure_ascii=False))
     assert report['dex'] == 30027, f"Expected dex 30027, got {report['dex']}"
     assert report['loaded'] is True, 'ChojiArt failed to load'
-    assert set(['body', 'butterfly', 'forms', 'arms']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
+    assert set(['body', 'butterfly', 'forms', 'arms', 'attackFist', 'attackPalm']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
     assert report['slotsCount'] == 0, f"Choji passive skills leaked into slots: {report['slotsCount']}"
     assert report['bounceEligible'] is True, 'naruto-choji not registered in NinjaToolBounce'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
     assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V6 KIT QA PASSED!')
+    print('CHOJI V7 KIT QA PASSED!')
 
 
 if __name__ == '__main__':
