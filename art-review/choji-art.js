@@ -1,8 +1,8 @@
-/* Choji Akimichi (dex 30027) v8 — Hand-Bigger-Than-Body Pre-Drawn 360° Unified Attacks, Pure Melee Skill 1 & 8-Axis Rolling Tank. */
+/* Choji Akimichi (dex 30027) v9 — Multi-Frame Anime Attack Animations (30 Frames across 5 Sheets), Pure Melee Skill 1 & 8-Axis Rolling Tank. */
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261225v8b';
+  const VER = 'choji20261226v9';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -11,7 +11,11 @@
 
   let metadata = null;
   let loadPromise = null;
-  const images = { body: null, butterfly: null, forms: null, arms: null, attackFist: null, attackPalm: null };
+  const images = {
+    body: null, butterfly: null, forms: null, arms: null,
+    attackFist: null, attackFistWindup: null, attackFistFollow: null,
+    attackPalm: null, attackPalmWindup: null, attackPalmClap: null,
+  };
   const whiteCache = new WeakMap();
 
   function loadImage(src) {
@@ -45,8 +49,20 @@
         if (meta.sheets.attackFist) {
           tasks.push(loadImage(BASE + meta.sheets.attackFist.source + '?v=' + VER).then(img => { images.attackFist = img; }).catch(() => {}));
         }
+        if (meta.sheets.attackFistWindup) {
+          tasks.push(loadImage(BASE + meta.sheets.attackFistWindup.source + '?v=' + VER).then(img => { images.attackFistWindup = img; }).catch(() => {}));
+        }
+        if (meta.sheets.attackFistFollow) {
+          tasks.push(loadImage(BASE + meta.sheets.attackFistFollow.source + '?v=' + VER).then(img => { images.attackFistFollow = img; }).catch(() => {}));
+        }
         if (meta.sheets.attackPalm) {
           tasks.push(loadImage(BASE + meta.sheets.attackPalm.source + '?v=' + VER).then(img => { images.attackPalm = img; }).catch(() => {}));
+        }
+        if (meta.sheets.attackPalmWindup) {
+          tasks.push(loadImage(BASE + meta.sheets.attackPalmWindup.source + '?v=' + VER).then(img => { images.attackPalmWindup = img; }).catch(() => {}));
+        }
+        if (meta.sheets.attackPalmClap) {
+          tasks.push(loadImage(BASE + meta.sheets.attackPalmClap.source + '?v=' + VER).then(img => { images.attackPalmClap = img; }).catch(() => {}));
         }
         await Promise.all(tasks);
         api.loaded = true;
@@ -90,49 +106,65 @@
     return { dir: 'ne', flipX: false };
   }
 
+  function pickSheet(primary, fallback, key) {
+    if (metadata?.sheets?.[primary]?.frames?.[key] && images[primary]) return primary;
+    if (fallback && metadata?.sheets?.[fallback]?.frames?.[key] && images[fallback]) return fallback;
+    return null;
+  }
+
   function pickUnifiedAttack(cs) {
     if (!cs) return null;
-    // Priority 1: Lv.8 Super Expansion Twin Fist Slam
+    // Priority 1: Lv.8 Super Expansion Twin Fist Slam (3-phase: raise overhead -> slam strike -> crushed ground hold)
     if (Array.isArray(cs.stomps)) {
       for (let i = cs.stomps.length - 1; i >= 0; i--) {
         const st = cs.stomps[i];
         if (!st || st.delay > 0) continue;
+        const impactAt = Math.max(0.05, st.impactAt || 0.34);
+        if (st.impacted && (st.age - impactAt) > 0.42) continue;
         const oct = octantFromAngle(st.ang ?? Math.PI * 0.5);
-        const prog = Math.max(0, Math.min(1, st.age / Math.max(0.05, st.impactAt || 0.3)));
-        if (oct.dir === 's' && metadata?.sheets?.attackFist?.frames?.stomp_s && images.attackFist) {
-          return { sheetName: 'attackFist', key: 'stomp_s', flipX: false, ang: st.ang ?? Math.PI * 0.5, prog, kind: 'stomp' };
+        const prog = Math.max(0, Math.min(1, st.age / impactAt));
+        const phase = st.impacted ? 'follow' : (prog < 0.55 ? 'windup' : 'strike');
+        if (oct.dir === 's') {
+          const want = phase === 'windup' ? 'attackFistWindup' : (phase === 'follow' ? 'attackFistFollow' : 'attackFist');
+          const sName = pickSheet(want, 'attackFist', 'stomp_s');
+          if (sName) return { sheetName: sName, key: 'stomp_s', flipX: false, ang: st.ang ?? Math.PI * 0.5, prog, kind: 'stomp', phase };
         }
-        if (oct.dir === 'n' && metadata?.sheets?.attackFist?.frames?.punch_n && images.attackFist) {
-          return { sheetName: 'attackFist', key: 'punch_n', flipX: false, ang: st.ang ?? -Math.PI * 0.5, prog, kind: 'stomp' };
+        if (oct.dir === 'n') {
+          const want = phase === 'windup' ? 'attackFistWindup' : (phase === 'follow' ? 'attackFistFollow' : 'attackFist');
+          const sName = pickSheet(want, 'attackFist', 'punch_n');
+          if (sName) return { sheetName: sName, key: 'punch_n', flipX: false, ang: st.ang ?? -Math.PI * 0.5, prog, kind: 'stomp', phase };
         }
-        if (metadata?.sheets?.attackPalm?.frames?.stomp_e && images.attackPalm) {
-          return { sheetName: 'attackPalm', key: 'stomp_e', flipX: oct.flipX, ang: st.ang ?? 0, prog, kind: 'stomp' };
-        }
+        const wantE = phase === 'windup' ? 'attackPalmWindup' : (phase === 'follow' ? 'attackPalmClap' : 'attackPalm');
+        const sNameE = pickSheet(wantE, 'attackPalm', 'stomp_e');
+        if (sNameE) return { sheetName: sNameE, key: 'stomp_e', flipX: oct.flipX, ang: st.ang ?? 0, prog, kind: 'stomp', phase };
       }
     }
-    // Priority 2: Lv.4 Dual Cyan Super Open Hand Slap
+    // Priority 2: Lv.4 Dual Cyan Super Open Hand Slap (3-phase: wide spread -> rushing strike -> CLAPPED together!)
     if (Array.isArray(cs.palms)) {
       for (let i = cs.palms.length - 1; i >= 0; i--) {
         const p = cs.palms[i];
         if (!p || p.age < 0) continue;
         const oct = octantFromAngle(p.aim ?? 0);
         const key = 'palm_' + oct.dir;
-        if (metadata?.sheets?.attackPalm?.frames?.[key] && images.attackPalm) {
-          const prog = Math.max(0, Math.min(1, p.age / Math.max(0.05, p.clapAt || 0.25)));
-          return { sheetName: 'attackPalm', key, flipX: oct.flipX, ang: p.aim ?? 0, prog, kind: 'palm' };
-        }
+        const prog = Math.max(0, Math.min(1, p.age / Math.max(0.05, p.clapAt || 0.28)));
+        const phase = p.clapped ? 'follow' : (prog < 0.48 ? 'windup' : 'strike');
+        const want = phase === 'windup' ? 'attackPalmWindup' : (phase === 'follow' ? 'attackPalmClap' : 'attackPalm');
+        const sName = pickSheet(want, 'attackPalm', key);
+        if (sName) return { sheetName: sName, key, flipX: oct.flipX, ang: p.aim ?? 0, prog, kind: 'palm', phase };
       }
     }
-    // Priority 3: Lv.1 Partial Multi-Size Giant Fist Punch
+    // Priority 3: Lv.1 Partial Multi-Size Giant Fist Punch (3-phase: coiled chamber -> strike -> follow-through)
     if (Array.isArray(cs.punches) && cs.punches.length > 0) {
       const pn = cs.punches[cs.punches.length - 1];
       if (pn) {
         const oct = octantFromAngle(pn.baseAng ?? 0);
         const key = 'punch_' + oct.dir;
-        if (metadata?.sheets?.attackFist?.frames?.[key] && images.attackFist) {
-          const prog = Math.max(0, Math.min(1, pn.age / Math.max(0.05, pn.dur || 0.28)));
-          return { sheetName: 'attackFist', key, flipX: oct.flipX, ang: pn.baseAng ?? 0, prog, kind: 'punch' };
-        }
+        const hasFollow = !!(metadata?.sheets?.attackFistFollow?.frames?.[key] && images.attackFistFollow);
+        const prog = Math.max(0, Math.min(1, pn.age / Math.max(0.05, pn.dur || 0.34)));
+        const phase = prog < (hasFollow ? 0.28 : 0.34) ? 'windup' : (prog < 0.68 ? 'strike' : 'follow');
+        const want = phase === 'windup' ? 'attackFistWindup' : (phase === 'follow' ? 'attackFistFollow' : 'attackFist');
+        const sName = pickSheet(want, 'attackFist', key);
+        if (sName) return { sheetName: sName, key, flipX: oct.flipX, ang: pn.baseAng ?? 0, prog, kind: 'punch', phase };
       }
     }
     return null;
@@ -463,15 +495,19 @@
       if (sheet && img && frame) {
         drawGroundShadow(ctx, x, y + 4, 24 * sizeScale, 10 * sizeScale, 0.36);
         const [sx, sy, sw, sh] = frame.rect;
-        const k = (height * sizeScale) / (frame.bodyHeight || sheet.bodyHeight || 160);
-        const lunge = Math.sin(atk.prog * Math.PI) * (atk.kind === 'stomp' ? 4 : 6) * Math.min(1.6, sizeScale);
+        const k = (height * sizeScale) / (frame.bodyHeight || sheet.bodyHeight || 195);
+        const phase = atk.phase || 'strike';
+        const pushAmt = phase === 'windup' ? -5 : (phase === 'strike' ? 9 : 4);
+        const lunge = pushAmt * Math.min(1.6, sizeScale);
         const lx = Math.cos(atk.ang) * lunge;
         const ly = Math.sin(atk.ang) * lunge * 0.65;
+        const sxScale = phase === 'windup' ? 0.96 : (phase === 'strike' ? 1.05 : 1.0);
+        const syScale = phase === 'windup' ? 1.04 : (phase === 'strike' ? 0.97 : 1.0);
 
         ctx.save();
         ctx.translate(Math.round(x + lx), Math.round(y + ly));
         ctx.globalAlpha *= options.alpha ?? 1;
-        if (atk.flipX) ctx.scale(-1, 1);
+        ctx.scale((atk.flipX ? -1 : 1) * sxScale, syScale);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const src = options.flash ? whiteSheet(img) : img;

@@ -551,12 +551,13 @@
     list.sort((a, b) => dist(s.owner.x, s.owner.y, a.x, a.y) - dist(s.owner.x, s.owner.y, b.x, b.y));
     const lead = list[0];
     const baseAng = Math.atan2(lead.y - s.owner.y, lead.x - s.owner.x);
+    const bGlow = s.butterflyTimer > 0;
+    const punchDur = bGlow ? 0.27 : 0.34;
     s.aim = baseAng;
-    setPose(s, 'kunai', baseAng, 0.28);
+    setPose(s, 'kunai', baseAng, punchDur);
 
     s.punchCount = (s.punchCount + 1) % 4;
     const rage = s.punchCount === 0 || s.chipRageTimer > 0 || s.calorie >= 80;
-    const bGlow = s.butterflyTimer > 0;
     const sweepR = Math.round(p.sweepR * (rage ? 1.15 : 1));
     const fistSize = Math.round(p.fistSize * (rage ? 1.28 : 1));
     const punchDmg = Math.round(p.punchDmg * (rage ? 1.30 : 1));
@@ -568,7 +569,7 @@
       baseAng, curAng: baseAng - 1.12,
       sweepR, fistSize,
       rage, bGlow, flame: s.overloadTimer > 0,
-      age: 0, dur: bGlow ? 0.22 : 0.28,
+      age: 0, dur: punchDur,
       hitDone: false,
       dmg: punchDmg, p,
     });
@@ -644,7 +645,7 @@
       id: ++serial, move,
       aim, reach: p.reach, r: p.radius, dmg: p.dmg,
       pullMax: p.pullMax, shatterDur: p.shatterDur,
-      age: 0, clapAt: 0.25, ttl: 0.58,
+      age: 0, clapAt: 0.28, ttl: 0.64,
       rotOffset: 0,
       clapped: false,
       extraWave: p.extraWave,
@@ -655,7 +656,7 @@
         id: ++serial, move,
         aim, reach: p.reach, r: Math.round(p.radius * 1.06), dmg: Math.round(p.dmg * 0.72),
         pullMax: p.pullMax, shatterDur: p.shatterDur,
-        age: -0.22, clapAt: 0.25, ttl: 0.58,
+        age: -0.22, clapAt: 0.28, ttl: 0.64,
         rotOffset: 0.55,
         clapped: false,
         extraWave: false,
@@ -786,7 +787,7 @@
         cracks: makeCracks(rad, 10),
         rocks: [],
         delay: k * 0.30,
-        age: 0, impactAt: 0.30, ttl: 1.08,
+        age: 0, impactAt: 0.34, ttl: 1.12,
         impacted: false,
       });
     }
@@ -814,7 +815,7 @@
     }
 
     const pillSpd = mPill ? profile(owner, mPill).spdBonus : 0;
-    const tankSpd = s.selfTankTimer > 0 ? 0.32 : 0;
+    const tankSpd = s.selfTankTimer > 0 ? 0.52 : 0;
     const buttSpd = s.butterflyTimer > 0 ? 0.20 : 0;
     const wantSpd = pillSpd + tankSpd + buttSpd;
     if (Math.abs(wantSpd - s.spdApplied) > 1e-4 && Number.isFinite(owner.spdMul)) {

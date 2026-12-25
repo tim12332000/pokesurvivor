@@ -410,8 +410,9 @@ def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
         body_cx = torso_cx
 
     # Erode dark charcoal sandals/feet below armor so thin black fist outlines disappear completely!
-    sx0 = max(0, int(round(body_cx - armor_w * 0.85)))
-    sx1 = min(w, int(round(body_cx + armor_w * 0.85)))
+    # Wide lunge stances (punch_se / palm_e) extend sandals up to ~1.15× armor width from body_cx.
+    sx0 = max(0, int(round(body_cx - armor_w * 1.15)))
+    sx1 = min(w, int(round(body_cx + armor_w * 1.15)))
     sy0 = max(0, int(round(armor_bot - 2)))
     sy1 = min(h, int(round(armor_bot + armor_h * 0.95)))
     dark_raw = (
@@ -625,6 +626,7 @@ def main() -> None:
         print(f'Packed arms-v1.png ({a_meta["sha256"][:12]}) from {arms_src.name}')
 
     debug_all: list[tuple[str, Image.Image, int, int, int]] = []
+    debug_v9: list[tuple[str, Image.Image, int, int, int]] = []
     fist_src = src_dir / 'attack-fist-v1.jpg'
     if fist_src.exists():
         af_meta, af_dbg = pack_attack_sheet(
@@ -645,12 +647,31 @@ def main() -> None:
         debug_all.extend(ap_dbg)
         print(f'Packed attack-palm-v1.png ({ap_meta["sha256"][:12]})')
 
+    for sheet_key, src_name, out_name, keys in (
+        ('attackFistWindup', 'attack-fist-windup-v1.jpg', 'attack-fist-windup-v1.png', ATTACK_FIST_KEYS),
+        ('attackFistFollow', 'attack-fist-follow-v1.jpg', 'attack-fist-follow-v1.png', ATTACK_FIST_KEYS),
+        ('attackPalmWindup', 'attack-palm-windup-v1.jpg', 'attack-palm-windup-v1.png', ATTACK_PALM_KEYS),
+        ('attackPalmClap', 'attack-palm-clap-v1.jpg', 'attack-palm-clap-v1.png', ATTACK_PALM_KEYS),
+    ):
+        extra_src = src_dir / src_name
+        if extra_src.exists():
+            emeta, edbg = pack_attack_sheet(
+                extra_src, out_dir / out_name, f'{slug}/{out_name}',
+                keys, 3, 2, 480, 420, 195,
+            )
+            sheets[sheet_key] = emeta
+            debug_v9.extend(edbg)
+            print(f'Packed {out_name} ({emeta["sha256"][:12]})')
+
     if debug_all:
         save_anchor_debug_sheet(debug_all, out_dir / 'qa' / 'attack-anchors-debug.png')
         print('Saved attack-anchors-debug.png')
+    if debug_v9:
+        save_anchor_debug_sheet(debug_v9, out_dir / 'qa' / 'attack-anchors-v9-debug.png')
+        print('Saved attack-anchors-v9-debug.png')
 
     meta = {
-        'version': 8,
+        'version': 9,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -658,7 +679,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v8 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v9 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':
