@@ -366,113 +366,161 @@ def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[
 
 
 def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
-    """Detect (foot_midpoint_x, foot_y, body_h) directly from Choji's actual sandals/feet
-    so every pose (including side/diagonal lunges) sits strictly centered between both feet
-    with zero sliding or snapping when switching directions or mirroring (flipX)."""
+    """Detect (foot_midpoint_x, foot_y, body_h) directly from Choji's crimson armor, chestnut hair,
+    and eroded dark-charcoal sandal/pants blobs so giant fists, cyan palms, and 2px black ink outlines
+    NEVER pull the foot anchor or distort bodyHeight normalization."""
+    from scipy.ndimage import binary_erosion
     h, w, _ = arr.shape
     a = arr[:, :, 3]
     r = arr[:, :, 0].astype(np.int16)
     g = arr[:, :, 1].astype(np.int16)
     b = arr[:, :, 2].astype(np.int16)
 
-    armor = (a > 60) & (r > 120) & (r - np.maximum(g, b) > 45)
+    # Strictly crimson samurai armor (excludes peach skin fists/palms where g > 140, b > 105!)
+    armor = (a > 60) & (r > 110) & (g < 95) & (b < 95) & (r - g > 55)
     ys_arm, xs_arm = np.where(armor)
-    torso_cx = float(np.median(xs_arm)) if len(xs_arm) >= 25 else w * 0.5
-
-    # Find overall vertical extent near torso for head_y & foot_y
-    band = max(18, int(round(w * 0.22)))
-    x0 = max(0, int(round(torso_cx - band)))
-    x1 = min(w, int(round(torso_cx + band)))
-    ys_s, _ = np.where(a[:, x0:x1] > 80)
-    if len(ys_s) > 0:
-        head_y = float(ys_s.min())
-        torso_bot_y = float(ys_s.max())
+    if len(xs_arm) >= 15:
+        torso_cx = float(np.median(xs_arm))
+        armor_top = float(np.percentile(ys_arm, 5))
+        armor_bot = float(np.percentile(ys_arm, 95))
+        armor_h = max(14.0, armor_bot - armor_top)
+        armor_w = max(14.0, float(np.percentile(xs_arm, 95) - np.percentile(xs_arm, 5)))
     else:
-        head_y, torso_bot_y = 0.0, float(h - 1)
+        torso_cx, armor_top, armor_bot = w * 0.5, h * 0.38, h * 0.62
+        armor_h, armor_w = max(14.0, armor_bot - armor_top), max(14.0, w * 0.16)
 
-    # Locate true foot-midpoint X from the bottom horizontal band (exclude low outstretched front fist in punch_s!)
-    ys_all, xs_all = np.where(a > 80)
-    max_y = int(ys_all.max()) if len(ys_all) else h - 1
-    foot_band_top = max(0, max_y - max(10, int(round(h * 0.11))))
-    foot_mask = a[foot_band_top:max_y + 1, :] > 80
-    # Ignore any fist hanging strictly between the feet by taking left/right outer solid columns in foot band
-    col_any = np.any(foot_mask, axis=0)
-    foot_cols = np.where(col_any)[0]
-    if len(foot_cols) >= 4:
-        # Cluster contiguous X runs to separate left sandal vs right sandal (or fists)
-        splits = np.where(np.diff(foot_cols) > 6)[0] + 1
-        clusters = np.split(foot_cols, splits)
-        if len(clusters) >= 2:
-            # Pick the two outermost clusters representing left & right feet (exclude tiny noise < 4px)
-            good = [c for c in clusters if len(c) >= 4]
-            if len(good) >= 2:
-                # For stomp_s/punch_s where fists reach near feet, take the pair centered closest to torso_cx
-                best_pair = min(
-                    [(good[i], good[j]) for i in range(len(good)) for j in range(i + 1, len(good))],
-                    key=lambda pr: abs(0.5 * (np.mean(pr[0]) + np.mean(pr[1])) - torso_cx)
-                )
-                anchor_x = 0.5 * (float(np.mean(best_pair[0])) + float(np.mean(best_pair[1])))
-                # Compute foot_y from the selected sandal clusters
-                sel_mask = np.zeros_like(foot_mask)
-                for c in best_pair:
-                    sel_mask[:, c] = foot_mask[:, c]
-                fy_rel = np.where(sel_mask)[0]
-                foot_y = float(foot_band_top + fy_rel.max()) if len(fy_rel) else float(max_y)
+    # Chestnut brown hair top directly above torso armor (strictly excludes giant peach fists & black outlines)
+    hx0 = max(0, int(round(torso_cx - armor_w * 0.75)))
+    hx1 = min(w, int(round(torso_cx + armor_w * 0.75)))
+    hy0 = max(0, int(round(armor_top - armor_h * 1.45)))
+    hy1 = max(hy0 + 1, int(round(armor_top + 4)))
+    hr = r[hy0:hy1, hx0:hx1]
+    hg = g[hy0:hy1, hx0:hx1]
+    hb = b[hy0:hy1, hx0:hx1]
+    ha = a[hy0:hy1, hx0:hx1]
+    hair_px = (ha > 80) & (hr > 85) & (hr < 205) & (hg > 40) & (hg < 135) & (hb > 15) & (hb < 95) & (hr - hb > 35)
+    ys_h, xs_h = np.where(hair_px)
+    if len(ys_h) >= 20:
+        head_y = float(hy0 + ys_h.min())
+        head_cx = float(hx0 + np.median(xs_h))
+        # Refine torso center toward actual head-armor centerline (resists side shoulder/sleeve bias)
+        body_cx = 0.5 * (torso_cx + head_cx)
+    else:
+        head_y = max(0.0, armor_top - armor_h * 0.95)
+        body_cx = torso_cx
+
+    # Erode dark charcoal sandals/feet below armor so thin black fist outlines disappear completely!
+    sx0 = max(0, int(round(body_cx - armor_w * 0.85)))
+    sx1 = min(w, int(round(body_cx + armor_w * 0.85)))
+    sy0 = max(0, int(round(armor_bot - 2)))
+    sy1 = min(h, int(round(armor_bot + armor_h * 0.95)))
+    dark_raw = (
+        (a[sy0:sy1, sx0:sx1] > 80)
+        & (r[sy0:sy1, sx0:sx1] < 85)
+        & (g[sy0:sy1, sx0:sx1] < 85)
+        & (b[sy0:sy1, sx0:sx1] < 105)
+    )
+    # 2px erosion deletes thin black outlines of peach fists while keeping solid dark pants & sandals
+    dark_solid = binary_erosion(dark_raw, iterations=1)
+    anchor_x = body_cx
+    foot_y = float(min(h - 1, armor_bot + armor_h * 0.52))
+    # Find the actual lowest solid dark-sandal row per left/right foot cluster
+    lbl_s, n_s = label(dark_solid)
+    if n_s > 0:
+        # Collect dark leg/sandal components with reasonable solid pixel area
+        comps = []
+        for cid, sl in enumerate(find_objects(lbl_s), 1):
+            if sl is None:
+                continue
+            area = int((lbl_s[sl] == cid).sum())
+            if area >= 25:
+                cy0, cy1 = sl[0].start, sl[0].stop
+                cx0, cx1 = sl[1].start, sl[1].stop
+                comps.append((area, sx0 + 0.5 * (cx0 + cx1), sy0 + cy1))
+        if comps:
+            # Lowest dark pixels belong to sandals (not upper belt/shorts)
+            max_bot = max(c[2] for c in comps)
+            bottom_band = min(h - 1, int(round(max_bot + 3)))
+            # Search exact foot pixels inside bottom 18% of leg/sandal region (excluding fists)
+            fy_scan0 = max(sy0, int(round(max_bot - armor_h * 0.30)))
+            sandal_bot = (
+                (a[fy_scan0:bottom_band, sx0:sx1] > 80)
+                & (r[fy_scan0:bottom_band, sx0:sx1] < 95)
+                & (g[fy_scan0:bottom_band, sx0:sx1] < 95)
+                & (b[fy_scan0:bottom_band, sx0:sx1] < 115)
+            )
+            # Only keep columns directly connected under dark_solid leg blobs
+            dark_leg_cols = np.any(dark_solid, axis=0)
+            sandal_bot &= dark_leg_cols[None, :]
+            foot_cols = np.where(np.any(sandal_bot, axis=0))[0]
+            if len(foot_cols) >= 4:
+                splits = np.where(np.diff(foot_cols) > 5)[0] + 1
+                clusters = [c for c in np.split(foot_cols, splits) if len(c) >= 3]
+                if len(clusters) >= 2:
+                    # Prefer the pair centered closest to body_cx
+                    best_pair = min(
+                        [(clusters[i], clusters[j]) for i in range(len(clusters)) for j in range(i + 1, len(clusters))],
+                        key=lambda pr: abs(sx0 + 0.5 * (float(np.mean(pr[0])) + float(np.mean(pr[1]))) - body_cx),
+                    )
+                    anchor_x = sx0 + 0.5 * (float(np.mean(best_pair[0])) + float(np.mean(best_pair[1])))
+                    sel = np.zeros_like(sandal_bot)
+                    for c in best_pair:
+                        sel[:, c] = sandal_bot[:, c]
+                    ys_f = np.where(sel)[0]
+                    foot_y = float(fy_scan0 + ys_f.max()) if len(ys_f) else max_bot
+                else:
+                    anchor_x = body_cx
+                    foot_y = float(max_bot)
             else:
-                anchor_x = 0.5 * float(foot_cols[0] + foot_cols[-1])
-                foot_y = float(max_y)
-        else:
-            anchor_x = 0.5 * float(foot_cols[0] + foot_cols[-1])
-            foot_y = float(max_y)
-    else:
-        anchor_x = torso_cx
-        foot_y = torso_bot_y
+                anchor_x = body_cx
+                foot_y = float(max_bot)
 
-    body_h = float(np.clip(foot_y - head_y, h * 0.42, h * 0.98))
-    return anchor_x, foot_y, body_h
+    # Actual head-to-sandals standing height (tight natural clamp around Choji's chibi proportions)
+    raw_bh = max(16.0, foot_y - head_y)
+    return anchor_x, foot_y, raw_bh
 
 
 def pack_attack_sheet(
     src_path: Path, out_path: Path, rel_source: str,
     keys: list[str], cols: int = 3, rows: int = 2,
-    cell_w: int = 320, cell_h: int = 280, target_body_h: int = 160,
-) -> tuple[dict, list[tuple[str, Image.Image, int, int]]]:
+    cell_w: int = 480, cell_h: int = 420, target_body_h: int = 115,
+) -> tuple[dict, list[tuple[str, Image.Image, int, int, int]]]:
     rgba = remove_green_bg_strict(Image.open(src_path))
     cells = extract_grid(rgba, cols, rows, min_area=80)
     assert len(cells) == len(keys), f'Expected {len(keys)} attack poses, got {len(cells)}'
 
-    # First pass: compute anchors & common scale so every pose fits cleanly inside cell_w x cell_h
     anchors = [detect_choji_anchor(arr) for arr in cells]
     med_body_h = float(np.median([bh for _, _, bh in anchors]))
     base_scale = target_body_h / max(1.0, med_body_h)
 
     atlas = Image.new('RGBA', (cell_w * cols, cell_h * rows), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
-    debug_items: list[tuple[str, Image.Image, int, int]] = []
+    debug_items: list[tuple[str, Image.Image, int, int, int]] = []
 
+    # Print per-frame diagnostics & normalize bodyHeight uniformly using median clean body height
+    # so Choji's own torso/head stays identical scale when switching E -> SE -> S -> NE -> N!
     for idx, (key, arr, (tcx, foot_y, body_h)) in enumerate(zip(keys, cells, anchors)):
         ah, aw, _ = arr.shape
         local_scale = min(base_scale, (cell_w - 16) / aw, (cell_h - 16) / ah)
-        # Keep each cell's body normalized tightly near target_body_h while never clipping limbs
         nw, nh = max(1, round(aw * local_scale)), max(1, round(ah * local_scale))
         sp = Image.fromarray(arr).resize((nw, nh), Image.Resampling.LANCZOS)
 
-        # Place scaled torso center horizontally near cell_w // 2, clamped cleanly inside cell
         stcx = tcx * local_scale
         sfoot = foot_y * local_scale
         ox = int(round(np.clip(cell_w * 0.5 - stcx, 6, cell_w - nw - 6)))
-        # Keep feet comfortably near bottom (target cell_h - 24), clamped inside cell
-        oy = int(round(np.clip((cell_h - 24) - sfoot, 6, cell_h - nh - 6)))
+        # Keep feet around 68% height so colossal downward fists in punch_s / stomp_s never clip!
+        oy = int(round(np.clip(cell_h * 0.68 - sfoot, 6, cell_h - nh - 6)))
 
         gx, gy = (idx % cols) * cell_w, (idx // cols) * cell_h
         atlas.alpha_composite(sp, (gx + ox, gy + oy))
         ax = int(round(ox + stcx))
         ay = int(round(oy + sfoot))
-        norm_bh = max(1, round(body_h * local_scale))
+        norm_bh = max(1, round(med_body_h * local_scale))
+        print(f'  [{key:9s}] anchor=({ax},{ay}) norm_bh={norm_bh} raw_bh={body_h:.1f} size=({nw}x{nh})')
 
         cell_dbg = Image.new('RGBA', (cell_w, cell_h), (28, 34, 42, 255))
         cell_dbg.alpha_composite(sp, (ox, oy))
-        debug_items.append((key, cell_dbg, ax, ay))
+        debug_items.append((key, cell_dbg, ax, ay, norm_bh))
 
         frames[key] = {
             'rect': [gx, gy, cell_w, cell_h],
@@ -491,7 +539,7 @@ def pack_attack_sheet(
     }, debug_items
 
 
-def save_anchor_debug_sheet(debug_items: list[tuple[str, Image.Image, int, int]], out_path: Path) -> None:
+def save_anchor_debug_sheet(debug_items: list[tuple[str, Image.Image, int, int, int]], out_path: Path) -> None:
     if not debug_items:
         return
     from PIL import ImageDraw
@@ -500,14 +548,15 @@ def save_anchor_debug_sheet(debug_items: list[tuple[str, Image.Image, int, int]]
     cw, ch = debug_items[0][1].size
     sheet = Image.new('RGBA', (cols * cw, rows * ch), (20, 24, 30, 255))
     draw = ImageDraw.Draw(sheet)
-    for idx, (key, cell_im, ax, ay) in enumerate(debug_items):
+    for idx, (key, cell_im, ax, ay, norm_bh) in enumerate(debug_items):
         gx, gy = (idx % cols) * cw, (idx // cols) * ch
         sheet.alpha_composite(cell_im, (gx, gy))
         cx, cy = gx + ax, gy + ay
-        draw.line((cx - 18, cy, cx + 18, cy), fill=(255, 0, 255, 255), width=3)
-        draw.line((cx, cy - 18, cx, cy + 18), fill=(0, 255, 255, 255), width=3)
+        draw.rectangle((cx - 28, cy - norm_bh, cx + 28, cy), outline=(0, 255, 100, 255), width=2)
+        draw.line((cx - 20, cy, cx + 20, cy), fill=(255, 0, 255, 255), width=3)
+        draw.line((cx, cy - 20, cx, cy + 20), fill=(0, 255, 255, 255), width=3)
         draw.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), outline=(255, 255, 0, 255), width=2)
-        draw.text((gx + 8, gy + 8), f'{key} ({ax},{ay})', fill=(255, 255, 255, 255))
+        draw.text((gx + 8, gy + 8), f'{key} ({ax},{ay}) bh={norm_bh}', fill=(255, 255, 255, 255))
         draw.rectangle((gx, gy, gx + cw - 1, gy + ch - 1), outline=(90, 100, 115, 255), width=1)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path, optimize=True)
@@ -575,12 +624,12 @@ def main() -> None:
         sheets['arms'] = a_meta
         print(f'Packed arms-v1.png ({a_meta["sha256"][:12]}) from {arms_src.name}')
 
-    debug_all: list[tuple[str, Image.Image, int, int]] = []
+    debug_all: list[tuple[str, Image.Image, int, int, int]] = []
     fist_src = src_dir / 'attack-fist-v1.jpg'
     if fist_src.exists():
         af_meta, af_dbg = pack_attack_sheet(
             fist_src, out_dir / 'attack-fist-v1.png', f'{slug}/attack-fist-v1.png',
-            ATTACK_FIST_KEYS, 3, 2, 320, 280, 160,
+            ATTACK_FIST_KEYS, 3, 2, 480, 420, 195,
         )
         sheets['attackFist'] = af_meta
         debug_all.extend(af_dbg)
@@ -590,7 +639,7 @@ def main() -> None:
     if palm_src.exists():
         ap_meta, ap_dbg = pack_attack_sheet(
             palm_src, out_dir / 'attack-palm-v1.png', f'{slug}/attack-palm-v1.png',
-            ATTACK_PALM_KEYS, 3, 2, 320, 280, 160,
+            ATTACK_PALM_KEYS, 3, 2, 480, 420, 195,
         )
         sheets['attackPalm'] = ap_meta
         debug_all.extend(ap_dbg)
@@ -601,7 +650,7 @@ def main() -> None:
         print('Saved attack-anchors-debug.png')
 
     meta = {
-        'version': 7,
+        'version': 8,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -609,7 +658,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v7 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v8 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':

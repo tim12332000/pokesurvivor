@@ -112,8 +112,7 @@
         lastSfxAt: 0,
         lastKillCount: G.Game?.st?.kills || 0,
         foods: [],                  // BBQ Meat & Potato Chip pickups on the ground (cap 5)
-        punches: [],                // Lv.1 Body-anchored expanding giant arm sweeps
-        kunais: [],                 // Lv.1 Bouncing shattered rock shards (NinjaToolBounce eligible)
+        punches: [],                // Lv.1 Body-anchored expanding colossal giant-fist melee sweeps (zero thrown projectiles!)
         tanks: [],                  // Father Choza Double Tank companion boulder
         tankClashCd: new Map(),
         scorches: [],
@@ -236,17 +235,14 @@
     const bodyMul = Math.min(1.55, baseGrowthScale(s));
 
     if (mode === 'choji-kunai') {
-      const bounces = 2 + Math.floor(lv / 2) + (G.NinjaToolBounce?.count ? G.NinjaToolBounce.count(owner) : 0);
       return {
-        cd: Math.max(0.56, (bGlow ? 0.78 : 1.50 - (lv - 1) * 0.09) * cm),
-        shards: Math.min(6, 2 + Math.floor((lv + 1) / 2) + Math.floor(qb / 2)),
-        bounces: Math.min(7, bounces),
-        punchDmg: Math.round((56 + (lv - 1) * 16) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
-        shardDmg: Math.round((34 + (lv - 1) * 10) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
-        sweepR: Math.round((168 + (lv - 1) * 14) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.35, gm)),
-        fistSize: Math.round((64 + lv * 6) * bodyMul * (bGlow ? 1.2 : 1)),
-        range: Math.round(350 + lv * 18),
-        splashR: lv >= 4 ? Math.round(54 * gm) : 0,
+        cd: Math.max(0.48, (bGlow ? 0.68 : 1.18 - (lv - 1) * 0.08) * cm),
+        punchDmg: Math.round((86 + (lv - 1) * 24) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
+        tremorDmg: Math.round((44 + (lv - 1) * 14) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
+        sweepR: Math.round((205 + (lv - 1) * 18) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.38, gm)),
+        tremorR: Math.round((96 + (lv - 1) * 12 + qb * 16) * Math.min(1.35, gm)),
+        fistSize: Math.round((96 + lv * 10) * bodyMul * (bGlow ? 1.2 : 1)),
+        range: Math.round(285 + lv * 18),
       };
     }
     if (mode === 'choji-spiky-tank') {
@@ -547,31 +543,7 @@
     }
   }
 
-  // --- Skill 1: Partial Multi-Size: Body-Anchored Giant Arm Sweep ---
-  function spawnRockShards(s, move, p, ox, oy, baseAng, count, rage) {
-    const spreadStep = count > 1 ? 0.25 : 0;
-    const startOffset = -((count - 1) * spreadStep) * 0.5;
-    for (let i = 0; i < count; i++) {
-      const ang = baseAng + startOffset + i * spreadStep;
-      const spd = 540;
-      s.kunais.push({
-        id: ++serial, move,
-        x: ox, y: oy,
-        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-        ang, spin: Math.random() * TAU, speed: spd,
-        width: Math.round(13 + (rage ? 3 : 0)),
-        dmg: Math.round(p.shardDmg * (rage ? 1.25 : 1)),
-        splashR: p.splashR,
-        bouncesLeft: p.bounces,
-        rage,
-        butterfly: s.butterflyTimer > 0,
-        age: 0, ttl: p.range / spd + 0.35,
-        seen: new Set(),
-        trail: [],
-      });
-    }
-  }
-
+  // --- Skill 1: Partial Multi-Size: Pure Melee Colossal Giant-Fist Sweep (ZERO thrown projectiles!) ---
   function castKunai(s, move) {
     const p = profile(s.owner, move);
     const list = enemiesIn(s.owner.x, s.owner.y, p.range + 20);
@@ -915,90 +887,42 @@
         pn.hitDone = true;
         const targets = enemiesIn(pn.ox, pn.oy, pn.sweepR);
         let firstHit = null;
-        let bonusShard = 0;
         for (const e of targets) {
           if (!stateLegal(s)) return;
           const ea = Math.atan2(e.y - pn.oy, e.x - pn.ox);
           let diff = ea - pn.baseAng;
           while (diff > Math.PI) diff -= TAU;
           while (diff < -Math.PI) diff += TAU;
-          if (Math.abs(diff) > 1.25 && dist(pn.ox, pn.oy, e.x, e.y) > 58) continue;
+          if (Math.abs(diff) > 1.35 && dist(pn.ox, pn.oy, e.x, e.y) > 82) continue;
           if (!firstHit) firstHit = e;
-          const hadShatter = isShattered(s, e);
           const dealt = dealDamage(s, e, pn.dmg, pn.move, {
-            bossMul: 0.34, kx: Math.cos(ea), ky: Math.sin(ea), kb: 32,
+            bossMul: 0.34, kx: Math.cos(ea), ky: Math.sin(ea), kb: 38,
           });
           if (!stateLegal(s)) return;
           if (dealt > 0) addCalorie(s, 4);
-          if (hadShatter && bonusShard < 1) bonusShard = 1;
         }
         const sx = firstHit ? firstHit.x : (pn.ox + Math.cos(pn.baseAng) * pn.sweepR * 0.72);
         const sy = firstHit ? firstHit.y : (pn.oy + Math.sin(pn.baseAng) * pn.sweepR * 0.72);
-        spawnSparks(s, sx, sy - 10, 7, pn.bGlow ? '#38bdf8' : '#fde047');
-        spawnPoof(s, sx, sy - 8, 0.85);
+        const tremorR = pn.p.tremorR || 96;
+        const tremorDmg = Math.round((pn.p.tremorDmg || Math.round(pn.dmg * 0.5)) * (pn.rage ? 1.25 : 1));
+        for (const te of enemiesIn(sx, sy, tremorR)) {
+          if (!stateLegal(s)) return;
+          const ta = Math.atan2(te.y - sy, te.x - sx);
+          const dealtT = dealDamage(s, te, tremorDmg, pn.move, {
+            bossMul: 0.28, kx: Math.cos(ta), ky: Math.sin(ta), kb: 24,
+          });
+          if (!stateLegal(s)) return;
+          if (dealtT > 0) addCalorie(s, 2);
+        }
+        spawnSparks(s, sx, sy - 10, 8, pn.bGlow ? '#38bdf8' : '#fde047');
+        spawnPoof(s, sx, sy - 8, 1.05);
+        spawnDust(s, sx, sy + 2, 5, '#e2d6c2');
         s.bursts.push({
-          x: sx, y: sy, r: 62, age: 0, ttl: 0.26,
+          x: sx, y: sy, r: tremorR, age: 0, ttl: 0.28,
           color: pn.bGlow ? '#38bdf8' : (pn.rage ? '#ef4444' : '#fb923c'),
           ring: pn.bGlow ? '#e0f2fe' : '#fde047', kind: 'punch',
         });
         if (pn.bGlow) spawnPetals(s, sx, sy, 6, 48);
-        spawnRockShards(s, pn.move, pn.p, sx, sy, pn.baseAng, pn.p.shards + bonusShard, pn.rage);
-      }
-    }
-  }
-
-  function tickKunais(s, dt) {
-    for (let i = s.kunais.length - 1; i >= 0; i--) {
-      if (!stateLegal(s)) return;
-      const k = s.kunais[i];
-      k.age += dt;
-      k.spin += dt * 16;
-      if (k.age >= k.ttl) { s.kunais.splice(i, 1); continue; }
-
-      k.trail.push({ x: k.x, y: k.y });
-      if (k.trail.length > 7) k.trail.shift();
-
-      const nx = k.x + k.vx * dt;
-      const ny = k.y + k.vy * dt;
-      if (G.World?.isWall?.(nx, ny)) { s.kunais.splice(i, 1); continue; }
-      k.x = nx; k.y = ny;
-
-      const hitList = enemiesIn(k.x, k.y, k.width * 0.9 + 8);
-      let hitEnemy = null;
-      for (const e of hitList) { if (!k.seen.has(e)) { hitEnemy = e; break; } }
-      if (hitEnemy) {
-        k.seen.add(hitEnemy);
-        const dealt = dealDamage(s, hitEnemy, k.dmg, k.move, { bossMul: 0.34, kx: k.vx, ky: k.vy, kb: 0 });
-        if (!stateLegal(s)) return;
-        if (dealt > 0) { addCalorie(s, 3); spawnSparks(s, hitEnemy.x, hitEnemy.y - 8, 3, k.butterfly ? '#38bdf8' : '#fde047'); }
-
-        const spR = k.splashR || (k.butterfly ? 46 : 0);
-        if (spR > 0) {
-          s.bursts.push({
-            x: hitEnemy.x, y: hitEnemy.y, r: spR, age: 0, ttl: 0.22,
-            color: k.butterfly ? '#38bdf8' : '#fb923c', ring: '#e0f2fe', kind: 'kunai',
-          });
-          for (const se of enemiesIn(hitEnemy.x, hitEnemy.y, spR)) {
-            if (!stateLegal(s)) return;
-            if (se === hitEnemy) continue;
-            dealDamage(s, se, Math.round(k.dmg * 0.55), k.move, { bossMul: 0.20 });
-          }
-        }
-
-        if (k.bouncesLeft > 0) {
-          k.bouncesLeft--;
-          const near = enemiesIn(k.x, k.y, 260).filter(e => !k.seen.has(e));
-          if (near.length) {
-            near.sort((a, b) => dist(k.x, k.y, a.x, a.y) - dist(k.x, k.y, b.x, b.y));
-            const nxt = near[0];
-            k.ang = Math.atan2(nxt.y - k.y, nxt.x - k.x);
-            k.vx = Math.cos(k.ang) * k.speed;
-            k.vy = Math.sin(k.ang) * k.speed;
-            k.ttl = Math.max(k.ttl, k.age + 0.55);
-            continue;
-          }
-        }
-        s.kunais.splice(i, 1);
       }
     }
   }
@@ -1270,7 +1194,6 @@
 
     tickSelfTank(s, dt);
     tickPunches(s, dt);
-    tickKunais(s, dt);
     tickChozaTanks(s, dt);
     tickPalms(s, dt);
     tickStomps(s, dt);
@@ -1551,7 +1474,7 @@
       const prog = clamp(pn.age / pn.dur, 0, 1);
       const fade = prog > 0.70 ? clamp(1 - (prog - 0.70) / 0.30, 0, 1) : 1;
       const scClamped = Math.min(2.65, sc);
-      const arcR = Math.round((46 + Math.min(1.5, scClamped) * 18) * (pn.rage ? 1.15 : 1));
+      const arcR = Math.round((68 + Math.min(1.8, scClamped) * 26) * (pn.rage ? 1.15 : 1));
       const cy = pn.oy - Math.round(20 * Math.min(2.0, scClamped));
       const fx = pn.ox + Math.cos(pn.baseAng) * (arcR * 0.96);
       const fy = cy + Math.sin(pn.baseAng) * (arcR * 0.72);
@@ -1578,31 +1501,7 @@
       ctx.restore();
     }
 
-    // 3. Lv.1 Bouncing Shattered Rock Shards
-    for (const k of s.kunais) {
-      ctx.save();
-      if (k.trail.length > 1) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = k.butterfly ? 'rgba(56, 189, 248, 0.78)' : (k.rage ? 'rgba(250, 204, 21, 0.78)' : 'rgba(251, 146, 60, 0.58)');
-        ctx.lineWidth = Math.max(3, k.width * 0.42); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(k.trail[0].x, k.trail[0].y);
-        for (let j = 1; j < k.trail.length; j++) ctx.lineTo(k.trail[j].x, k.trail[j].y);
-        ctx.lineTo(k.x, k.y); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.save();
-      ctx.translate(k.x, k.y); ctx.rotate(k.spin);
-      const sz = Math.max(8, k.width * 0.72);
-      ctx.fillStyle = k.butterfly ? '#38bdf8' : (k.rage ? '#f59e0b' : '#a8a29e');
-      ctx.strokeStyle = k.rage ? '#fef08a' : '#292524'; ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(sz * 1.1, 0); ctx.lineTo(sz * 0.3, -sz * 0.85); ctx.lineTo(-sz * 0.9, -sz * 0.45);
-      ctx.lineTo(-sz * 0.75, sz * 0.65); ctx.lineTo(sz * 0.4, sz * 0.82); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 4. Father Choza Companion Tank with TRUE 3D Axial Rolling!
+    // 3. Father Choza Companion Tank with TRUE 8-Axis Rolling!
     for (const t of s.tanks) {
       art?.drawRollingBoulder?.(ctx, t.x, t.y, t.r * 2.1, t.roll, t.dirX, t.dirY, { isChoza: true, flame: t.flame });
     }
@@ -1810,7 +1709,7 @@
   };
 
   if (G.JujutsuGrowth?.registerQuantityConsumer) {
-    G.JujutsuGrowth.registerQuantityConsumer('choji-kunai', (player, move) => ({ 碎岩連彈數: profile(player, move).shards }));
+    G.JujutsuGrowth.registerQuantityConsumer('choji-kunai', (player, move) => ({ 巨拳震波半徑: profile(player, move).tremorR }));
     G.JujutsuGrowth.registerQuantityConsumer('choji-spiky-tank', (player, move) => ({ 戰車持續秒: Number(profile(player, move).dur.toFixed(1)) }));
     G.JujutsuGrowth.registerQuantityConsumer('choji-mega-palm', (player, move) => ({ 超張手半徑: profile(player, move).radius }));
     G.JujutsuGrowth.registerQuantityConsumer('choji-butterfly-bomb', (player, move) => ({ 蝶彈波數: profile(player, move).waves }));

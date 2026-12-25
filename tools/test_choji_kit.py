@@ -79,6 +79,19 @@ def main() -> None:
           for (const m of pl.moves) if (ids.includes(m.id)) m.lvl = 4;
 
           const s = G.NarutoChoji.stateFor(pl);
+          // Verify Skill 1 fires pure melee punch + tremor with ZERO thrown projectiles
+          const origQ0 = G.EnemyMgr.queryCircle;
+          const eDummy = { x: pl.x + 80, y: pl.y, r: 14, hp: 500, maxHp: 500, dead: false, friendly: false, hurt(d) { this.hp -= d; } };
+          G.EnemyMgr.queryCircle = () => [eDummy];
+          s.punches.push({
+            id: 9998, move: pl.moves.find(m => m.digiMode === 'choji-kunai'),
+            ox: pl.x, oy: pl.y, baseAng: 0, curAng: 0,
+            sweepR: 205, fistSize: 106, rage: false, bGlow: false, flame: false,
+            age: 0.14, dur: 0.28, hitDone: false, dmg: 86, p: G.NarutoChoji.profile(pl, 'choji-kunai'),
+          });
+          G.Combat.tick(0.05, pl);
+          out.zeroProjectiles = (!('kunais' in s) || (s.kunais?.length || 0) === 0);
+          G.EnemyMgr.queryCircle = origQ0;
           const origQuery = G.EnemyMgr.queryCircle;
           let hit1 = 0, hit2 = 0;
           const e1 = { x: pl.x + 80, y: pl.y, r: 14, hp: 500, maxHp: 500, dead: false, friendly: false, hurt(d) { hit1 += d; this.hp -= d; G.NarutoChoji.clear(pl); } };
@@ -183,6 +196,22 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / 'v4-tank-vertical.png'))
 
+        # 3b. Spiky Human Boulder — Diagonal 8-axis rolling (Choji SE + Choza NW!)
+        gf.evaluate("""() => {
+          const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
+          s.moveDirX = 0.707; s.moveDirY = 0.707;
+          s.selfTankTimer = 3.0; s.selfTankR = 64; s.selfTankRoll = 0.7;
+          s.tanks = [{
+            id: 303, move: pl.moves.find(m => m.digiMode === 'choji-spiky-tank'),
+            x: pl.x + 92, y: pl.y - 92, vx: -120, vy: -120, dirX: -0.707, dirY: -0.707, speed: 360,
+            r: 56, dmg: 80, stage: 3, flame: true, bouncesLeft: 4, roll: 1.1, dustCd: 0, age: 0, ttl: 4,
+            hitCd: new Map(), bossDmgMap: new Map(),
+          }];
+          s.cooldowns.kunai = 5; s.cooldowns.tank = 5; s.cooldowns.palm = 5; s.cooldowns.butterfly = 5; s.cooldowns.stomp = 5;
+        }""")
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(OUT_DIR / 'v8-tank-diagonal.png'))
+
         # 4. Dual symmetrical unified cyan Super Open Hand Slap facing DOWN (90°)!
         gf.evaluate("""() => {
           const G = window.G, pl = G.Game.player, s = G.NarutoChoji.stateFor(pl);
@@ -257,11 +286,12 @@ def main() -> None:
     assert report['loaded'] is True, 'ChojiArt failed to load'
     assert set(['body', 'butterfly', 'forms', 'arms', 'attackFist', 'attackPalm']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
     assert report['slotsCount'] == 0, f"Choji passive skills leaked into slots: {report['slotsCount']}"
-    assert report['bounceEligible'] is True, 'naruto-choji not registered in NinjaToolBounce'
+    assert report['bounceEligible'] is False, 'naruto-choji should NOT be in NinjaToolBounce after removing thrown projectiles'
+    assert report['zeroProjectiles'] is True, 'Skill 1 still spawned thrown projectiles!'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
     assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V7 KIT QA PASSED!')
+    print('CHOJI V8 KIT QA PASSED!')
 
 
 if __name__ == '__main__':

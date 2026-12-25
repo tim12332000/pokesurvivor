@@ -981,7 +981,7 @@
   }
   const chojiSource='https://naruto-official.com/en/character/choji';
   const chojiDesigns=[
-    ['naruto-choji','部分倍化・巨臂橫掃','kunai',1,1.35,44,'【Lv.1 本體巨臂近戰＋食物增重】場上掉落「烤肉串＆洋芋片」吃下回血增重讓丁次體型與攻擊範圍肉眼可見膨脹！從本體伸出漫畫巨拳橫掃前方 130° 敵群並震出碎石吃「忍具連彈 +1」；吃完洋芋片 3 秒內或每第 4 拳觸發金紅暴怒巨拳！'],
+    ['naruto-choji','部分倍化・巨臂橫掃','kunai',1,1.18,86,'【Lv.1 純近戰巨拳橫掃＋食物增重】場上掉落「烤肉串＆洋芋片」吃下回血增重讓丁次體型永久膨脹！從本體伸出比全身還大的部分倍化巨拳橫掃前方 155° 敵群並震出近戰震地衝擊（絕不丟擲忍具）；吃完洋芋片 3 秒內或每第 4 拳觸發金紅暴怒巨拳！'],
     ['naruto-choji-tank','肉彈針戰車・本體翻滾','spiky-tank',2,6.8,74,'【Lv.2 本體變形碾壓＋Walk 自由操控】丁次本體直接縮成高速旋轉的巨型針刺肉彈戰車由方向鍵即時操控衝撞！移速 +32%、犁出深褐土溝、撞碎敵彈並自動吸取寶石；Lv.4 或過載時同步召喚父親秋道丁座戰車交錯夾擊爆出合擊震波！'],
     ['naruto-choji-palm','部分倍化・超張手','mega-palm',4,6.8,175,'【Lv.4 雙肩巨掌合拍聚怪】從丁次左右雙肩真實伸出兩條倍化手臂與五指漫畫巨掌，在丁次面前「啪！」合拍將敵潮聚攏拍扁並刻下「龜裂破防印記」！Lv.4 解鎖父子對角雙連拍，蝶化期間附加粉紫翅脈震波！'],
     ['naruto-choji-pills','秋道三色秘藥','three-pills',5,0,175,'【Lv.5 菠菜・咖哩・辣椒丸】身側公轉三色實體秘藥球，卡路里滿 100% 自動吞藥爆出天際查克拉光柱與 6 秒燃脂火焰過載！Lv.5 辣椒丸解鎖每局 1 次瀕死 28% HP「極限蝶化覺悟」展開守護同伴光環並立即進入蝶化變身！'],
@@ -995,7 +995,7 @@
       radius:key==='butterfly-bomb'?340:key==='super-stomp'?245:key==='mega-palm'?175:185,
       passive:true,autoCast:true,
       ups:physicsUps.map((u,idx)=>({...u,t:
-        key==='kunai'?'倍化巨臂橫掃半徑、碎岩連彈數與暴怒巨拳威力提升（Lv.4 解鎖飛石震地濺射）':
+        key==='kunai'?'部分倍化巨拳橫掃半徑、震地衝擊範圍與暴怒巨拳威力大幅提升':
         key==='spiky-tank'?'本體肉彈針戰車持續時間、半徑與碾壓威力提升（Lv.4 解鎖父親丁座雙戰車夾擊）':
         key==='mega-palm'?'雙肩五指超張手合拍半徑與聚怪破防威力提升（Lv.4 解鎖父子對角雙連拍）':
         key==='three-pills'?(idx===3?'【Lv.5 紅・辣椒丸】全傷 +28% 並解鎖瀕死 28% HP「極限蝶化覺悟」直接變身蝶化':idx===1?'【Lv.3 黃・咖哩丸】解鎖第二顆秘藥球、金黃光柱過載與聚怪強化':'卡路里充能加速與吞藥光柱爆環威力大幅提升'):
@@ -1005,11 +1005,11 @@
       })),
       source_url:chojiSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='three-pills'?'buff':key==='butterfly-bomb'||key==='mega-palm'||key==='super-stomp'?'aura':'projectile';
+    kinds[design.mode]=key==='three-pills'?'buff':key==='butterfly-bomb'||key==='mega-palm'||key==='super-stomp'||key==='kunai'?'aura':'projectile';
     if(key==='kunai')profiles.push([30027,'choji',name,'Choji Akimichi','01_1680',{...design,count:2}]);
     else extra.push([id,[30027],design]);
     const chojiIcons={
-      'kunai':['...kkkkk....','..koooook...','.koooooook..','.kooyyyook..','..krrrrrk...','..krrrrrk...','...kkkkk....','.kk.....kk..','kyyk...kyyk.','.kk.....kk..','............','............'],
+      'kunai':['...kkkkk....','..koooook...','.koooooook..','.kooyyyook..','..krrrrrk...','..krrrrrk...','...kkkkk....','............','............','............','............','............'],
       'spiky-tank':['.....kk.....','..k..kk..k..','.kkrrrrrrkk.','krrrrrrrrrrk','krrwwrrwwrrk','kkrrrrrrrrkk','krrwwrrwwrrk','krrrrrrrrrrk','.kkrrrrrrkk.','..k..kk..k..','.....kk.....','............'],
       'mega-palm':['.kk......kk.','kook....kook','koook..koook','koook..koook','krrrk..krrrk','krrrk..krrrk','.kk......kk.','....kyyk....','...kywwyk...','....kyyk....','............','............'],
       'three-pills':['....kkkk....','..kkggggkk..','.kggwwwwggk.','kggk....kggk','k..kyyyyk..k','..kyywwyyk..','..kyyyyyyk..','...kkkkkk...','..krrrrrrk..','.krrwwwwrrk.','..kkkkkkkk..','............'],
