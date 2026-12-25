@@ -228,13 +228,90 @@ def recolor_butterfly_wings_cyan(rgba: np.ndarray) -> np.ndarray:
     return out
 
 
+def is_magenta_bg(im: Image.Image) -> bool:
+    arr = np.array(im.convert('RGB'), dtype=np.int16)
+    h, w, _ = arr.shape
+    pts = [arr[0, 0], arr[0, w - 1], arr[h - 1, 0], arr[h - 1, w - 1]]
+    hits = sum(1 for r, g, b in pts if r > 170 and b > 170 and g < 90)
+    return hits >= 3
+
+
+def remove_magenta_bg(im: Image.Image) -> np.ndarray:
+    """Clean chroma-key removal for pure #FF00FF magenta background so forest-green jackets,
+    navy hoods, crimson `食` kanji, cyan wings & white scarves remain 100% untouched."""
+    rgba = np.array(im.convert('RGBA'), dtype=np.uint8)
+    h, w, _ = rgba.shape
+    r = rgba[:, :, 0].astype(np.int16)
+    g = rgba[:, :, 1].astype(np.int16)
+    b = rgba[:, :, 2].astype(np.int16)
+    dom = np.minimum(r, b) - g
+    cand = (dom > 42) & (r > 130) & (b > 130)
+
+    vis = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if cand[y, x] and not vis[y, x]:
+                vis[y, x] = True
+                q.append((y, x))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not vis[ny, nx] and cand[ny, nx]:
+                vis[ny, nx] = True
+                q.append((ny, nx))
+
+    strict_hole = (dom > 72) & (r > 150) & (b > 150) & (g < 120)
+    bg = vis | strict_hole
+    dil = bg.copy()
+    dil[1:, :] |= bg[:-1, :]
+    dil[:-1, :] |= bg[1:, :]
+    dil[:, 1:] |= bg[:, :-1]
+    dil[:, :-1] |= bg[:, 1:]
+    bg |= (dil & (~bg) & (dom > 24) & (r > 110) & (b > 110))
+    rgba[bg] = 0
+
+    # Strip any tiny trapped magenta-pink anti-alias pockets between fingers/hair
+    a = rgba[:, :, 3]
+    kill_inner = (a > 0) & (dom > 34) & (g < 125) & (r > 125) & (b > 125)
+    rgba[kill_inner] = 0
+    bg = rgba[:, :, 3] == 0
+
+    # 2px border-only magenta despill (clamps R/B strictly on edge pixels touching transparent bg)
+    dil2 = bg.copy()
+    for _ in range(2):
+        nd = dil2.copy()
+        nd[1:, :] |= dil2[:-1, :]
+        nd[:-1, :] |= dil2[1:, :]
+        nd[:, 1:] |= dil2[:, :-1]
+        nd[:, :-1] |= dil2[:, 1:]
+        dil2 = nd
+    edge = dil2 & (~bg) & (dom > 12)
+    if np.any(edge):
+        ge = g[edge]
+        rgba[edge, 0] = np.minimum(r[edge], np.clip(ge + 18, 0, 255)).astype(np.uint8)
+        rgba[edge, 2] = np.minimum(b[edge], np.clip(ge + 18, 0, 255)).astype(np.uint8)
+    return rgba
+
+
+def remove_bg_auto(im: Image.Image, strict: bool = False) -> np.ndarray:
+    if is_magenta_bg(im):
+        return remove_magenta_bg(im)
+    return remove_green_bg_strict(im) if strict else remove_green_bg(im)
+
+
 def pack_character_sheet(
     src_path: Path, out_path: Path, rel_source: str,
     keys: list[str], cols: int, rows: int,
     cw: int, ch: int, body_height: int, ref_indices: tuple[int, ...],
     post_process=None,
 ) -> tuple[dict, list[np.ndarray]]:
-    rgba = remove_green_bg(Image.open(src_path))
+    rgba = remove_bg_auto(Image.open(src_path), strict=False)
     if post_process is not None:
         rgba = post_process(rgba)
     cells = extract_grid(rgba, cols, rows, min_area=40)
@@ -267,8 +344,13 @@ def pack_character_sheet(
     }, cells
 
 
-def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 256, overrides: dict[str, Path] | None = None) -> dict:
-    rgba = remove_green_bg(Image.open(src_path))
+def pack_props_sheet(
+    src_path: Path, out_path: Path, rel_source: str, keys: list[str],
+    cols: int = 2, rows: int = 2, cell: int = 256,
+    overrides: dict[str, Path] | None = None,
+    override_arrays: dict[str, np.ndarray] | None = None,
+) -> dict:
+    rgba = remove_bg_auto(Image.open(src_path), strict=False)
     cells = extract_grid(rgba, cols, rows, min_area=60)
     assert len(cells) == len(keys), f'Expected {len(keys)} props, got {len(cells)}'
 
@@ -276,11 +358,16 @@ def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list
         for idx, key in enumerate(keys):
             ov_path = overrides.get(key)
             if ov_path and ov_path.exists():
-                ov_rgba = remove_green_bg_strict(Image.open(ov_path))
+                ov_rgba = remove_bg_auto(Image.open(ov_path), strict=True)
                 ov_cells = extract_grid(ov_rgba, 1, 1, min_area=80)
                 if ov_cells:
                     cells[idx] = ov_cells[0]
                     print(f'  Override prop [{key}] from {ov_path.name}')
+    if override_arrays:
+        for idx, key in enumerate(keys):
+            if key in override_arrays:
+                cells[idx] = override_arrays[key]
+                print(f'  Override prop [{key}] from array cell')
 
     atlas = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
@@ -336,14 +423,14 @@ def feather_arm_left_edge(arr: np.ndarray, frac: float = 0.14) -> np.ndarray:
     return out
 
 
-def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 320) -> dict:
-    rgba = remove_green_bg_strict(Image.open(src_path))
-    cells = extract_grid(rgba, cols, rows, min_area=60)
-    assert len(cells) == len(keys), f'Expected {len(keys)} arms/boulders, got {len(cells)}'
+def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 320) -> tuple[dict, list[np.ndarray]]:
+    rgba = remove_bg_auto(Image.open(src_path), strict=True)
+    raw_cells = extract_grid(rgba, cols, rows, min_area=60)
+    assert len(raw_cells) == len(keys), f'Expected {len(keys)} arms/boulders, got {len(raw_cells)}'
 
     atlas = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
-    for idx, (key, arr) in enumerate(zip(keys, cells)):
+    for idx, (key, arr) in enumerate(zip(keys, raw_cells)):
         if key.startswith('arm'):
             arr = feather_arm_left_edge(arr, frac=0.14)
         ah, aw, _ = arr.shape
@@ -372,7 +459,7 @@ def pack_arms_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[
         'source': rel_source,
         'sha256': hashlib.sha256(out_path.read_bytes()).hexdigest(),
         'frames': frames,
-    }
+    }, raw_cells
 
 
 def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
@@ -386,8 +473,10 @@ def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
     g = arr[:, :, 1].astype(np.int16)
     b = arr[:, :, 2].astype(np.int16)
 
-    # Strictly crimson samurai armor (excludes peach skin fists/palms where g > 140, b > 105!)
-    armor = (a > 60) & (r > 110) & (g < 95) & (b < 95) & (r - g > 55)
+    # Prefer Part 1 Kid Choji forest-green vest; fall back to crimson armor/`食` kanji
+    green_vest = (a > 60) & (g > 55) & (g < 170) & (g > r + 8) & (g >= b - 6) & (r < 125)
+    crimson_armor = (a > 60) & (r > 110) & (g < 95) & (b < 95) & (r - g > 55)
+    armor = green_vest if int(green_vest.sum()) >= 15 else crimson_armor
     ys_arm, xs_arm = np.where(armor)
     if len(xs_arm) >= 15:
         torso_cx = float(np.median(xs_arm))
@@ -399,17 +488,19 @@ def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
         torso_cx, armor_top, armor_bot = w * 0.5, h * 0.38, h * 0.62
         armor_h, armor_w = max(14.0, armor_bot - armor_top), max(14.0, w * 0.16)
 
-    # Chestnut brown hair top directly above torso armor (strictly excludes giant peach fists & black outlines)
-    hx0 = max(0, int(round(torso_cx - armor_w * 0.75)))
-    hx1 = min(w, int(round(torso_cx + armor_w * 0.75)))
+    # Navy cloth hood + chestnut brown hair tufts directly above torso (excludes peach fists & outlines)
+    hx0 = max(0, int(round(torso_cx - armor_w * 0.78)))
+    hx1 = min(w, int(round(torso_cx + armor_w * 0.78)))
     hy0 = max(0, int(round(armor_top - armor_h * 1.45)))
     hy1 = max(hy0 + 1, int(round(armor_top + 4)))
     hr = r[hy0:hy1, hx0:hx1]
     hg = g[hy0:hy1, hx0:hx1]
     hb = b[hy0:hy1, hx0:hx1]
     ha = a[hy0:hy1, hx0:hx1]
+    navy_hood = (ha > 80) & (hb > hr + 18) & (hb > 60) & (hb < 195) & (hr < 100)
     hair_px = (ha > 80) & (hr > 85) & (hr < 205) & (hg > 40) & (hg < 135) & (hb > 15) & (hb < 95) & (hr - hb > 35)
-    ys_h, xs_h = np.where(hair_px)
+    head_px = navy_hood | hair_px
+    ys_h, xs_h = np.where(head_px)
     if len(ys_h) >= 20:
         head_y = float(hy0 + ys_h.min())
         head_cx = float(hx0 + np.median(xs_h))
@@ -419,17 +510,17 @@ def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
         head_y = max(0.0, armor_top - armor_h * 0.95)
         body_cx = torso_cx
 
-    # Erode dark charcoal sandals/feet below armor so thin black fist outlines disappear completely!
-    # Wide lunge stances (punch_se / palm_e) extend sandals up to ~1.15× armor width from body_cx.
+    # Erode dark charcoal shorts & dark navy sandals below torso so thin black fist outlines disappear!
+    # Wide lunge stances (punch_se / palm_e) extend sandals up to ~1.15× torso width from body_cx.
     sx0 = max(0, int(round(body_cx - armor_w * 1.15)))
     sx1 = min(w, int(round(body_cx + armor_w * 1.15)))
     sy0 = max(0, int(round(armor_bot - 2)))
     sy1 = min(h, int(round(armor_bot + armor_h * 0.95)))
     dark_raw = (
         (a[sy0:sy1, sx0:sx1] > 80)
-        & (r[sy0:sy1, sx0:sx1] < 85)
-        & (g[sy0:sy1, sx0:sx1] < 85)
-        & (b[sy0:sy1, sx0:sx1] < 105)
+        & (r[sy0:sy1, sx0:sx1] < 95)
+        & (g[sy0:sy1, sx0:sx1] < 95)
+        & (b[sy0:sy1, sx0:sx1] < 150)
     )
     # 2px erosion deletes thin black outlines of peach fists while keeping solid dark pants & sandals
     dark_solid = binary_erosion(dark_raw, iterations=1)
@@ -458,7 +549,7 @@ def detect_choji_anchor(arr: np.ndarray) -> tuple[float, float, float]:
                 (a[fy_scan0:bottom_band, sx0:sx1] > 80)
                 & (r[fy_scan0:bottom_band, sx0:sx1] < 95)
                 & (g[fy_scan0:bottom_band, sx0:sx1] < 95)
-                & (b[fy_scan0:bottom_band, sx0:sx1] < 115)
+                & (b[fy_scan0:bottom_band, sx0:sx1] < 155)
             )
             # Only keep columns directly connected under dark_solid leg blobs
             dark_leg_cols = np.any(dark_solid, axis=0)
@@ -496,7 +587,7 @@ def pack_attack_sheet(
     keys: list[str], cols: int = 3, rows: int = 2,
     cell_w: int = 480, cell_h: int = 420, target_body_h: int = 115,
 ) -> tuple[dict, list[tuple[str, Image.Image, int, int, int]]]:
-    rgba = remove_green_bg_strict(Image.open(src_path))
+    rgba = remove_bg_auto(Image.open(src_path), strict=True)
     cells = extract_grid(rgba, cols, rows, min_area=80)
     assert len(cells) == len(keys), f'Expected {len(keys)} attack poses, got {len(cells)}'
 
@@ -573,6 +664,14 @@ def save_anchor_debug_sheet(debug_items: list[tuple[str, Image.Image, int, int, 
     sheet.save(out_path, optimize=True)
 
 
+def find_first(src_dir: Path, *names: str) -> Path | None:
+    for name in names:
+        p = src_dir / name
+        if p.exists():
+            return p
+    return None
+
+
 def main() -> None:
     slug = 'choji'
     dex = 30027
@@ -581,105 +680,117 @@ def main() -> None:
     src_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    dst = src_dir / 'body-v1-chibi.jpg'
-    if BRAIN_SRC.exists():
-        shutil.copy2(BRAIN_SRC, dst)
-    assert dst.exists(), f'Missing source {dst}'
-
-    body_meta, body_cells = pack_character_sheet(
-        dst, out_dir / 'atlas-v1.png', f'{slug}/atlas-v1.png',
-        BASE_KEYS, 4, 3, 192, 168, 140, (0, 4, 8),
-    )
+    kid_body = find_first(src_dir, 'body-kid-v1.png', 'body-kid-v1.jpg')
+    kid_mode = kid_body is not None
+    if kid_mode:
+        dst = kid_body
+        body_meta, body_cells = pack_character_sheet(
+            dst, out_dir / 'atlas-v1.png', f'{slug}/atlas-v1.png',
+            BASE_KEYS, 4, 3, 216, 180, 140, (0, 4, 8),
+        )
+    else:
+        dst = src_dir / 'body-v1-chibi.jpg'
+        if BRAIN_SRC.exists():
+            shutil.copy2(BRAIN_SRC, dst)
+        assert dst.exists(), f'Missing source {dst}'
+        body_meta, body_cells = pack_character_sheet(
+            dst, out_dir / 'atlas-v1.png', f'{slug}/atlas-v1.png',
+            BASE_KEYS, 4, 3, 192, 168, 140, (0, 4, 8),
+        )
     portrait = pack_portrait_from_cell(body_cells[4], dst, slug)
     sheets = {'body': body_meta}
+    print(f'Packed atlas-v1.png ({body_meta["sha256"][:12]}) from {dst.name} kid_mode={kid_mode}')
 
-    butterfly_src = src_dir / 'butterfly-v1-chibi.jpg'
-    if not butterfly_src.exists():
-        butterfly_png_src = src_dir / 'butterfly-v1-chibi.png'
-        if butterfly_png_src.exists():
-            butterfly_src = butterfly_png_src
-    if butterfly_src.exists():
+    butterfly_src = find_first(src_dir, 'butterfly-kid-v1.png', 'butterfly-kid-v1.jpg') if kid_mode else None
+    b_is_kid = butterfly_src is not None
+    if not butterfly_src:
+        butterfly_src = find_first(src_dir, 'butterfly-v1-chibi.jpg', 'butterfly-v1-chibi.png')
+    if butterfly_src and butterfly_src.exists():
         b_meta, _ = pack_character_sheet(
             butterfly_src, out_dir / 'butterfly-v1.png', f'{slug}/butterfly-v1.png',
-            BUTTERFLY_KEYS, 4, 2, 240, 200, 140, (0, 4, 7),
-            post_process=recolor_butterfly_wings_cyan,
+            BUTTERFLY_KEYS, 4, 2, 260 if b_is_kid else 240, 210 if b_is_kid else 200, 140, (0, 4, 7),
+            post_process=None if b_is_kid else recolor_butterfly_wings_cyan,
         )
         sheets['butterfly'] = b_meta
-        print(f'Packed cyan butterfly-v1.png ({b_meta["sha256"][:12]})')
+        print(f'Packed cyan butterfly-v1.png ({b_meta["sha256"][:12]}) from {butterfly_src.name}')
 
-    forms_src = src_dir / 'forms-v1-props.jpg'
-    if not forms_src.exists():
-        forms_png_src = src_dir / 'forms-v1-props.png'
-        if forms_png_src.exists():
-            forms_src = forms_png_src
-    if forms_src.exists():
-        prop_overrides: dict[str, Path] = {}
-        for cand in ('food-v2.png', 'food-v2.jpg'):
-            fp = src_dir / cand
-            if fp.exists():
-                prop_overrides['food'] = fp
-                break
-        f_meta = pack_props_sheet(
-            forms_src, out_dir / 'forms-v1.png', f'{slug}/forms-v1.png',
-            FORM_KEYS, 2, 2, 256,
-            overrides=prop_overrides,
-        )
-        sheets['forms'] = f_meta
-        print(f'Packed forms-v1.png ({f_meta["sha256"][:12]})')
-
-    arms_src = src_dir / 'arms-v6-props.jpg'
-    if not arms_src.exists():
-        for cand in ('arms-v6-props.png', 'arms-v1-props.jpg', 'arms-v1-props.png'):
-            p = src_dir / cand
-            if p.exists():
-                arms_src = p
-                break
-    if arms_src.exists():
-        a_meta = pack_arms_sheet(
+    arms_src = find_first(src_dir, 'arms-kid-v1.png', 'arms-kid-v1.jpg') if kid_mode else None
+    a_is_kid = arms_src is not None
+    if not arms_src:
+        arms_src = find_first(src_dir, 'arms-v6-props.jpg', 'arms-v6-props.png', 'arms-v1-props.jpg', 'arms-v1-props.png')
+    arm_cells_raw: list[np.ndarray] = []
+    if arms_src and arms_src.exists():
+        a_meta, arm_cells_raw = pack_arms_sheet(
             arms_src, out_dir / 'arms-v1.png', f'{slug}/arms-v1.png',
             ARM_KEYS, 2, 2, 320,
         )
         sheets['arms'] = a_meta
         print(f'Packed arms-v1.png ({a_meta["sha256"][:12]}) from {arms_src.name}')
 
+    forms_src = find_first(src_dir, 'forms-v1-props.jpg', 'forms-v1-props.png')
+    if forms_src and forms_src.exists():
+        prop_overrides: dict[str, Path] = {}
+        food_ov = find_first(src_dir, 'food-v2.png', 'food-v2.jpg')
+        if food_ov:
+            prop_overrides['food'] = food_ov
+        arr_overrides: dict[str, np.ndarray] = {}
+        if a_is_kid and len(arm_cells_raw) == 4:
+            # Override boulder/fist/palm from arms-kid-v1 so ZERO Shippuden red armor remains!
+            arr_overrides['fist'] = arm_cells_raw[0]
+            arr_overrides['palm'] = arm_cells_raw[1]
+            arr_overrides['boulder'] = arm_cells_raw[2]
+        f_meta = pack_props_sheet(
+            forms_src, out_dir / 'forms-v1.png', f'{slug}/forms-v1.png',
+            FORM_KEYS, 2, 2, 256,
+            overrides=prop_overrides,
+            override_arrays=arr_overrides,
+        )
+        sheets['forms'] = f_meta
+        print(f'Packed forms-v1.png ({f_meta["sha256"][:12]})')
+
     debug_all: list[tuple[str, Image.Image, int, int, int]] = []
     debug_fist_v10: list[tuple[str, Image.Image, int, int, int]] = []
     debug_v9: list[tuple[str, Image.Image, int, int, int]] = []
-    fist_src = src_dir / 'attack-fist-v1.jpg'
-    if fist_src.exists():
+    fist_src = find_first(src_dir, 'attack-fist-kid-v1.png', 'attack-fist-kid-v1.jpg') if kid_mode else None
+    if not fist_src and not kid_mode:
+        fist_src = src_dir / 'attack-fist-v1.jpg'
+    if fist_src and fist_src.exists():
         af_meta, af_dbg = pack_attack_sheet(
             fist_src, out_dir / 'attack-fist-v1.png', f'{slug}/attack-fist-v1.png',
             ATTACK_FIST_KEYS, 3, 2, 640, 540, 125,
         )
         sheets['attackFist'] = af_meta
         debug_fist_v10.extend(af_dbg)
-        print(f'Packed attack-fist-v1.png ({af_meta["sha256"][:12]})')
+        print(f'Packed attack-fist-v1.png ({af_meta["sha256"][:12]}) from {fist_src.name}')
 
-    palm_src = src_dir / 'attack-palm-v1.jpg'
-    if palm_src.exists():
+    palm_src = find_first(src_dir, 'attack-palm-kid-v1.png', 'attack-palm-kid-v1.jpg') if kid_mode else None
+    if not palm_src and not kid_mode:
+        palm_src = src_dir / 'attack-palm-v1.jpg'
+    if palm_src and palm_src.exists():
         ap_meta, ap_dbg = pack_attack_sheet(
             palm_src, out_dir / 'attack-palm-v1.png', f'{slug}/attack-palm-v1.png',
             ATTACK_PALM_KEYS, 3, 2, 480, 420, 195,
         )
         sheets['attackPalm'] = ap_meta
         debug_all.extend(ap_dbg)
-        print(f'Packed attack-palm-v1.png ({ap_meta["sha256"][:12]})')
+        print(f'Packed attack-palm-v1.png ({ap_meta["sha256"][:12]}) from {palm_src.name}')
 
-    for sheet_key, src_name, out_name, keys in (
-        ('attackFistWindup', 'attack-fist-windup-v1.jpg', 'attack-fist-windup-v1.png', ATTACK_FIST_KEYS),
-        ('attackFistFollow', 'attack-fist-follow-v1.jpg', 'attack-fist-follow-v1.png', ATTACK_FIST_KEYS),
-        ('attackPalmWindup', 'attack-palm-windup-v1.jpg', 'attack-palm-windup-v1.png', ATTACK_PALM_KEYS),
-        ('attackPalmClap', 'attack-palm-clap-v1.jpg', 'attack-palm-clap-v1.png', ATTACK_PALM_KEYS),
-    ):
-        extra_src = src_dir / src_name
-        if extra_src.exists():
+    extra_specs = (
+        ('attackFistWindup', ('attack-fist-windup-kid-v1.png', 'attack-fist-windup-kid-v1.jpg') if kid_mode else ('attack-fist-windup-v1.jpg',), 'attack-fist-windup-v1.png', ATTACK_FIST_KEYS),
+        ('attackFistFollow', ('attack-fist-follow-kid-v1.png', 'attack-fist-follow-kid-v1.jpg') if kid_mode else ('attack-fist-follow-v1.jpg',), 'attack-fist-follow-v1.png', ATTACK_FIST_KEYS),
+        ('attackPalmWindup', ('attack-palm-windup-kid-v1.png', 'attack-palm-windup-kid-v1.jpg') if kid_mode else ('attack-palm-windup-v1.jpg',), 'attack-palm-windup-v1.png', ATTACK_PALM_KEYS),
+        ('attackPalmClap', ('attack-palm-clap-kid-v1.png', 'attack-palm-clap-kid-v1.jpg') if kid_mode else ('attack-palm-clap-v1.jpg',), 'attack-palm-clap-v1.png', ATTACK_PALM_KEYS),
+    )
+    for sheet_key, src_cands, out_name, keys in extra_specs:
+        extra_src = find_first(src_dir, *src_cands)
+        if extra_src and extra_src.exists():
             emeta, edbg = pack_attack_sheet(
                 extra_src, out_dir / out_name, f'{slug}/{out_name}',
                 keys, 3, 2, 480, 420, 195,
             )
             sheets[sheet_key] = emeta
             debug_v9.extend(edbg)
-            print(f'Packed {out_name} ({emeta["sha256"][:12]})')
+            print(f'Packed {out_name} ({emeta["sha256"][:12]}) from {extra_src.name}')
 
     if debug_all:
         save_anchor_debug_sheet(debug_all, out_dir / 'qa' / 'attack-anchors-debug.png')
@@ -692,7 +803,7 @@ def main() -> None:
         print('Saved attack-anchors-v9-debug.png')
 
     meta = {
-        'version': 11,
+        'version': 13 if kid_mode else 11,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -700,7 +811,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v11 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v{meta["version"]} sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':

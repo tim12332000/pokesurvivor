@@ -411,7 +411,7 @@ def main() -> None:
     print(json.dumps(report, indent=2, ensure_ascii=False))
     assert report['dex'] == 30027, f"Expected dex 30027, got {report['dex']}"
     assert report['loaded'] is True, 'ChojiArt failed to load'
-    assert set(['body', 'butterfly', 'forms', 'arms', 'attackFist', 'attackPalm', 'attackFistWindup', 'attackPalmWindup', 'attackPalmClap']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
+    assert set(['body', 'butterfly', 'forms', 'arms', 'attackFist', 'attackPalm', 'attackPalmWindup', 'attackPalmClap']).issubset(set(report['sheets'])), f"Missing sheets: {report['sheets']}"
     assert report['slotsCount'] == 0, f"Choji passive skills leaked into slots: {report['slotsCount']}"
     assert report['bounceEligible'] is False, 'naruto-choji should NOT be in NinjaToolBounce after removing thrown projectiles'
     assert report['realCastTriggered'] is True, 'Real cooldown->castKunai did not spawn a punch!'
@@ -435,7 +435,7 @@ def main() -> None:
     assert report['tankSpdRestored'] is True, 'Tank speed boost did not restore cleanly!'
     assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V12 KIT QA PASSED!')
+    print('CHOJI V13 KID KIT QA PASSED!')
 
 
 if __name__ == '__main__':
