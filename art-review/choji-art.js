@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261226v9';
+  const VER = 'choji20261226v10b';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -495,7 +495,8 @@
       if (sheet && img && frame) {
         drawGroundShadow(ctx, x, y + 4, 24 * sizeScale, 10 * sizeScale, 0.36);
         const [sx, sy, sw, sh] = frame.rect;
-        const k = (height * sizeScale) / (frame.bodyHeight || sheet.bodyHeight || 195);
+        const stompScaleMul = (atk.sheetName === 'attackFist' && atk.key === 'stomp_s') ? 1.19 : 1.0;
+        const k = (height * sizeScale * stompScaleMul) / (frame.bodyHeight || sheet.bodyHeight || 195);
         const phase = atk.phase || 'strike';
         const pushAmt = phase === 'windup' ? -5 : (phase === 'strike' ? 9 : 4);
         const lunge = pushAmt * Math.min(1.6, sizeScale);

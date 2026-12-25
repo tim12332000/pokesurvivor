@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "dex": 30027,
   "slug": "choji",
   "portrait": {
@@ -464,98 +464,98 @@
     },
     "attackFist": {
       "source": "choji/attack-fist-v1.png",
-      "bodyHeight": 195,
-      "sha256": "51bb50ec1a27635f32298e172e56ecc850e846b03ceb748a0a541c27cff8b5cd",
+      "bodyHeight": 125,
+      "sha256": "7f43836b200baa332c19782bdd343f82a4ac4893849f85e22986ed21c3d1ba87",
       "frames": {
         "punch_e": {
           "rect": [
             0,
             0,
-            480,
-            420
+            640,
+            540
           ],
           "anchor": [
-            240,
-            286
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 294,
-          "visibleHeight": 206
+          "bodyHeight": 125,
+          "visibleWidth": 278,
+          "visibleHeight": 134
         },
         "punch_se": {
           "rect": [
-            480,
+            640,
             0,
-            480,
-            420
+            640,
+            540
           ],
           "anchor": [
-            240,
-            285
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 270,
-          "visibleHeight": 250
+          "bodyHeight": 125,
+          "visibleWidth": 279,
+          "visibleHeight": 236
         },
         "punch_s": {
           "rect": [
-            960,
+            1280,
             0,
-            480,
-            420
+            640,
+            540
           ],
           "anchor": [
-            240,
-            286
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 193,
-          "visibleHeight": 280
+          "bodyHeight": 125,
+          "visibleWidth": 213,
+          "visibleHeight": 279
         },
         "punch_ne": {
           "rect": [
             0,
-            420,
-            480,
-            420
+            540,
+            640,
+            540
           ],
           "anchor": [
-            240,
-            287
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 265,
-          "visibleHeight": 283
+          "bodyHeight": 125,
+          "visibleWidth": 276,
+          "visibleHeight": 279
         },
         "punch_n": {
           "rect": [
-            480,
-            420,
-            480,
-            420
+            640,
+            540,
+            640,
+            540
           ],
           "anchor": [
-            240,
-            303
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 171,
-          "visibleHeight": 299
+          "bodyHeight": 125,
+          "visibleWidth": 141,
+          "visibleHeight": 279
         },
         "stomp_s": {
           "rect": [
-            960,
-            420,
-            480,
-            420
+            1280,
+            540,
+            640,
+            540
           ],
           "anchor": [
-            240,
-            285
+            320,
+            367
           ],
-          "bodyHeight": 195,
-          "visibleWidth": 289,
-          "visibleHeight": 248
+          "bodyHeight": 125,
+          "visibleWidth": 278,
+          "visibleHeight": 226
         }
       }
     },

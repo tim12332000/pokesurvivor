@@ -626,15 +626,16 @@ def main() -> None:
         print(f'Packed arms-v1.png ({a_meta["sha256"][:12]}) from {arms_src.name}')
 
     debug_all: list[tuple[str, Image.Image, int, int, int]] = []
+    debug_fist_v10: list[tuple[str, Image.Image, int, int, int]] = []
     debug_v9: list[tuple[str, Image.Image, int, int, int]] = []
     fist_src = src_dir / 'attack-fist-v1.jpg'
     if fist_src.exists():
         af_meta, af_dbg = pack_attack_sheet(
             fist_src, out_dir / 'attack-fist-v1.png', f'{slug}/attack-fist-v1.png',
-            ATTACK_FIST_KEYS, 3, 2, 480, 420, 195,
+            ATTACK_FIST_KEYS, 3, 2, 640, 540, 125,
         )
         sheets['attackFist'] = af_meta
-        debug_all.extend(af_dbg)
+        debug_fist_v10.extend(af_dbg)
         print(f'Packed attack-fist-v1.png ({af_meta["sha256"][:12]})')
 
     palm_src = src_dir / 'attack-palm-v1.jpg'
@@ -666,12 +667,15 @@ def main() -> None:
     if debug_all:
         save_anchor_debug_sheet(debug_all, out_dir / 'qa' / 'attack-anchors-debug.png')
         print('Saved attack-anchors-debug.png')
+    if debug_fist_v10:
+        save_anchor_debug_sheet(debug_fist_v10, out_dir / 'qa' / 'attack-fist-v10-debug.png')
+        print('Saved attack-fist-v10-debug.png')
     if debug_v9:
         save_anchor_debug_sheet(debug_v9, out_dir / 'qa' / 'attack-anchors-v9-debug.png')
         print('Saved attack-anchors-v9-debug.png')
 
     meta = {
-        'version': 9,
+        'version': 10,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -679,7 +683,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v9 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v10 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':
