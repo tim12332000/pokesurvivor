@@ -43,7 +43,7 @@
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
     const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':slug==='choji'?'?v=choji20261224v1':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const pixel=(slug.startsWith('jjk-')||['naruto','pain','temari','kimimaro','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':slug==='choji'?'?v=choji20261226v13':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
