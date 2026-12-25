@@ -267,10 +267,20 @@ def pack_character_sheet(
     }, cells
 
 
-def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 256) -> dict:
+def pack_props_sheet(src_path: Path, out_path: Path, rel_source: str, keys: list[str], cols: int = 2, rows: int = 2, cell: int = 256, overrides: dict[str, Path] | None = None) -> dict:
     rgba = remove_green_bg(Image.open(src_path))
     cells = extract_grid(rgba, cols, rows, min_area=60)
     assert len(cells) == len(keys), f'Expected {len(keys)} props, got {len(cells)}'
+
+    if overrides:
+        for idx, key in enumerate(keys):
+            ov_path = overrides.get(key)
+            if ov_path and ov_path.exists():
+                ov_rgba = remove_green_bg_strict(Image.open(ov_path))
+                ov_cells = extract_grid(ov_rgba, 1, 1, min_area=80)
+                if ov_cells:
+                    cells[idx] = ov_cells[0]
+                    print(f'  Override prop [{key}] from {ov_path.name}')
 
     atlas = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
     frames: dict[str, dict] = {}
@@ -603,9 +613,16 @@ def main() -> None:
         if forms_png_src.exists():
             forms_src = forms_png_src
     if forms_src.exists():
+        prop_overrides: dict[str, Path] = {}
+        for cand in ('food-v2.png', 'food-v2.jpg'):
+            fp = src_dir / cand
+            if fp.exists():
+                prop_overrides['food'] = fp
+                break
         f_meta = pack_props_sheet(
             forms_src, out_dir / 'forms-v1.png', f'{slug}/forms-v1.png',
             FORM_KEYS, 2, 2, 256,
+            overrides=prop_overrides,
         )
         sheets['forms'] = f_meta
         print(f'Packed forms-v1.png ({f_meta["sha256"][:12]})')
@@ -675,7 +692,7 @@ def main() -> None:
         print('Saved attack-anchors-v9-debug.png')
 
     meta = {
-        'version': 10,
+        'version': 11,
         'dex': dex,
         'slug': slug,
         'portrait': portrait,
@@ -683,7 +700,7 @@ def main() -> None:
     }
     meta_path = ROOT / 'art-review' / f'{slug}-frames.json'
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'Built {slug} (dex {dex}) v10 sheets={list(sheets.keys())}.')
+    print(f'Built {slug} (dex {dex}) v11 sheets={list(sheets.keys())}.')
 
 
 if __name__ == '__main__':

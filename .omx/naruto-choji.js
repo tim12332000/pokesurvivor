@@ -79,7 +79,7 @@
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, aim: 0, moving: false,
         moveDirX: 1, moveDirY: 0,
-        cooldowns: { kunai: 0.25, tank: 2.2, palm: 3.0, butterfly: 5.5, stomp: 4.2, food: 4.5 },
+        cooldowns: { kunai: 0.45, tank: 8.0, palm: 4.5, butterfly: 9.0, stomp: 6.5, food: 4.5 },
         pose: null,
         punchCount: 0,
         calorie: 0,                 // 0..100 Calorie metabolism gauge (feeds Pill Overheat)
@@ -236,9 +236,9 @@
 
     if (mode === 'choji-kunai') {
       return {
-        cd: Math.max(0.48, (bGlow ? 0.68 : 1.18 - (lv - 1) * 0.08) * cm),
-        punchDmg: Math.round((86 + (lv - 1) * 24) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
-        tremorDmg: Math.round((44 + (lv - 1) * 14) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
+        cd: Math.max(1.05, (bGlow ? 1.25 : 1.95 - (lv - 1) * 0.11) * cm),
+        punchDmg: Math.round((148 + (lv - 1) * 40) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
+        tremorDmg: Math.round((74 + (lv - 1) * 22) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
         sweepR: Math.round((225 + (lv - 1) * 20) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.38, gm)),
         tremorR: Math.round((96 + (lv - 1) * 12 + qb * 16) * Math.min(1.35, gm)),
         fistSize: Math.round((96 + lv * 10) * bodyMul * (bGlow ? 1.2 : 1)),
@@ -249,21 +249,21 @@
       const stage = (over || (s?.pillTier || 0) >= 3 || bGlow) ? 3
         : (lv >= 3 || (s?.pillTier || 0) >= 2 || (s?.calorie || 0) >= 50) ? 2 : 1;
       return {
-        cd: Math.max(4.8, (7.0 - (lv - 1) * 0.35) * cm),
-        dur: Math.min(4.0, 2.8 + (lv - 1) * 0.20),
+        cd: Math.max(15.0, (22.0 - (lv - 1) * 1.3) * cm),
+        dur: Math.min(4.2, 3.0 + (lv - 1) * 0.22),
         doubleChoza: lv >= 4 || over,
-        radius: Math.round((58 + (lv - 1) * 5.5) * Math.min(1.4, bodyMul) * (stage === 3 ? 1.15 : 1.0) * Math.min(1.4, gm)),
-        dmg: Math.round((132 + (lv - 1) * 38) * atkScale(owner, move) * (stage === 3 ? 1.28 : stage === 2 ? 1.12 : 1)),
+        radius: Math.round((66 + (lv - 1) * 6) * Math.min(1.4, bodyMul) * (stage === 3 ? 1.15 : 1.0) * Math.min(1.4, gm)),
+        dmg: Math.round((215 + (lv - 1) * 58) * atkScale(owner, move) * (stage === 3 ? 1.28 : stage === 2 ? 1.12 : 1)),
         stage,
         flame: stage === 3,
       };
     }
     if (mode === 'choji-mega-palm') {
       return {
-        cd: Math.max(4.4, (6.4 - (lv - 1) * 0.36) * cm * (over ? 0.84 : 1)),
+        cd: Math.max(6.8, (10.2 - (lv - 1) * 0.55) * cm * (over ? 0.86 : 1)),
         reach: Math.round((128 + (lv - 1) * 8) * Math.min(1.4, bodyMul)),
         radius: Math.round((162 + (lv - 1) * 15) * Math.min(1.4, bodyMul) * (bGlow ? 1.2 : 1) * Math.min(1.4, gm)),
-        dmg: Math.round((275 + (lv - 1) * 76) * atkScale(owner, move)),
+        dmg: Math.round((390 + (lv - 1) * 105) * atkScale(owner, move)),
         doubleClap: lv >= 4,
         extraWave: qb >= 1,
         pullMax: (s?.pillTier || 0) >= 2 ? 102 : 76,
@@ -286,20 +286,20 @@
       const redPillBoost = over ? 1.20 : 1.0;
       const radBoost = over ? 1.10 : 1.0;
       return {
-        cd: Math.max(18.5, (24.0 - (lv - 1) * 0.90) * cm),
+        cd: Math.max(24.0, (32.0 - (lv - 1) * 1.2) * cm),
         dur: 6.0,
         coreR: Math.round((320 + (lv - 1) * 22) * radBoost * Math.min(1.5, gm)),
         outerR: Math.round((465 + (lv - 1) * 22) * radBoost * Math.min(1.5, gm)),
         waves: lv >= 3 ? 3 : 2,
-        dmg: Math.round((2750 + (lv - 1) * 680) * atkScale(owner, move) * redPillBoost),
+        dmg: Math.round((3400 + (lv - 1) * 820) * atkScale(owner, move) * redPillBoost),
       };
     }
     if (mode === 'choji-super-stomp') {
       return {
-        cd: Math.max(6.2, (8.8 - (lv - 1) * 0.42) * cm),
+        cd: Math.max(9.5, (14.2 - (lv - 1) * 0.65) * cm),
         radius: Math.round((256 + (lv - 1) * 20) * Math.min(1.35, bodyMul) * (bGlow ? 1.16 : 1) * Math.min(1.45, gm)),
         slams: Math.min(3, 2 + (qb >= 1 || lv >= 4 || bGlow ? 1 : 0)),
-        dmg: Math.round((1050 + (lv - 1) * 270) * atkScale(owner, move)),
+        dmg: Math.round((1420 + (lv - 1) * 360) * atkScale(owner, move)),
       };
     }
     return { cd: 2, count: 1, dmg: 25 };
@@ -552,7 +552,7 @@
     const lead = list[0];
     const baseAng = Math.atan2(lead.y - s.owner.y, lead.x - s.owner.x);
     const bGlow = s.butterflyTimer > 0;
-    const punchDur = bGlow ? 0.27 : 0.34;
+    const punchDur = bGlow ? 0.46 : 0.62;
     s.aim = baseAng;
     setPose(s, 'kunai', baseAng, punchDur);
 
@@ -614,6 +614,10 @@
     s.selfTankMove = move;
     s.selfTankHitCd.clear();
     s.selfTankBossDmg.clear();
+    // Never allow hands to swing/punch while rolling as Spiky Human Bullet Tank!
+    s.punches.length = 0;
+    s.palms.length = 0;
+    s.stomps = s.stomps.filter(st => st.impacted);
     spawnPoof(s, s.owner.x, s.owner.y - 14, 1.35);
     spawnSparks(s, s.owner.x, s.owner.y - 14, 8, p.flame ? '#fef08a' : '#fde047');
     s.bursts.push({
@@ -634,7 +638,7 @@
     const target = densestCluster(s.owner.x, s.owner.y, 320) || list[0];
     const aim = Math.atan2(target.y - s.owner.y, target.x - s.owner.x);
     s.aim = aim;
-    setPose(s, 'palm', aim, 0.46);
+    setPose(s, 'palm', aim, 0.54);
 
     const bGlow = s.butterflyTimer > 0;
     const over = s.overloadTimer > 0;
@@ -645,7 +649,7 @@
       id: ++serial, move,
       aim, reach: p.reach, r: p.radius, dmg: p.dmg,
       pullMax: p.pullMax, shatterDur: p.shatterDur,
-      age: 0, clapAt: 0.28, ttl: 0.64,
+      age: 0, clapAt: 0.34, ttl: 0.76,
       rotOffset: 0,
       clapped: false,
       extraWave: p.extraWave,
@@ -656,7 +660,7 @@
         id: ++serial, move,
         aim, reach: p.reach, r: Math.round(p.radius * 1.06), dmg: Math.round(p.dmg * 0.72),
         pullMax: p.pullMax, shatterDur: p.shatterDur,
-        age: -0.22, clapAt: 0.28, ttl: 0.64,
+        age: -0.22, clapAt: 0.34, ttl: 0.76,
         rotOffset: 0.55,
         clapped: false,
         extraWave: false,
@@ -1167,28 +1171,35 @@
     syncBodyAndSpeed(s);
     tickFoods(s, dt);
 
+    const rolling = s.selfTankTimer > 0;
+    if (rolling) {
+      s.punches.length = 0;
+      s.palms.length = 0;
+      s.stomps = s.stomps.filter(st => st.impacted);
+    }
+
     const mKunai = moveByMode(owner, 'choji-kunai');
-    if (mKunai) {
+    if (mKunai && !rolling) {
       s.cooldowns.kunai -= dt;
       if (s.cooldowns.kunai <= 0) castKunai(s, mKunai);
     }
     const mTank = moveByMode(owner, 'choji-spiky-tank');
-    if (mTank) {
+    if (mTank && !rolling) {
       s.cooldowns.tank -= dt;
-      if (s.cooldowns.tank <= 0 && s.selfTankTimer <= 0) castSpikyTank(s, mTank);
+      if (s.cooldowns.tank <= 0) castSpikyTank(s, mTank);
     }
     const mPalm = moveByMode(owner, 'choji-mega-palm');
-    if (mPalm) {
+    if (mPalm && !rolling) {
       s.cooldowns.palm -= dt;
       if (s.cooldowns.palm <= 0) castMegaPalm(s, mPalm);
     }
     const mButt = moveByMode(owner, 'choji-butterfly-bomb');
     if (mButt) {
-      s.cooldowns.butterfly -= dt;
-      if (s.cooldowns.butterfly <= 0 && s.butterflyTimer <= 0) castButterflyBomb(s, mButt);
+      if (s.butterflyTimer <= 0) s.cooldowns.butterfly -= dt;
+      if (!rolling && s.cooldowns.butterfly <= 0 && s.butterflyTimer <= 0) castButterflyBomb(s, mButt);
     }
     const mStomp = moveByMode(owner, 'choji-super-stomp');
-    if (mStomp) {
+    if (mStomp && !rolling) {
       s.cooldowns.stomp -= dt;
       if (s.cooldowns.stomp <= 0) castSuperStomp(s, mStomp);
     }
@@ -1448,17 +1459,40 @@
       ctx.restore();
     }
 
-    // 7. BBQ Meat & Potato Chip Pickups on GROUND layer (strictly BELOW Choji & colossal giant fists!)
+    // 7. Crispy Golden-Butter Potato Chip Pouch Pickups on GROUND layer (strictly BELOW Choji & giant fists!)
     const art = G.ChojiArt;
     for (const f of s.foods) {
       const bob = Math.sin(s.clock * 4 + f.bobPhase) * 4;
+      const fy = f.y - 14 + bob;
       ctx.save();
-      const fg = ctx.createRadialGradient(f.x, f.y + 6, 2, f.x, f.y + 6, 22);
-      fg.addColorStop(0, 'rgba(253, 224, 71, 0.36)'); fg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      const fg = ctx.createRadialGradient(f.x, f.y + 6, 2, f.x, f.y + 6, 30);
+      fg.addColorStop(0, 'rgba(253, 224, 71, 0.46)'); fg.addColorStop(0.55, 'rgba(251, 191, 36, 0.22)'); fg.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = fg;
-      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 22, 11, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 30, 15, 0, 0, TAU); ctx.fill();
       ctx.restore();
-      art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
+      art?.drawProp?.(ctx, 'food', f.x, fy, 52);
+      // Two subtle twinkling 4-point sparkles (`✦`) to make the snack pop appetizingly!
+      const tw1 = 0.45 + 0.55 * Math.sin(s.clock * 5.2 + f.bobPhase);
+      const tw2 = 0.45 + 0.55 * Math.sin(s.clock * 5.2 + f.bobPhase + 2.1);
+      const sparkles = [
+        [f.x + 17, fy - 14, 5.5 * tw1, tw1],
+        [f.x - 16, fy - 6, 4.2 * tw2, tw2 * 0.9],
+      ];
+      ctx.save();
+      ctx.fillStyle = '#fffbeb';
+      for (const [sx, sy, sr, sa] of sparkles) {
+        if (sr < 1.2) continue;
+        ctx.globalAlpha = sa * 0.92;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr);
+        ctx.quadraticCurveTo(sx, sy, sx + sr, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy + sr);
+        ctx.quadraticCurveTo(sx, sy, sx - sr, sy);
+        ctx.quadraticCurveTo(sx, sy, sx, sy - sr);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
@@ -1767,7 +1801,7 @@
         return { label: tierName, fraction: clamp(s.calorie / 100, 0, 1) };
       }
       if (move?.digiMode === 'choji-spiky-tank' && s.selfTankTimer > 0) {
-        return { label: `翻滾${s.selfTankTimer.toFixed(1)}s`, fraction: clamp(s.selfTankTimer / 3.5, 0, 1) };
+        return { label: `翻滾${s.selfTankTimer.toFixed(1)}s`, fraction: clamp(s.selfTankTimer / 4.2, 0, 1) };
       }
       if (move?.digiMode === 'choji-butterfly-bomb' && s.butterflyTimer > 0) {
         return { label: `蝶化${s.butterflyTimer.toFixed(1)}s`, fraction: clamp(s.butterflyTimer / 6.0, 0, 1) };

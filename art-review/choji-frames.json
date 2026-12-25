@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "dex": 30027,
   "slug": "choji",
   "portrait": {
@@ -332,7 +332,7 @@
     },
     "forms": {
       "source": "choji/forms-v1.png",
-      "sha256": "deb3f6fb006acbf7f60ec859904391e696958d3b5813ea6511463d52679be8e0",
+      "sha256": "b63d63c0852f4078dff6944f301f01eb12b1150724c337036730b6443e032b9e",
       "frames": {
         "boulder": {
           "rect": [
@@ -387,8 +387,8 @@
             128,
             128
           ],
-          "visibleWidth": 240,
-          "visibleHeight": 235
+          "visibleWidth": 217,
+          "visibleHeight": 240
         }
       }
     },

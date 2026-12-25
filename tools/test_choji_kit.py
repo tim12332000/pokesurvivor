@@ -87,10 +87,35 @@ def main() -> None:
           s.cooldowns.kunai = 0;
           G.Combat.tick(0.05, pl);
           out.realCastTriggered = s.punches.length > 0;
-          for (let i = 0; i < 6; i++) G.Combat.tick(0.05, pl);
+          out.punchDur = Number((s.punches[0]?.dur || 0).toFixed(3));
+          for (let i = 0; i < 10; i++) G.Combat.tick(0.05, pl);
           out.zeroProjectiles = (!('kunais' in s) || (s.kunais?.length || 0) === 0);
           out.realCastDealtDmg = eDummy.hp < 500;
           G.EnemyMgr.queryCircle = origQ0;
+
+          // Verify v11 lengthened cooldowns across all skills (at lv=4)
+          out.tankCd = Number((G.NarutoChoji.profile(pl, 'choji-spiky-tank').cd || 0).toFixed(2));
+          out.palmCd = Number((G.NarutoChoji.profile(pl, 'choji-mega-palm').cd || 0).toFixed(2));
+          out.stompCd = Number((G.NarutoChoji.profile(pl, 'choji-super-stomp').cd || 0).toFixed(2));
+          out.butterflyCd = Number((G.NarutoChoji.profile(pl, 'choji-butterfly-bomb').cd || 0).toFixed(2));
+
+          // Verify tank cooldown pauses while rolling AND ZERO hand attacks occur while rolling!
+          const origQRoll = G.EnemyMgr.queryCircle;
+          const eRoll = { x: pl.x + 70, y: pl.y, r: 14, hp: 5000, maxHp: 5000, dead: false, friendly: false, hurt(d) { this.hp -= d; } };
+          G.EnemyMgr.queryCircle = () => [eRoll];
+          s.punches = [{ id: 888, move: pl.moves.find(m => m.digiMode === 'choji-kunai'), ox: pl.x, oy: pl.y, baseAng: 0, curAng: 0, sweepR: 220, fistSize: 100, rage: false, bGlow: false, flame: false, age: 0, dur: 0.62, hitDone: false, dmg: 148, p: G.NarutoChoji.profile(pl, 'choji-kunai') }];
+          s.palms = [{ id: 889, move: pl.moves.find(m => m.digiMode === 'choji-mega-palm'), aim: 0, reach: 90, r: 160, dmg: 390, pullMax: 70, shatterDur: 3.5, age: 0, clapAt: 0.34, ttl: 0.76, rotOffset: 0, clapped: false, extraWave: false, bGlow: false, over: false }];
+          s.stomps = [{ id: 890, move: pl.moves.find(m => m.digiMode === 'choji-super-stomp'), side: 0, isBoth: true, isChoza: false, ang: 0, dist: 120, tx: pl.x + 120, ty: pl.y, r: 220, dmg: 1420, cracks: [], rocks: [], delay: 0, age: 0, impactAt: 0.34, ttl: 1.12, impacted: false }];
+          s.selfTankTimer = 1.5;
+          s.cooldowns.tank = 18.0;
+          s.cooldowns.kunai = 0;
+          s.cooldowns.palm = 0;
+          s.cooldowns.stomp = 0;
+          for (let i = 0; i < 6; i++) G.Combat.tick(0.05, pl);
+          out.tankCdPausedWhileRolling = Math.abs(s.cooldowns.tank - 18.0) < 0.001;
+          out.noHandsWhileRolling = (s.punches.length === 0 && s.palms.length === 0 && s.stomps.every(st => st.impacted));
+          s.selfTankTimer = 0;
+          G.EnemyMgr.queryCircle = origQRoll;
           const origQuery = G.EnemyMgr.queryCircle;
           let hit1 = 0, hit2 = 0;
           const e1 = { x: pl.x + 80, y: pl.y, r: 14, hp: 500, maxHp: 500, dead: false, friendly: false, hurt(d) { hit1 += d; this.hp -= d; G.NarutoChoji.clear(pl); } };
@@ -365,12 +390,19 @@ def main() -> None:
     assert report['realCastTriggered'] is True, 'Real cooldown->castKunai did not spawn a punch!'
     assert report['realCastDealtDmg'] is True, 'Real castKunai punch did not deal damage!'
     assert report['zeroProjectiles'] is True, 'Skill 1 still spawned thrown projectiles!'
+    assert report['punchDur'] >= 0.58, f"Expected slower punchDur >= 0.58, got {report.get('punchDur')}"
+    assert report['tankCd'] >= 15.0, f"Expected tankCd >= 15.0, got {report.get('tankCd')}"
+    assert report['palmCd'] >= 6.8, f"Expected palmCd >= 6.8, got {report.get('palmCd')}"
+    assert report['stompCd'] >= 9.5, f"Expected stompCd >= 9.5, got {report.get('stompCd')}"
+    assert report['butterflyCd'] >= 24.0, f"Expected butterflyCd >= 24.0, got {report.get('butterflyCd')}"
+    assert report['tankCdPausedWhileRolling'] is True, 'Tank cooldown ticked down while still rolling!'
+    assert report['noHandsWhileRolling'] is True, 'Hand attacks fired or remained active while rolling!'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
     assert report['tankSpdDelta'] >= 0.50, f"Expected tank speed boost >= 0.50, got {report.get('tankSpdDelta')}"
     assert report['tankSpdRestored'] is True, 'Tank speed boost did not restore cleanly!'
     assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V9 KIT QA PASSED!')
+    print('CHOJI V11 KIT QA PASSED!')
 
 
 if __name__ == '__main__':
