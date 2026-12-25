@@ -93,11 +93,36 @@ def main() -> None:
           out.realCastDealtDmg = eDummy.hp < 500;
           G.EnemyMgr.queryCircle = origQ0;
 
-          // Verify v11 lengthened cooldowns across all skills (at lv=4)
+          // Verify v12 base meat-tank HP & lengthened cooldowns across all skills (at lv=4)
+          out.baseMonHp = Number(pl?.mon?.hp || 0);
           out.tankCd = Number((G.NarutoChoji.profile(pl, 'choji-spiky-tank').cd || 0).toFixed(2));
           out.palmCd = Number((G.NarutoChoji.profile(pl, 'choji-mega-palm').cd || 0).toFixed(2));
           out.stompCd = Number((G.NarutoChoji.profile(pl, 'choji-super-stomp').cd || 0).toFixed(2));
           out.butterflyCd = Number((G.NarutoChoji.profile(pl, 'choji-butterfly-bomb').cd || 0).toFixed(2));
+
+          // Verify v12 meat-tank DR (normal: base 12% + pill DR; rolling: +30% extra DR)
+          const origMaxHp = pl.maxHp;
+          pl.hp = origMaxHp; pl.invuln = 0; s.invulnUntil = 0; s.selfTankTimer = 0;
+          pl.hurt(100);
+          out.normalHit = Math.round(origMaxHp - pl.hp);
+          pl.hp = origMaxHp; pl.invuln = 0; s.invulnUntil = 0; s.selfTankTimer = 2.0;
+          pl.hurt(100);
+          out.rollingHit = Math.round(origMaxHp - pl.hp);
+          s.selfTankTimer = 0; pl.invuln = 0; pl.hp = origMaxHp;
+
+          // Verify v12 snack pickup heals >= 16 HP (6% maxHp), adds +6 maxHp per stack, and restores on clear
+          const sSnack = G.NarutoChoji.stateFor(pl);
+          const maxHpBefore = pl.maxHp;
+          const stacksBefore = sSnack.growthStacks || 0;
+          pl.hp = Math.round(pl.maxHp * 0.5);
+          const hpBefore = pl.hp;
+          sSnack.foods.push({ id: 99901, x: pl.x, y: pl.y, age: 0, ttl: 18, bobPhase: 0 });
+          G.Combat.tick(0.05, pl);
+          G.Combat.tick(0.05, pl);
+          out.snackHealed = Math.round(pl.hp - hpBefore);
+          out.snackMaxHpDelta = Math.round(pl.maxHp - maxHpBefore);
+          out.snackStacksDelta = (sSnack.growthStacks || 0) - stacksBefore;
+          pl.hp = pl.maxHp;
 
           // Verify tank cooldown pauses while rolling AND ZERO hand attacks occur while rolling!
           const origQRoll = G.EnemyMgr.queryCircle;
@@ -155,6 +180,8 @@ def main() -> None:
           for (let i = 0; i < 12; i++) G.Combat.tick(0.05, pl);
           out.monotonicSize = Number((s2.sizeScale || 0).toFixed(3));
           out.monotonicPassed = s2.sizeScale >= 2.55;
+          G.NarutoChoji.clear(pl);
+          out.hpBonusRestored = Math.round(pl.maxHp - maxHpBefore) === 0;
           return out;
         }""")
 
@@ -390,11 +417,17 @@ def main() -> None:
     assert report['realCastTriggered'] is True, 'Real cooldown->castKunai did not spawn a punch!'
     assert report['realCastDealtDmg'] is True, 'Real castKunai punch did not deal damage!'
     assert report['zeroProjectiles'] is True, 'Skill 1 still spawned thrown projectiles!'
-    assert report['punchDur'] >= 0.58, f"Expected slower punchDur >= 0.58, got {report.get('punchDur')}"
-    assert report['tankCd'] >= 15.0, f"Expected tankCd >= 15.0, got {report.get('tankCd')}"
-    assert report['palmCd'] >= 6.8, f"Expected palmCd >= 6.8, got {report.get('palmCd')}"
-    assert report['stompCd'] >= 9.5, f"Expected stompCd >= 9.5, got {report.get('stompCd')}"
-    assert report['butterflyCd'] >= 24.0, f"Expected butterflyCd >= 24.0, got {report.get('butterflyCd')}"
+    assert report['baseMonHp'] >= 230, f"Expected baseMonHp >= 230, got {report.get('baseMonHp')}"
+    assert report['punchDur'] >= 0.60, f"Expected slower punchDur >= 0.60, got {report.get('punchDur')}"
+    assert report['tankCd'] >= 20.0, f"Expected tankCd >= 20.0, got {report.get('tankCd')}"
+    assert report['palmCd'] >= 9.5, f"Expected palmCd >= 9.5, got {report.get('palmCd')}"
+    assert report['stompCd'] >= 13.0, f"Expected stompCd >= 13.0, got {report.get('stompCd')}"
+    assert report['butterflyCd'] >= 30.0, f"Expected butterflyCd >= 30.0, got {report.get('butterflyCd')}"
+    assert report['normalHit'] <= 88, f"Expected meat-tank normalHit <= 88, got {report.get('normalHit')}"
+    assert report['rollingHit'] <= 60, f"Expected rolling tankHit <= 60, got {report.get('rollingHit')}"
+    assert report['snackHealed'] >= 16, f"Expected snackHealed >= 16, got {report.get('snackHealed')}"
+    assert report['snackMaxHpDelta'] == 6 and report['snackStacksDelta'] == 1, f"Snack maxHp growth mismatch: {report}"
+    assert report['hpBonusRestored'] is True, 'hpBonusApplied did not restore cleanly on clear!'
     assert report['tankCdPausedWhileRolling'] is True, 'Tank cooldown ticked down while still rolling!'
     assert report['noHandsWhileRolling'] is True, 'Hand attacks fired or remained active while rolling!'
     assert report['cancelProtected'] is True, 'Same-wave cancellation or range check failed!'
@@ -402,7 +435,7 @@ def main() -> None:
     assert report['tankSpdRestored'] is True, 'Tank speed boost did not restore cleanly!'
     assert report['monotonicPassed'] is True, f"Body shrank back down! monotonicSize={report.get('monotonicSize')}"
     assert len(errors) == 0, f'Console/page errors: {errors}'
-    print('CHOJI V11 KIT QA PASSED!')
+    print('CHOJI V12 KIT QA PASSED!')
 
 
 if __name__ == '__main__':

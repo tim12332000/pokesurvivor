@@ -53,6 +53,11 @@
       s.owner.spdMul = Math.max(0.2, s.owner.spdMul - s.spdApplied);
       s.spdApplied = 0;
     }
+    if (s.hpBonusApplied && s.owner && Number.isFinite(s.owner.maxHp)) {
+      s.owner.maxHp = Math.max(1, s.owner.maxHp - s.hpBonusApplied);
+      if (Number.isFinite(s.owner.hp)) s.owner.hp = Math.min(s.owner.hp, s.owner.maxHp);
+      s.hpBonusApplied = 0;
+    }
   }
 
   function clear(owner) {
@@ -79,7 +84,7 @@
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, aim: 0, moving: false,
         moveDirX: 1, moveDirY: 0,
-        cooldowns: { kunai: 0.45, tank: 8.0, palm: 4.5, butterfly: 9.0, stomp: 6.5, food: 4.5 },
+        cooldowns: { kunai: 0.65, tank: 12.0, palm: 6.5, butterfly: 12.0, stomp: 9.0, food: 4.5 },
         pose: null,
         punchCount: 0,
         calorie: 0,                 // 0..100 Calorie metabolism gauge (feeds Pill Overheat)
@@ -107,6 +112,7 @@
         pillDmgMul: 1,
         pillDmgRed: 0,
         spdApplied: 0,
+        hpBonusApplied: 0,
         saveUsed: false,
         invulnUntil: 0,
         lastSfxAt: 0,
@@ -236,9 +242,9 @@
 
     if (mode === 'choji-kunai') {
       return {
-        cd: Math.max(1.05, (bGlow ? 1.25 : 1.95 - (lv - 1) * 0.11) * cm),
-        punchDmg: Math.round((148 + (lv - 1) * 40) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
-        tremorDmg: Math.round((74 + (lv - 1) * 22) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
+        cd: Math.max(1.45, (bGlow ? 1.75 : 2.65 - (lv - 1) * 0.14) * cm),
+        punchDmg: Math.round((195 + (lv - 1) * 52) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
+        tremorDmg: Math.round((98 + (lv - 1) * 28) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
         sweepR: Math.round((225 + (lv - 1) * 20) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.38, gm)),
         tremorR: Math.round((96 + (lv - 1) * 12 + qb * 16) * Math.min(1.35, gm)),
         fistSize: Math.round((96 + lv * 10) * bodyMul * (bGlow ? 1.2 : 1)),
@@ -249,21 +255,21 @@
       const stage = (over || (s?.pillTier || 0) >= 3 || bGlow) ? 3
         : (lv >= 3 || (s?.pillTier || 0) >= 2 || (s?.calorie || 0) >= 50) ? 2 : 1;
       return {
-        cd: Math.max(15.0, (22.0 - (lv - 1) * 1.3) * cm),
-        dur: Math.min(4.2, 3.0 + (lv - 1) * 0.22),
+        cd: Math.max(20.0, (28.0 - (lv - 1) * 1.5) * cm),
+        dur: Math.min(4.4, 3.2 + (lv - 1) * 0.22),
         doubleChoza: lv >= 4 || over,
         radius: Math.round((66 + (lv - 1) * 6) * Math.min(1.4, bodyMul) * (stage === 3 ? 1.15 : 1.0) * Math.min(1.4, gm)),
-        dmg: Math.round((215 + (lv - 1) * 58) * atkScale(owner, move) * (stage === 3 ? 1.28 : stage === 2 ? 1.12 : 1)),
+        dmg: Math.round((265 + (lv - 1) * 70) * atkScale(owner, move) * (stage === 3 ? 1.28 : stage === 2 ? 1.12 : 1)),
         stage,
         flame: stage === 3,
       };
     }
     if (mode === 'choji-mega-palm') {
       return {
-        cd: Math.max(6.8, (10.2 - (lv - 1) * 0.55) * cm * (over ? 0.86 : 1)),
+        cd: Math.max(9.5, (14.0 - (lv - 1) * 0.72) * cm * (over ? 0.86 : 1)),
         reach: Math.round((128 + (lv - 1) * 8) * Math.min(1.4, bodyMul)),
         radius: Math.round((162 + (lv - 1) * 15) * Math.min(1.4, bodyMul) * (bGlow ? 1.2 : 1) * Math.min(1.4, gm)),
-        dmg: Math.round((390 + (lv - 1) * 105) * atkScale(owner, move)),
+        dmg: Math.round((510 + (lv - 1) * 135) * atkScale(owner, move)),
         doubleClap: lv >= 4,
         extraWave: qb >= 1,
         pullMax: (s?.pillTier || 0) >= 2 ? 102 : 76,
@@ -278,7 +284,7 @@
         radius: Math.round((185 + (lv - 1) * 14) * Math.min(1.45, gm)),
         burstDmg: Math.round((220 + (lv - 1) * 65) * atkScale(owner, move)),
         spdBonus: tier >= 1 ? 0.04 : 0,
-        dmgRed: tier >= 2 ? 0.05 : 0,
+        dmgRed: tier >= 3 ? 0.08 : (tier >= 2 ? 0.05 : 0.02),
         dmgMul: tier >= 3 ? 1.28 : (tier >= 2 ? 1.12 : 1.05),
       };
     }
@@ -286,20 +292,20 @@
       const redPillBoost = over ? 1.20 : 1.0;
       const radBoost = over ? 1.10 : 1.0;
       return {
-        cd: Math.max(24.0, (32.0 - (lv - 1) * 1.2) * cm),
+        cd: Math.max(30.0, (40.0 - (lv - 1) * 1.5) * cm),
         dur: 6.0,
         coreR: Math.round((320 + (lv - 1) * 22) * radBoost * Math.min(1.5, gm)),
         outerR: Math.round((465 + (lv - 1) * 22) * radBoost * Math.min(1.5, gm)),
         waves: lv >= 3 ? 3 : 2,
-        dmg: Math.round((3400 + (lv - 1) * 820) * atkScale(owner, move) * redPillBoost),
+        dmg: Math.round((4100 + (lv - 1) * 980) * atkScale(owner, move) * redPillBoost),
       };
     }
     if (mode === 'choji-super-stomp') {
       return {
-        cd: Math.max(9.5, (14.2 - (lv - 1) * 0.65) * cm),
+        cd: Math.max(13.0, (19.0 - (lv - 1) * 0.85) * cm),
         radius: Math.round((256 + (lv - 1) * 20) * Math.min(1.35, bodyMul) * (bGlow ? 1.16 : 1) * Math.min(1.45, gm)),
         slams: Math.min(3, 2 + (qb >= 1 || lv >= 4 || bGlow ? 1 : 0)),
-        dmg: Math.round((1420 + (lv - 1) * 360) * atkScale(owner, move)),
+        dmg: Math.round((1850 + (lv - 1) * 460) * atkScale(owner, move)),
       };
     }
     return { cd: 2, count: 1, dmg: 25 };
@@ -501,7 +507,13 @@
       if (d <= 36) {
         s.foods.splice(i, 1);
         if (owner.maxHp > 0 && owner.hp < owner.maxHp) {
-          owner.hp = Math.min(owner.maxHp, Math.round(owner.hp + owner.maxHp * 0.025));
+          const healAmt = Math.max(16, Math.round(owner.maxHp * 0.06));
+          if (typeof owner.heal === 'function') {
+            owner.heal(healAmt);
+          } else {
+            owner.hp = Math.min(owner.maxHp, Math.round(owner.hp + healAmt));
+          }
+          spawnSparks(s, owner.x, owner.y - 18, 6, '#5fe08a');
         }
         s.growthStacks = Math.min(12, s.growthStacks + 1); // PERSISTENT body expansion!
         s.chipRageTimer = 3.0;
@@ -552,7 +564,7 @@
     const lead = list[0];
     const baseAng = Math.atan2(lead.y - s.owner.y, lead.x - s.owner.x);
     const bGlow = s.butterflyTimer > 0;
-    const punchDur = bGlow ? 0.46 : 0.62;
+    const punchDur = bGlow ? 0.48 : 0.65;
     s.aim = baseAng;
     setPose(s, 'kunai', baseAng, punchDur);
 
@@ -825,6 +837,16 @@
     if (Math.abs(wantSpd - s.spdApplied) > 1e-4 && Number.isFinite(owner.spdMul)) {
       owner.spdMul = Math.max(0.2, owner.spdMul + (wantSpd - s.spdApplied));
       s.spdApplied = wantSpd;
+    }
+
+    const wantHpBonus = isSelfClone(owner) ? 0 : (s.growthStacks || 0) * 6;
+    const hpDelta = wantHpBonus - (s.hpBonusApplied || 0);
+    if (hpDelta !== 0 && Number.isFinite(owner.maxHp)) {
+      owner.maxHp = Math.max(1, owner.maxHp + hpDelta);
+      if (Number.isFinite(owner.hp)) {
+        owner.hp = hpDelta > 0 ? Math.min(owner.maxHp, owner.hp + hpDelta) : Math.min(owner.hp, owner.maxHp);
+      }
+      s.hpBonusApplied = wantHpBonus;
     }
   }
 
@@ -1761,7 +1783,10 @@
       const s = stateFor(this);
       if (s) {
         if (s.clock < s.invulnUntil) return;
-        const reduced = s.pillDmgRed > 0 ? Math.max(1, Math.round(dmg * (1 - s.pillDmgRed))) : dmg;
+        const baseTankDr = 0.12;
+        const rollDr = s.selfTankTimer > 0 ? 0.30 : 0;
+        const totalDr = clamp(baseTankDr + (s.pillDmgRed || 0) + rollDr, 0, 0.65);
+        const reduced = totalDr > 0 ? Math.max(1, Math.round(dmg * (1 - totalDr))) : dmg;
         const mPill = moveByMode(this, 'choji-three-pills');
         if (mPill && !s.saveUsed && rank(mPill) >= 5 && this.hp - reduced <= 0) {
           s.saveUsed = true;
@@ -1801,7 +1826,7 @@
         return { label: tierName, fraction: clamp(s.calorie / 100, 0, 1) };
       }
       if (move?.digiMode === 'choji-spiky-tank' && s.selfTankTimer > 0) {
-        return { label: `翻滾${s.selfTankTimer.toFixed(1)}s`, fraction: clamp(s.selfTankTimer / 4.2, 0, 1) };
+        return { label: `翻滾${s.selfTankTimer.toFixed(1)}s`, fraction: clamp(s.selfTankTimer / 4.4, 0, 1) };
       }
       if (move?.digiMode === 'choji-butterfly-bomb' && s.butterflyTimer > 0) {
         return { label: `蝶化${s.butterflyTimer.toFixed(1)}s`, fraction: clamp(s.butterflyTimer / 6.0, 0, 1) };
