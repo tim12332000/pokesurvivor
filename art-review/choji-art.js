@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const VER = 'choji20261226v11';
+  const VER = 'choji20261226v12';
   const META_URL = BASE + 'choji-frames.json?v=' + VER;
   const WALK_CYCLE = ['idle', 'run1', 'idle', 'run2'];
   const FRONT_WALK = ['frontIdle', 'frontRun1', 'frontIdle', 'frontRun2'];
@@ -160,7 +160,7 @@
         const oct = octantFromAngle(pn.baseAng ?? 0);
         const key = 'punch_' + oct.dir;
         const hasFollow = !!(metadata?.sheets?.attackFistFollow?.frames?.[key] && images.attackFistFollow);
-        const prog = Math.max(0, Math.min(1, pn.age / Math.max(0.05, pn.dur || 0.62)));
+        const prog = Math.max(0, Math.min(1, pn.age / Math.max(0.05, pn.dur || 0.65)));
         const phase = prog < (hasFollow ? 0.28 : 0.34) ? 'windup' : (prog < 0.68 ? 'strike' : 'follow');
         const want = phase === 'windup' ? 'attackFistWindup' : (phase === 'follow' ? 'attackFistFollow' : 'attackFist');
         const sName = pickSheet(want, 'attackFist', key);

@@ -32,7 +32,7 @@
     ['konan','Konan','小南','曉・式紙天使',['flying','fire'],5,142,128],
     ['newton','Isaac Newton','牛頓','經典物理・萬有引力',['psychic','fire'],5,152,126],
     ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,118,118],
-    ['choji','Choji Akimichi','秋道丁次','第十班・倍化蝶化',['fighting','fire'],5,162,120]
+    ['choji','Choji Akimichi','秋道丁次','第十班・倍化蝶化',['fighting','fire'],5,230,120]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
