@@ -239,7 +239,7 @@
         cd: Math.max(0.48, (bGlow ? 0.68 : 1.18 - (lv - 1) * 0.08) * cm),
         punchDmg: Math.round((86 + (lv - 1) * 24) * atkScale(owner, move) * (bGlow ? 1.28 : 1)),
         tremorDmg: Math.round((44 + (lv - 1) * 14) * atkScale(owner, move) * (bGlow ? 1.25 : 1)),
-        sweepR: Math.round((205 + (lv - 1) * 18) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.38, gm)),
+        sweepR: Math.round((225 + (lv - 1) * 20) * bodyMul * (bGlow ? 1.18 : 1) * Math.min(1.38, gm)),
         tremorR: Math.round((96 + (lv - 1) * 12 + qb * 16) * Math.min(1.35, gm)),
         fistSize: Math.round((96 + lv * 10) * bodyMul * (bGlow ? 1.2 : 1)),
         range: Math.round(285 + lv * 18),
@@ -1447,6 +1447,19 @@
       ctx.beginPath(); ctx.ellipse(e.x, e.y + 3, rr, rr * 0.56, 0, 0, TAU); ctx.stroke();
       ctx.restore();
     }
+
+    // 7. BBQ Meat & Potato Chip Pickups on GROUND layer (strictly BELOW Choji & colossal giant fists!)
+    const art = G.ChojiArt;
+    for (const f of s.foods) {
+      const bob = Math.sin(s.clock * 4 + f.bobPhase) * 4;
+      ctx.save();
+      const fg = ctx.createRadialGradient(f.x, f.y + 6, 2, f.x, f.y + 6, 22);
+      fg.addColorStop(0, 'rgba(253, 224, 71, 0.36)'); fg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 22, 11, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
+    }
   }
 
   // --- High-Craft Air VFX & Body-Anchored Props ---
@@ -1458,47 +1471,37 @@
     const shOffY = -Math.round(25 * Math.min(2.65, sc));
     const shOffX = Math.round(18 * Math.min(2.65, sc));
 
-    // 1. BBQ Meat & Potato Chip Pickups with soft contact glow
-    for (const f of s.foods) {
-      const bob = Math.sin(s.clock * 4 + f.bobPhase) * 4;
-      ctx.save();
-      const fg = ctx.createRadialGradient(f.x, f.y + 6, 2, f.x, f.y + 6, 22);
-      fg.addColorStop(0, 'rgba(253, 224, 71, 0.36)'); fg.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = fg;
-      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 22, 11, 0, 0, TAU); ctx.fill();
-      ctx.restore();
-      art?.drawProp?.(ctx, 'food', f.x, f.y - 10 + bob, 42);
-    }
-
-    // 2. Lv.1 Crescent Wind-Shear Slash Arcs (unified Choji + Giant Fist sprite renders cleanly in choji-art.js!)
+    // 1. Lv.1 Crescent Wind-Shear Slash Arcs (only during strike/follow, hugging OUTSIDE colossal v10 fists!)
     for (const pn of s.punches) {
       const prog = clamp(pn.age / pn.dur, 0, 1);
-      const fade = prog > 0.70 ? clamp(1 - (prog - 0.70) / 0.30, 0, 1) : 1;
+      if (prog < 0.34) continue;
+      const fade = prog > 0.72 ? clamp(1 - (prog - 0.72) / 0.28, 0, 1) : 1;
       const scClamped = Math.min(2.65, sc);
-      const arcR = Math.round((68 + Math.min(1.8, scClamped) * 26) * (pn.rage ? 1.15 : 1));
-      const cy = pn.oy - Math.round(20 * Math.min(2.0, scClamped));
-      const fx = pn.ox + Math.cos(pn.baseAng) * (arcR * 0.96);
-      const fy = cy + Math.sin(pn.baseAng) * (arcR * 0.72);
+      const reachBoost = Math.abs(Math.sin(pn.baseAng)) > 0.35 ? 1.15 : 1.0;
+      const arcR = Math.round((122 + Math.min(1.8, scClamped) * 56) * reachBoost * (pn.rage ? 1.08 : 1));
+      const cy = pn.oy - Math.round(24 * Math.min(2.0, scClamped));
+      const fx = pn.ox + Math.cos(pn.baseAng) * (arcR * 0.98);
+      const fy = cy + Math.sin(pn.baseAng) * (arcR * 0.86);
 
-      // Tapered curved wind-shear crescent ahead of the punch (no stitched arm!)
+      // Tapered curved wind-shear crescent ahead of the colossal fist knuckles
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = fade * 0.78;
       ctx.lineCap = 'round';
       ctx.strokeStyle = pn.bGlow ? '#38bdf8' : (pn.rage ? '#fb923c' : '#fde047');
-      ctx.lineWidth = 4.4 * fade;
-      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR, pn.baseAng - 0.75, pn.baseAng + 0.75); ctx.stroke();
+      ctx.lineWidth = 4.6 * fade;
+      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR, pn.baseAng - 0.62, pn.baseAng + 0.62); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.0 * fade;
-      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR * 0.92, pn.baseAng - 0.56, pn.baseAng + 0.56); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pn.ox, cy, arcR * 0.94, pn.baseAng - 0.46, pn.baseAng + 0.46); ctx.stroke();
 
       // Subtle punch impact flash at the front arc midpoint
-      const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 22 * Math.min(1.6, scClamped));
+      const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 24 * Math.min(1.6, scClamped));
       fg.addColorStop(0, 'rgba(255,255,255,0.75)');
       fg.addColorStop(0.5, pn.rage ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.42)');
       fg.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = fg;
-      ctx.beginPath(); ctx.arc(fx, fy, 22 * Math.min(1.6, scClamped), 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(fx, fy, 24 * Math.min(1.6, scClamped), 0, TAU); ctx.fill();
       ctx.restore();
     }
 
