@@ -173,8 +173,8 @@
       return {
         kind: 'gentle', L, Q, count,
         cd: Math.max(1.15, (2.25 - (L - 1) * 0.12) * cdMul),
-        dmg: [28, 40, 56, 76, 102][L - 1] * atk,
-        popDmg: [68, 102, 148, 210, 290][L - 1] * atk,
+        dmg: [22, 31, 43, 58, 78][L - 1] * atk,
+        popDmg: [54, 78, 112, 155, 210][L - 1] * atk,
         range: 165, // Authentic close-range Gentle Fist!
       };
     }
@@ -183,7 +183,7 @@
       return {
         kind: 'airPalm', L, Q, count,
         cd: Math.max(2.6, (4.6 - (L - 1) * 0.24) * cdMul),
-        dmg: [72, 94, 122, 156, 200][L - 1] * atk,
+        dmg: [56, 72, 92, 118, 150][L - 1] * atk,
         range: 170, // Strictly close-range!
       };
     }
@@ -204,7 +204,7 @@
         cd: Math.max(6.0, (11.5 - (L - 1) * 0.45) * cdMul),
         duration: [1.55, 1.75, 1.95, 2.1, 2.3][L - 1] + exp.durBonus,
         radius: Math.min(400, Math.round([112, 124, 136, 148, 162][L - 1] * exp.sizeMul)),
-        tickDmg: [58, 74, 94, 118, 148][L - 1] * atk,
+        tickDmg: [46, 58, 74, 92, 115][L - 1] * atk,
         dr: 0.65,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
@@ -217,8 +217,8 @@
         cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
         duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + exp.durBonus,
         radius: Math.min(400, Math.round([128, 142, 156, 170, 186][L - 1] * exp.sizeMul)),
-        tickDmg: [84, 108, 138, 176, 222][L - 1] * atk,
-        burnDps: [54, 72, 96, 124, 160][L - 1] * atk,
+        tickDmg: [66, 84, 108, 136, 172][L - 1] * atk,
+        burnDps: [42, 56, 74, 96, 124][L - 1] * atk,
         ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1],
         dr: 0,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
@@ -232,7 +232,7 @@
         cd: Math.max(7.6, (13.0 - (L - 1) * 0.48) * cdMul),
         duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + exp.durBonus,
         radius: Math.min(400, Math.round([132, 146, 160, 174, 190][L - 1] * exp.sizeMul)),
-        tickDmg: [88, 114, 146, 186, 234][L - 1] * atk,
+        tickDmg: [70, 90, 114, 144, 182][L - 1] * atk,
         dr: 0,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
@@ -242,8 +242,8 @@
       return {
         kind: 'byakugan', L, Q, targets,
         cd: 0,
-        dmgMul: [1.14, 1.22, 1.32, 1.42, 1.54][L - 1],
-        sealedBonus: [0.25, 0.35, 0.45, 0.55, 0.65][L - 1], // Extra damage vs Tenketsu-marked enemies!
+        dmgMul: [1.08, 1.14, 1.20, 1.27, 1.35][L - 1],
+        sealedBonus: [0.18, 0.24, 0.30, 0.36, 0.42][L - 1], // Extra damage vs Tenketsu-marked enemies!
         critBonus: [0.18, 0.24, 0.30, 0.36, 0.42][L - 1],
         speedBonus: [0.10, 0.13, 0.16, 0.19, 0.22][L - 1],
         scanCd: Math.max(2.4, 4.0 - (L - 1) * 0.25),
@@ -256,7 +256,7 @@
       return {
         kind: 'vacuum', L, Q, count,
         cd: Math.max(5.2, (9.4 - (L - 1) * 0.40) * cdMul),
-        dmg: [255, 330, 420, 530, 665][L - 1] * atk,
+        dmg: [195, 250, 320, 400, 500][L - 1] * atk,
         width: [128, 144, 160, 178, 196][L - 1],
         range: 420,
       };
@@ -267,8 +267,8 @@
       return {
         kind: 'airWall', L, Q, pairs,
         cd: Math.max(7.2, (12.8 - (L - 1) * 0.60) * cdMul),
-        wallDmg: [135, 175, 225, 285, 360][L - 1] * atk,
-        crushDmg: [340, 440, 560, 710, 890][L - 1] * atk,
+        wallDmg: [105, 135, 172, 218, 275][L - 1] * atk,
+        crushDmg: [260, 335, 425, 535, 670][L - 1] * atk,
         radius: [155, 168, 182, 195, 210][L - 1],
         range: 430,
       };
@@ -279,8 +279,8 @@
       is128: L >= 5,
       cd: Math.max(14.5, (21.5 - (L - 1) * 0.75) * cdMul),
       radius: [380, 415, 450, 490, 535][L - 1],
-      beatDmg: [16, 20, 26, 34, 44][L - 1] * atk,
-      finisherDmg: [2350, 3050, 3950, 5050, 6450][L - 1] * atk,
+      beatDmg: [13, 18, 23, 30, 38][L - 1] * atk,
+      finisherDmg: [980, 1270, 1630, 2060, 2580][L - 1] * atk,
       range: 440,
     };
   }
@@ -340,12 +340,12 @@
     const sealedMul = (s.byakugan.active && mk && mk.until > s.clock) ? (1 + s.byakugan.sealedBonus * (boss ? 0.35 : 1)) : 1;
     // Standard 10s-20s first-boss TTK scaling while keeping 100% full horde-clearing dopamine!
     const bossScale = boss
-      ? (moveId === 'naruto-neji-64palms' ? 0.16 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm' || moveId === 'naruto-neji-fire-rotation' || moveId === 'naruto-neji-thunder-rotation') ? 0.22 : 0.26)
+      ? (moveId === 'naruto-neji-64palms' ? 0.21 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm' || moveId === 'naruto-neji-fire-rotation' || moveId === 'naruto-neji-thunder-rotation') ? 0.23 : 0.25)
       : (strong ? 0.72 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
-    // Martial-Arts Close-Combat Mastery: +30% bonus damage when striking enemies within melee range (<=165px)!
-    const meleeMul = dist(owner.x, owner.y, enemy.x, enemy.y) <= 165 ? 1.30 : 1;
+    // Martial-Arts Close-Combat Mastery: +15% bonus damage when striking enemies within melee range (<=165px)!
+    const meleeMul = dist(owner.x, owner.y, enemy.x, enemy.y) <= 165 ? 1.15 : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
     const dmg = rawDmg * bossScale * byaMul * sealedMul * meleeMul * typeK * weatherK * (crit ? 1.5 : 1);
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
@@ -670,11 +670,11 @@
           const spd = Math.max(isThunder ? 460 : 380, Math.hypot(b.vx || 0, b.vy || 0) * 1.55);
           s.shots.push({
             kind: isFire ? 'fireReflected' : isThunder ? 'thunderReflected' : 'reflected',
-            m: mRot, dmg: (isFire || isThunder ? 175 : 145) * (s.owner.atk || 1),
+            m: mRot, dmg: (isFire || isThunder ? 135 : 112) * (s.owner.atk || 1),
             x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
             angle: ang, age: 0, maxAge: 1.10, radius: isFire || isThunder ? 30 : 26, size: isFire || isThunder ? 50 : 46,
             pierce: isFire || isThunder ? 3 : 2, knock: 115,
-            tenketsuAdd: 1, isFire, isThunder, burnDps: isFire ? 75 * (s.owner.atk || 1) : 0, hitSet: new Set(),
+            tenketsuAdd: 1, isFire, isThunder, burnDps: isFire ? 56 * (s.owner.atk || 1) : 0, hitSet: new Set(),
           });
           reflected++;
         }
@@ -994,10 +994,10 @@
         s.dashLines.push({ x1: owner.x, y1: owner.y - 14, x2: ax, y2: ay - 14, age: 0, life: 0.42, gold: true });
         s.afterimages.push({ x: ax, y: ay, aim: ang, age: 0, life: 0.46 });
         s.execFx.push({ x: execTgt.x, y: execTgt.y - 14, age: 0, life: 0.48 });
-        const execDmg = Math.max(execTgt.hp * 1.35, 320 * (owner.atk || 1));
+        const execDmg = Math.max(execTgt.hp * 1.15, 210 * (owner.atk || 1));
         deal(s, execTgt, execDmg, 'fighting', 220, ax, ay, 'naruto-neji', '#fde047');
         for (const e of enemiesIn(execTgt.x, execTgt.y, 96)) {
-          if (e !== execTgt) deal(s, e, 160 * (owner.atk || 1), 'fighting', 130, execTgt.x, execTgt.y, 'naruto-neji', '#86efac');
+          if (e !== execTgt) deal(s, e, 115 * (owner.atk || 1), 'fighting', 130, execTgt.x, execTgt.y, 'naruto-neji', '#86efac');
         }
         s.bursts.push({ x: execTgt.x, y: execTgt.y, size: 120, age: 0, life: 0.36, key: 'finalBurst' });
         magnetGems(s, execTgt.x, execTgt.y, 280);
