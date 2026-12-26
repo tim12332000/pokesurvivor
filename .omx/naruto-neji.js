@@ -24,6 +24,7 @@
     'neji-air-wall',
     'neji-fire-rotation',
     'neji-thunder-rotation',
+    'neji-kaiten-expand',
   ]);
 
   const states = new Map();
@@ -114,6 +115,7 @@
         rotation: null,   // Active 3D Kaiten hemispherical dome
         domain: null,     // Active 64/128 Palms flat 2.5D Bagua domain
         byakugan: { active: false, lastLvl: 0, dmgMul: 1, sealedBonus: 0, scanT: 1.4, saveUsed: false },
+        kaitenExpand: { active: false, lastLvl: 0, sizeMul: 1, growBonus: 0, chargeStep: 0.042, chargeCap: 12, durBonus: 0 },
         spdApplied: 0,
         critApplied: 0,
         invulnUntil: 0,
@@ -131,6 +133,32 @@
     if (s.clock - last < minGap) return;
     s.lastSfxAt.set(name, s.clock);
     if (G.SFX?.[name]) G.SFX[name]();
+  }
+
+  function kaitenExpandStats(a) {
+    const mExp = moveByMode(a, 'neji-kaiten-expand');
+    if (!mExp) {
+      return { active: false, L: 0, Q: 0, sizeMul: 1, growBonus: 0, chargeStep: 0.042, chargeCap: 12, durBonus: 0 };
+    }
+    const L = rank(mExp);
+    const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
+    const baseMul = [1.30, 1.55, 1.80, 2.05, 2.35][L - 1];
+    const qBonus = Math.min(0.60, Q * 0.10);
+    return {
+      active: true, L, Q,
+      sizeMul: baseMul + qBonus,
+      growBonus: [0.12, 0.16, 0.20, 0.24, 0.28][L - 1],
+      chargeStep: 0.042 + L * 0.008,
+      chargeCap: 12 + L * 2,
+      durBonus: L * 0.08,
+    };
+  }
+
+  function computeRotationRadius(rot) {
+    const growFrac = clamp(rot.age / Math.max(0.1, rot.ttl), 0, 1);
+    const dynamicGrow = 1 + growFrac * (rot.p.growBonus || 0);
+    const chargeStep = rot.p.chargeStep || 0.042;
+    return Math.min(460, rot.baseRadius * dynamicGrow * (1 + rot.charge * chargeStep));
   }
 
   function profile(a, m) {
@@ -159,39 +187,54 @@
         range: 170, // Strictly close-range!
       };
     }
+    if (mode === 'neji-kaiten-expand') {
+      const exp = kaitenExpandStats(a);
+      return {
+        kind: 'kaitenExpand', cd: 0,
+        ...exp,
+        L: rank(m),
+        Q,
+      };
+    }
     if (mode === 'neji-rotation') {
       const ticks = Math.min(10, [4, 5, 5, 6, 7][L - 1] + Q);
+      const exp = kaitenExpandStats(a);
       return {
         kind: 'rotation', L, Q, ticks,
         cd: Math.max(6.0, (11.5 - (L - 1) * 0.45) * cdMul),
-        duration: [1.55, 1.75, 1.95, 2.1, 2.3][L - 1],
-        radius: [112, 124, 136, 148, 162][L - 1],
+        duration: [1.55, 1.75, 1.95, 2.1, 2.3][L - 1] + exp.durBonus,
+        radius: Math.min(400, Math.round([112, 124, 136, 148, 162][L - 1] * exp.sizeMul)),
         tickDmg: [58, 74, 94, 118, 148][L - 1] * atk,
         dr: 0.65,
+        expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
     }
     if (mode === 'neji-fire-rotation') {
       const ticks = Math.min(10, [4, 5, 5, 6, 7][L - 1] + Q);
+      const exp = kaitenExpandStats(a);
       return {
         kind: 'fireRotation', L, Q, ticks,
         cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
-        duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1],
-        radius: [128, 142, 156, 170, 186][L - 1],
+        duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + exp.durBonus,
+        radius: Math.min(400, Math.round([128, 142, 156, 170, 186][L - 1] * exp.sizeMul)),
         tickDmg: [84, 108, 138, 176, 222][L - 1] * atk,
         burnDps: [54, 72, 96, 124, 160][L - 1] * atk,
         ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1],
         dr: 0,
+        expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
     }
     if (mode === 'neji-thunder-rotation') {
       const ticks = Math.min(10, [4, 5, 5, 6, 7][L - 1] + Q);
+      const exp = kaitenExpandStats(a);
       return {
         kind: 'thunderRotation', L, Q, ticks,
         cd: Math.max(7.6, (13.0 - (L - 1) * 0.48) * cdMul),
-        duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1],
-        radius: [132, 146, 160, 174, 190][L - 1],
+        duration: [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + exp.durBonus,
+        radius: Math.min(400, Math.round([132, 146, 160, 174, 190][L - 1] * exp.sizeMul)),
         tickDmg: [88, 114, 146, 186, 234][L - 1] * atk,
         dr: 0,
+        expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
     }
     if (mode === 'neji-byakugan') {
@@ -395,10 +438,12 @@
   // --- Skill 3: Eight Trigrams Palm Rotation (Charged 3D Dome + Bullet Reflection -> 360-deg Air Palm Nova!) ---
   function castRotation(s, m, isSave = false) {
     if (s.rotation && !isSave) return false;
-    const p = profile(s.owner, m);
+    const p = (isSave && m?.digiMode !== 'neji-rotation')
+      ? profile(s.owner, 'neji-rotation')
+      : profile(s.owner, m);
     if (!isSave && !enemiesIn(s.owner.x, s.owner.y, p.radius + 75).length) return false;
     const dur = isSave ? p.duration * 1.35 : p.duration;
-    const baseR = isSave ? p.radius * 1.25 : p.radius;
+    const baseR = isSave ? Math.min(430, p.radius * 1.25) : p.radius;
     s.rotation = {
       m, p, age: 0, ttl: dur, baseRadius: baseR, radius: baseR, charge: isSave ? 6 : 0,
       tickInterval: dur / Math.max(3, p.ticks), nextTick: 0.05, isSave, isFire: false,
@@ -715,6 +760,35 @@
       else s.cooldowns.thunderRotation = 0.35;
     }
 
+    const mExpand = moveByMode(owner, 'neji-kaiten-expand');
+    if (mExpand) {
+      const exp = kaitenExpandStats(owner);
+      const prevLvl = s.kaitenExpand.lastLvl;
+      s.kaitenExpand.active = exp.active;
+      s.kaitenExpand.sizeMul = exp.sizeMul;
+      s.kaitenExpand.growBonus = exp.growBonus;
+      s.kaitenExpand.chargeStep = exp.chargeStep;
+      s.kaitenExpand.chargeCap = exp.chargeCap;
+      s.kaitenExpand.durBonus = exp.durBonus;
+      mExpand.t = 0;
+      if (exp.L !== prevLvl) {
+        s.kaitenExpand.lastLvl = exp.L;
+        if (s.rotation) {
+          s.rotation.p = (s.rotation.isSave && s.rotation.m?.digiMode !== 'neji-rotation')
+            ? profile(owner, 'neji-rotation')
+            : profile(owner, s.rotation.m);
+          s.rotation.baseRadius = s.rotation.isSave
+            ? Math.min(430, s.rotation.p.radius * 1.25)
+            : s.rotation.p.radius;
+          s.rotation.radius = computeRotationRadius(s.rotation);
+        }
+        s.scanRings.push({ x: owner.x, y: owner.y, maxR: 220 + exp.L * 35, age: 0, life: 0.52 });
+        spawnSpark(s, owner.x, owner.y, '#7dd3fc', 10);
+        if (G.FX?.dmgText) G.FX.dmgText(owner.x, owner.y - 70, `回天膨脹 ×${exp.sizeMul.toFixed(2)}！`, '#7dd3fc');
+        playSfxThrottled(s, 'level', 0.3);
+      }
+    }
+
     const mBya = moveByMode(owner, 'neji-byakugan');
     if (mBya) {
       syncByakugan(s, mBya);
@@ -850,8 +924,9 @@
       const isThunder = !!rot.isThunder;
       const variant = isFire ? 'fire' : isThunder ? 'thunder' : 'normal';
       const refCount = reflectEnemyBulletsIn(s, owner.x, owner.y, rot.radius, rot.m, false, variant);
-      if (refCount > 0) rot.charge = Math.min(12, rot.charge + refCount * 2);
-      rot.radius = rot.baseRadius * (1 + rot.charge * 0.042);
+      const chargeCap = rot.p.chargeCap || 12;
+      if (refCount > 0) rot.charge = Math.min(chargeCap, rot.charge + refCount * 2);
+      rot.radius = computeRotationRadius(rot);
       magnetGems(s, owner.x, owner.y, rot.radius * 1.35);
       rot.nextTick -= dt;
       if (rot.nextTick <= 0) {
@@ -868,7 +943,8 @@
             hitCount++;
           }
         }
-        if (hitCount > 0) rot.charge = Math.min(12, rot.charge + Math.min(3, hitCount));
+        if (hitCount > 0) rot.charge = Math.min(chargeCap, rot.charge + Math.min(3, hitCount));
+        rot.radius = computeRotationRadius(rot);
         if (isFire) {
           spawnSpark(s, owner.x, owner.y, '#fb923c', 9);
           spawnSpark(s, owner.x, owner.y, '#fef08a', 5);
@@ -1572,6 +1648,8 @@
       ctx.stroke();
 
       // 5. Stacked 2.5D latitude chakra/flame/lightning swirl ribbons wrapping around the hemisphere from base to crown!
+      const isExpanded = (rot.p.expandMul || 1) > 1.01;
+      const wScale = isExpanded ? clamp(rot.radius / 150, 1, 1.55) : 1;
       ctx.lineCap = 'round';
       const levels = isFire ? [
         { hFrac: 0.06, rFrac: 1.00, spd: 16.5, w: 5.4, col: '#fef08a' },
@@ -1597,7 +1675,7 @@
         const a0 = rot.age * (lv.spd + (lv.spd > 0 ? 1 : -1) * rot.charge * 0.6) + k * 1.7;
         ctx.globalAlpha = 0.88 * fade;
         ctx.strokeStyle = lv.col;
-        ctx.lineWidth = charged ? lv.w + 0.8 : lv.w;
+        ctx.lineWidth = (charged ? lv.w + 0.8 : lv.w) * wScale;
         if (isThunder) {
           // Jagged crackling lightning arcs wrapping around the dome latitude!
           const steps = 9;
@@ -1615,6 +1693,17 @@
           ctx.ellipse(cx, ly, lrx, lry, 0, a0, a0 + (isFire ? 2.85 : 2.45));
           ctx.stroke();
         }
+      }
+      // 6. Periodic outward 2.5D elliptical expansion pressure wave when Kaiten Expand is active!
+      if (isExpanded) {
+        const waveP = (rot.age * 1.8) % 1;
+        const wrScale = 0.95 + waveP * 0.29;
+        ctx.globalAlpha = (1 - waveP) * 0.65 * fade;
+        ctx.strokeStyle = isFire ? '#fb923c' : isThunder ? '#c084fc' : '#7dd3fc';
+        ctx.lineWidth = (4.2 * (1 - waveP) + 1.2) * wScale;
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY, rx * wrScale, ryBase * wrScale, 0, 0, TAU);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -2039,8 +2128,9 @@
       const variant = s.rotation.isFire ? 'fire' : s.rotation.isThunder ? 'thunder' : 'normal';
       const ref = reflectEnemyBulletsIn(s, owner.x, owner.y, s.rotation.radius, s.rotation.m, false, variant);
       if (ref > 0) {
-        s.rotation.charge = Math.min(12, s.rotation.charge + ref * 2);
-        s.rotation.radius = s.rotation.baseRadius * (1 + s.rotation.charge * 0.042);
+        const chargeCap = s.rotation.p.chargeCap || 12;
+        s.rotation.charge = Math.min(chargeCap, s.rotation.charge + ref * 2);
+        s.rotation.radius = computeRotationRadius(s.rotation);
       }
     }
     for (const w of s.airWalls) {
@@ -2094,6 +2184,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('neji-rotation', (player, move) => ({ 回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-fire-rotation', (player, move) => ({ 火遁回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-thunder-rotation', (player, move) => ({ 雷遁回天斬擊波次: profile(player, move).ticks }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-kaiten-expand', (player, move) => ({ 回天半徑倍率: Number(profile(player, move).sizeMul.toFixed(2)) }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-byakugan', (player, move) => ({ 白眼鎖定目標: profile(player, move).targets }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-vacuum-wall', (player, move) => ({ 破山擊波數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-wall', (player, move) => ({ 空壁掌合圍組數: profile(player, move).pairs }));
@@ -2145,6 +2236,9 @@
       }
       if (mode === 'neji-64palms' && s.domain) {
         return { label: `${s.domain.hitCount}掌`, fraction: 1 - s.domain.age / s.domain.life };
+      }
+      if (mode === 'neji-kaiten-expand') {
+        return { label: `半徑 ×${profile(owner, move).sizeMul.toFixed(2)}`, fraction: 0 };
       }
       if (mode === 'neji-byakugan') {
         return { label: s.byakugan.active ? '白眼開' : '待機', fraction: 0 };

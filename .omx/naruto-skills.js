@@ -814,6 +814,7 @@
     ['naruto-neji-rotation','八卦掌・回天','rotation',3,11.5,58,'【Lv.3 蓄能彈反護體】展開 3D 立體半球氣罩減傷 65%、被敵方投射物擊中時 180° 反射回敵人！擋住越多攻擊與子彈，回天球體就越轉越大，高速旋轉震飛周身敵潮並吸取經驗寶石！'],
     ['naruto-neji-fire-rotation','火遁・回天','fire-rotation',4,12.2,84,'【Lv.4 烈焰旋轉結界＋八卦炎陣】燃燒些許體力（血量 > 35% 時消耗 8%，不致死）化作 3D 烈焰半球高速旋轉，被敵彈擊中時反射成追蹤火球！旋轉灼燒周身敵潮，結束後於腳下殘留八卦炎陣持續焚燒！'],
     ['naruto-neji-thunder-rotation','雷遁・回天','thunder-rotation',5,13.0,88,'【Lv.5 高壓電漿結界＋麻痺反射】引導高壓雷屬性查克拉（血量 > 35% 時消耗 6%，不致死）化作 3D 藍紫電漿半球高速旋轉，被敵彈擊中時反射成連鎖雷電箭！旋轉期間高壓電擊並麻痺周身敵潮！'],
+    ['naruto-neji-kaiten-expand','回天膨脹','kaiten-expand',5,0,0,'【Lv.5 回天系列專屬巨大化】永久膨脹「八卦掌・回天」、「火遁・回天」、「雷遁・回天」（含極限回天）與殘留炎陣！回天基礎半徑擴大 +30%～+135%（吃數量卡每張額外 +10%），且旋轉期間持續向外動態膨脹、蓄能上限與持續時間全面提升，巨幅擴大彈反、震飛與吸寶範圍！'],
     ['naruto-neji-byakugan','白眼・經絡透視','byakugan',6,0,0,'【Lv.6 常駐開眼・經絡連鎖】學會即永久開啟白眼（360° 銀紫透視聲納掃描環），看穿敵人穴道弱點：暴擊率 +18%～42%、對已封穴敵人額外造成 +25%～65% 破防重擊，且每當 3 層封穴爆裂時自動連鎖震盪鄰近敵人！定期鎖定周遭威脅施加封穴減速（數量卡 +1 目標）；Lv.3 解鎖每局限 1 次瀕死「極限回天」保命！'],
     ['naruto-neji-vacuum-wall','柔拳・破山突進','vacuum-wall',7,9.4,255,'【Lv.7 近戰體術突進連擊】寧次化作高速殘影直接突進貼臉貫穿敵群，沿途雙掌連拍並於敵陣核心轟出近身重掌「八卦・破山突進！」震飛全場兼引爆封穴（數量卡 +1 次折返連突進）！'],
     ['naruto-neji-64palms','八卦・六十四掌','64palms',8,21.5,1950,'【Lv.8 終結奧義 → Lv.5 進化一百二十八掌】腳下展開正統翡翠綠八卦太極陣與八方卦象光柱封鎖敵群，寧次高速瞬步穿梭連點「二掌→四掌→八掌→十六掌→三十二掌→六十四掌！」（Lv.5 追加「一百二十八掌！！」），蓄力後終結一掌震飛全場並拉取所有經驗寶石！'],
@@ -824,22 +825,23 @@
       name,mode:'neji-'+key,icon:id,type:key==='byakugan'?'psychic':key==='fire-rotation'?'fire':key==='thunder-rotation'?'electric':'fighting',learnLevel,cd,dmg,
       range:key==='64palms'?360:key==='vacuum-wall'||key==='air-wall'?430:key==='air-palm'?170:270,
       radius:key==='64palms'?275:key==='air-wall'?155:key==='thunder-rotation'?126:key==='fire-rotation'?124:key==='rotation'?110:key==='vacuum-wall'?116:key==='air-palm'?155:92,
-      passive:true,autoCast:key!=='byakugan',
+      passive:true,autoCast:key!=='byakugan'&&key!=='kaiten-expand',
       ups:nejiUps.map((u,idx)=>({...u,t:
         key==='gentle-fist'?'柔拳掌波 +1、點穴破脈傷害大幅提升':
         key==='air-palm'?'近身八卦空掌三連擊威力與擊退大幅強化':
         key==='rotation'?'回天半徑、持續時間與彈反斬擊傷害提升':
         key==='fire-rotation'?'火遁回天半徑、旋轉灼燒與殘留八卦炎陣威力大幅提升':
         key==='thunder-rotation'?'雷遁回天半徑、旋轉高壓電擊與麻痺控場威力大幅提升':
+        key==='kaiten-expand'?(idx===3?'【Lv.5 極限膨脹】回天系列基礎半徑 +135%、旋轉動態膨脹 +28%、蓄能上限大幅解放':'回天系列基礎半徑、動態膨脹幅度、持續時間與蓄能上限大幅提升'):
         key==='byakugan'?(idx===1?'【Lv.3 覺醒】解鎖瀕死極限回天保命；暴擊率 +25%、經絡連鎖強化':'白眼暴擊率、移速、經絡連鎖與破穴掃描強化'):
         key==='vacuum-wall'?'破山擊氣浪波寬與威力提升；Lv.3 雙重破山浪':
         key==='air-wall'?'空壁掌夾擊範圍與對撞爆破大幅提升；Lv.3 追加四面合圍夾殺':
         (idx===3?'【Lv.5 終極進化】解鎖「八卦一百二十八掌！！」終結清屏':'翡翠綠八卦陣半徑與連掌爆發傷害大幅提升'),
-        m:key==='byakugan'?{}:{...u.m}
+        m:(key==='byakugan'||key==='kaiten-expand')?{}:{...u.m}
       })),
       source_url:nejiSource,desc:desc+' 學會即生效，不占主動槽。'
     };
-    kinds[design.mode]=key==='byakugan'?'buff':key==='rotation'||key==='fire-rotation'||key==='thunder-rotation'||key==='64palms'||key==='air-wall'?'aura':key==='air-palm'?'melee':'projectile';
+    kinds[design.mode]=(key==='byakugan'||key==='kaiten-expand')?'buff':key==='rotation'||key==='fire-rotation'||key==='thunder-rotation'||key==='64palms'||key==='air-wall'?'aura':key==='air-palm'?'melee':'projectile';
     if(key==='gentle-fist')profiles.push([30023,'neji',name,'Neji Hyuga','01_1668',{...design,count:2}]);
     else extra.push([id,[30023],design]);
     const nejiIcons={
@@ -848,6 +850,7 @@
       'rotation':['...kkkkkk...','.kkbbwwbbkk.','kbbwwbbwwbbk','kbwwbwwbwwbk','kbwbbwwbbwbk','kwwbwwwwbwwk','kwwbwwwwbwwk','kbwbbwwbbwbk','kbwwbwwbwwbk','kbbwwbbwwbbk','.kkbbwwbbkk.','...kkkkkk...'],
       'fire-rotation':['...kkkkkk...','.kkrooyorkk.','krooyyyoorkk','kroyywwyyork','kryywyywyyok','koyywwwwyyok','koyywwwwyyok','kryywyywyyok','kroyywwyyork','krooyyyoorkk','.kkrooyorkk.','...kkkkkk...'],
       'thunder-rotation':['...kkkkkk...','.kkveeyevkk.','kveeyyyeevk.','kvyewwyyevk.','kveywywyeek.','keeywwyyeek.','keeyyywyeek.','kveywywyeek.','kvyewwyyevk.','kveeyyyeevk.','.kkveeyevkk.','...kkkkkk...'],
+      'kaiten-expand':['kk...kk...kk','kyk.kyyk.kyk','.k.kbbbbk.k.','...kbwwbk...','..kbwyywbk..','k.kbwyywbk.k','k.kbwyywbk.k','..kbwyywbk..','...kbwwbk...','.k.kbbbbk.k.','kyk.kyyk.kyk','kk...kk...kk'],
       'byakugan':['............','..kkkkkkkk..','.kwwwwwwwwk.','kwwppppppwwk','kwppwwwwppwk','kwpwwppwwpwk','kwppwwwwppwk','kwwppppppwwk','.kwwwwwwwwk.','..kkkkkkkk..','............','............'],
       'vacuum-wall':['.....kkk....','...kkwwwk...','..kwwbbbkk..','.kwbbwwwbbk.','kwbbwwwwwbbk','kwbbwwwwwbbk','kwbbwwwwwbbk','.kwbbwwwbbk.','..kwwbbbkk..','...kkwwwk...','.....kkk....','............'],
       '64palms':['...kkkkkk...','.kkggkkggkk.','kggwggggwggk','kgkggwwggkgk','kgwggwwggwgk','kggwwggwwggk','kggwwggwwggk','kgwggwwggwgk','kgkggwwggkgk','kggwggggwggk','.kkggkkggkk.','...kkkkkk...'],
