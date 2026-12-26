@@ -1236,12 +1236,14 @@
     permanentUpgrades: {},
     timeline: [],
     events: [],
-    skills: {}, // { [id]: { casts, hits, damage } }
+    skills: {}, // { [id]: { casts, hits, damage, rawDamage } }
+    effectiveDmgTotal: 0,
     damageTakenTotal: 0,
     damageTakenCount: 0,
     minHpRatio: 1,
     lastSampleT: -99,
     lastSampleDmg: 0,
+    lastSampleEffDmg: 0,
     lastCheckpointWall: 0,
     finalSent: false,
     deathContext: null,
@@ -1277,11 +1279,13 @@
     telemetry.timeline = [];
     telemetry.events = [];
     telemetry.skills = {};
+    telemetry.effectiveDmgTotal = 0;
     telemetry.damageTakenTotal = 0;
     telemetry.damageTakenCount = 0;
     telemetry.minHpRatio = 1;
     telemetry.lastSampleT = -99;
     telemetry.lastSampleDmg = 0;
+    telemetry.lastSampleEffDmg = 0;
     telemetry.lastCheckpointWall = performance.now();
     telemetry.finalSent = false;
     telemetry.deathContext = null;
@@ -1311,7 +1315,7 @@
 
   function ensureSkillStat(id) {
     const k = id || 'other';
-    if (!telemetry.skills[k]) telemetry.skills[k] = { casts: 0, hits: 0, damage: 0 };
+    if (!telemetry.skills[k]) telemetry.skills[k] = { casts: 0, hits: 0, damage: 0, rawDamage: 0 };
     return telemetry.skills[k];
   }
 
@@ -1322,13 +1326,18 @@
     if (G.Enemy && G.Enemy.prototype && G.Enemy.prototype.hurt) {
       const origEnemyHurt = G.Enemy.prototype.hurt;
       G.Enemy.prototype.hurt = function(...args) {
-        const hpBefore = this.hp;
+        const hpBefore = Math.max(0, this.hp);
         const res = origEnemyHurt.apply(this, args);
-        if (args[6] === G.Game.player) {
-          const loss = Math.max(0, hpBefore - this.hp);
+        const attacker = args[6];
+        if (attacker === G.Game.player || (G.SelfClones?.isActor && G.SelfClones.isActor(attacker))) {
+          const hpAfter = Math.max(0, this.hp);
+          const effLoss = Math.max(0, hpBefore - hpAfter);
+          const rawLoss = Math.max(0, Number(args[0]) || 0);
+          telemetry.effectiveDmgTotal += effLoss;
           const s = ensureSkillStat(args[7]);
           s.hits++;
-          s.damage += loss;
+          s.damage += effLoss;
+          s.rawDamage = (s.rawDamage || 0) + rawLoss;
         }
         return res;
       };
@@ -1415,9 +1424,12 @@
 
     const dt = Math.max(0.1, bb.time - (telemetry.lastSampleT < 0 ? 0 : telemetry.lastSampleT));
     const dmgNow = bb.p.dmgDealt || 0;
-    const dpsWindow = +((dmgNow - telemetry.lastSampleDmg) / dt).toFixed(1);
+    const effNow = telemetry.effectiveDmgTotal || 0;
+    const rawDpsWindow = +((dmgNow - telemetry.lastSampleDmg) / dt).toFixed(1);
+    const effDpsWindow = +((effNow - telemetry.lastSampleEffDmg) / dt).toFixed(1);
     telemetry.lastSampleT = bb.time;
     telemetry.lastSampleDmg = dmgNow;
+    telemetry.lastSampleEffDmg = effNow;
     if (bb.hpRatio < telemetry.minHpRatio) telemetry.minHpRatio = +bb.hpRatio.toFixed(3);
 
     telemetry.timeline.push({
@@ -1428,7 +1440,10 @@
       hpRatio: +bb.hpRatio.toFixed(3),
       kills: bb.p.kills || 0,
       dmgDealt: Math.round(dmgNow),
-      dpsWindow,
+      effDmgDealt: Math.round(effNow),
+      dpsWindow: effDpsWindow,
+      effDpsWindow,
+      rawDpsWindow,
       enemiesNear: bb.enemies.length,
       bossAlive: !!(G.EnemyMgr && G.EnemyMgr.bossAlive && G.EnemyMgr.bossAlive()),
       projectilesNear: bb.projectiles.length,
@@ -1456,6 +1471,7 @@
         casts: v.casts,
         hits: v.hits,
         damage: Math.round(v.damage),
+        rawDamage: Math.round(v.rawDamage || 0),
         damageSharePct: +(v.damage / totalSkillDmg * 100).toFixed(1),
         finalRank: moveRankById[id] || 0
       };
@@ -1491,7 +1507,11 @@
         minHpRatio: +telemetry.minHpRatio.toFixed(3),
         kills: p ? (p.kills || 0) : 0,
         dmgDealt,
+        rawDmgDealt: dmgDealt,
+        effectiveDmgDealt: Math.round(telemetry.effectiveDmgTotal),
+        overkillRatio: +(dmgDealt / Math.max(1, telemetry.effectiveDmgTotal)).toFixed(2),
         avgDps: t > 0.5 ? +(dmgDealt / t).toFixed(1) : 0,
+        avgEffDps: t > 0.5 ? +(telemetry.effectiveDmgTotal / t).toFixed(1) : 0,
         damageTakenTotal: Math.round(telemetry.damageTakenTotal),
         damageTakenCount: telemetry.damageTakenCount,
         moves: p && p.moves ? p.moves.map(m => ({ id: m.id, rank: m.lvl, passive: !!m.passive })) : []

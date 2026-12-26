@@ -26,6 +26,7 @@
     'neji-thunder-rotation',
     'neji-kaiten-expand',
     'neji-kaiten-extend',
+    'neji-auto-kaiten',
   ]);
 
   const states = new Map();
@@ -118,6 +119,7 @@
         byakugan: { active: false, lastLvl: 0, dmgMul: 1, sealedBonus: 0, scanT: 1.4, saveUsed: false },
         kaitenExpand: { active: false, lastLvl: 0, sizeMul: 1, growBonus: 0, chargeStep: 0.042, chargeCap: 12, durBonus: 0 },
         kaitenExtend: { active: false, lastLvl: 0, durAdd: 0, extraTicks: 0, ringAdd: 0 },
+        autoKaiten: { active: false, lastLvl: 0, charges: 0, maxCharges: 0, regenT: 0, regenSec: 10 },
         spdApplied: 0,
         critApplied: 0,
         invulnUntil: 0,
@@ -174,6 +176,118 @@
     };
   }
 
+  function autoKaitenStats(a) {
+    const mAuto = moveByMode(a, 'neji-auto-kaiten');
+    if (!mAuto) {
+      return { active: false, L: 0, Q: 0, maxCharges: 0, regenSec: 10, duration: 1.0 };
+    }
+    const L = rank(mAuto);
+    const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
+    const cdMul = a?.cdMul ?? 1;
+    const maxCharges = Math.min(8, L + Q);
+    const regenSec = Math.max(4.5, Number(((10.0 - (L - 1) * 0.6) * cdMul).toFixed(2)));
+    const ext = kaitenExtendStats(a);
+    const duration = Math.min(2.2, Number((1.0 + ext.durAdd * 0.35).toFixed(2)));
+    return { active: true, L, Q, maxCharges, regenSec, duration };
+  }
+
+  function hasIncomingProjectileThreat(owner) {
+    const projAll = G.Projectiles?.all?.();
+    if (!projAll || !projAll.length) return false;
+    const or = owner.r || 12;
+    for (const b of projAll) {
+      if (!b || b.friendly !== false || b.unblockable || b.guardUnblockable || b.uninterceptable ||
+          b.hazard || b.laser || b.beam || b.ground || b.orb) continue;
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+      const br = Math.max(0, b.r || 6);
+      const d = dist(owner.x, owner.y, b.x, b.y);
+      if (d <= or + br + 24) return true;
+      if (d > 155) continue;
+      const vx = b.vx || 0, vy = b.vy || 0;
+      const v2 = vx * vx + vy * vy;
+      if (v2 > 1) {
+        const rx = owner.x - b.x, ry = owner.y - b.y;
+        const dot = rx * vx + ry * vy;
+        if (dot > 0) {
+          const tClosest = clamp(dot / v2, 0, 0.30);
+          const cx = b.x + vx * tClosest, cy = b.y + vy * tClosest;
+          if (dist(cx, cy, owner.x, owner.y) <= or + br + 22) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function syncAutoKaiten(s, mAuto, dt) {
+    if (!mAuto) return;
+    const ak = autoKaitenStats(s.owner);
+    const stateAK = s.autoKaiten;
+    const prevLvl = stateAK.lastLvl;
+    stateAK.active = ak.active;
+    stateAK.maxCharges = ak.maxCharges;
+    stateAK.regenSec = ak.regenSec;
+    mAuto.t = 0;
+    if (prevLvl === 0 && ak.L > 0) {
+      stateAK.lastLvl = ak.L;
+      stateAK.charges = ak.maxCharges;
+      stateAK.regenT = 0;
+      if (G.FX?.dmgText && !isSelfClone(s.owner)) {
+        G.FX.dmgText(s.owner.x, s.owner.y - 76, `自動回天系統就緒！（${stateAK.charges}/${stateAK.maxCharges}）`, '#38bdf8');
+      }
+      playSfxThrottled(s, 'level', 0.3);
+      return;
+    }
+    if (ak.L > prevLvl) {
+      stateAK.lastLvl = ak.L;
+      stateAK.charges = Math.min(ak.maxCharges, stateAK.charges + (ak.L - prevLvl));
+      if (G.FX?.dmgText && !isSelfClone(s.owner)) {
+        G.FX.dmgText(s.owner.x, s.owner.y - 76, `自動回天上限 ${stateAK.maxCharges} 張！`, '#38bdf8');
+      }
+      playSfxThrottled(s, 'level', 0.3);
+    }
+    if (stateAK.charges > ak.maxCharges) stateAK.charges = ak.maxCharges;
+    if (stateAK.charges < ak.maxCharges) {
+      if (dt > 0) {
+        stateAK.regenT += dt;
+        while (stateAK.regenT >= ak.regenSec && stateAK.charges < ak.maxCharges) {
+          stateAK.regenT -= ak.regenSec;
+          stateAK.charges++;
+          spawnSpark(s, s.owner.x, s.owner.y - 16, '#7dd3fc', 6);
+          if (G.FX?.dmgText && !isSelfClone(s.owner)) {
+            G.FX.dmgText(s.owner.x, s.owner.y - 64, `回天卡 +1（${stateAK.charges}/${ak.maxCharges}）`, '#7dd3fc');
+          }
+        }
+      }
+    } else {
+      stateAK.regenT = 0;
+    }
+  }
+
+  function castAutoKaiten(s, mAuto) {
+    if (s.rotation || s.autoKaiten.charges < 1) return false;
+    const ak = autoKaitenStats(s.owner);
+    s.autoKaiten.charges = Math.max(0, s.autoKaiten.charges - 1);
+    const rotMove = moveByMode(s.owner, 'neji-rotation');
+    const baseP = profile(s.owner, rotMove || 'neji-rotation');
+    const dur = ak.duration;
+    const ticks = Math.max(3, Math.round(dur / 0.34));
+    s.rotation = {
+      m: rotMove || mAuto,
+      p: { ...baseP, duration: dur, ticks },
+      age: 0, ttl: dur, baseRadius: baseP.radius, radius: baseP.radius, charge: 0,
+      tickInterval: dur / Math.max(3, ticks), nextTick: 0.05,
+      isSave: false, isFire: false, isThunder: false, isAuto: true,
+      captured: [], lastCaptureTxtAt: -99,
+    };
+    setPose(s, 'rotation', dur, 0);
+    if (G.FX?.dmgText && !isSelfClone(s.owner)) {
+      G.FX.dmgText(s.owner.x, s.owner.y - 68, `自動回天！（剩 ${s.autoKaiten.charges}/${s.autoKaiten.maxCharges}）`, '#38bdf8');
+    }
+    spawnSpark(s, s.owner.x, s.owner.y, '#7dd3fc', 8);
+    playSfxThrottled(s, 'boom', 0.16);
+    return true;
+  }
+
   function computeRotationRadius(rot) {
     const growFrac = clamp(rot.age / Math.max(0.1, rot.ttl), 0, 1);
     const dynamicGrow = 1 + growFrac * (rot.p.growBonus || 0);
@@ -221,6 +335,15 @@
       return {
         kind: 'kaitenExtend', cd: 0,
         ...ext,
+        L: rank(m),
+        Q,
+      };
+    }
+    if (mode === 'neji-auto-kaiten') {
+      const ak = autoKaitenStats(a);
+      return {
+        kind: 'autoKaiten', cd: 0,
+        ...ak,
         L: rank(m),
         Q,
       };
@@ -942,6 +1065,9 @@
         playSfxThrottled(s, 'level', 0.3);
       }
     }
+
+    const mAutoKaiten = moveByMode(owner, 'neji-auto-kaiten');
+    if (mAutoKaiten) syncAutoKaiten(s, mAutoKaiten, dt);
 
     const mBya = moveByMode(owner, 'neji-byakugan');
     if (mBya) {
@@ -1923,6 +2049,42 @@
       ctx.restore();
     }
 
+    // 3a. Auto-Kaiten Charge Card pips above Neji's head when Auto-Kaiten system is active!
+    if (s.autoKaiten.active && s.autoKaiten.maxCharges > 0) {
+      const ak = s.autoKaiten;
+      const total = ak.maxCharges;
+      const spacing = 10;
+      const startX = s.owner.x - ((total - 1) * spacing) * 0.5;
+      const py = s.owner.y - 46;
+      ctx.save();
+      for (let i = 0; i < total; i++) {
+        const px = startX + i * spacing;
+        const filled = i < ak.charges;
+        const recharging = i === ak.charges && ak.regenSec > 0;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.6, 0, TAU);
+        ctx.fillStyle = filled ? '#38bdf8' : 'rgba(15, 23, 42, 0.55)';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = filled ? '#e0f2fe' : 'rgba(125, 211, 252, 0.42)';
+        ctx.stroke();
+        if (filled) {
+          ctx.beginPath();
+          ctx.arc(px - 0.8, py - 0.8, 1.3, 0, TAU);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+        } else if (recharging && ak.regenT > 0) {
+          const frac = clamp(ak.regenT / ak.regenSec, 0, 1);
+          ctx.beginPath();
+          ctx.arc(px, py, 4.4, -Math.PI * 0.5, -Math.PI * 0.5 + frac * TAU);
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     // 3a. Instant Execution "破!" Reticle on low-HP executable targets + Flash Execution Impact!
     for (const e of enemiesIn(s.owner.x, s.owner.y, 260)) {
       if (!isExecutable(s, e)) continue;
@@ -2357,6 +2519,15 @@
     if (!valid(owner) || G.Game?.state !== 'playing' || owner.frozen) return;
     const s = stateFor(owner);
     if (!s) return;
+    if (!s.rotation) {
+      const mAuto = moveByMode(owner, 'neji-auto-kaiten');
+      if (mAuto) {
+        syncAutoKaiten(s, mAuto, 0);
+        if (s.autoKaiten.charges >= 1 && hasIncomingProjectileThreat(owner)) {
+          castAutoKaiten(s, mAuto);
+        }
+      }
+    }
     if (s.rotation) {
       const variant = s.rotation.isFire ? 'fire' : s.rotation.isThunder ? 'thunder' : 'normal';
       const ref = reflectEnemyBulletsIn(s, owner.x, owner.y, s.rotation.radius, s.rotation.m, false, variant, s.rotation);
@@ -2419,6 +2590,7 @@
     G.JujutsuGrowth.registerQuantityConsumer('neji-thunder-rotation', (player, move) => ({ 雷遁回天斬擊波次: profile(player, move).ticks }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-kaiten-expand', (player, move) => ({ 回天半徑倍率: Number(profile(player, move).sizeMul.toFixed(2)) }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-kaiten-extend', (player, move) => ({ 回天延長秒數: Number(profile(player, move).durAdd.toFixed(2)) }));
+    G.JujutsuGrowth.registerQuantityConsumer('neji-auto-kaiten', (player, move) => ({ 自動回天卡上限: profile(player, move).maxCharges }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-byakugan', (player, move) => ({ 白眼鎖定目標: profile(player, move).targets }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-vacuum-wall', (player, move) => ({ 破山擊波數: profile(player, move).count }));
     G.JujutsuGrowth.registerQuantityConsumer('neji-air-wall', (player, move) => ({ 空壁掌合圍組數: profile(player, move).pairs }));
@@ -2479,6 +2651,13 @@
       }
       if (mode === 'neji-kaiten-extend') {
         return { label: `延時 +${profile(owner, move).durAdd.toFixed(1)}s`, fraction: 0 };
+      }
+      if (mode === 'neji-auto-kaiten') {
+        const ak = s.autoKaiten;
+        if (!ak.active) return { label: '待機', fraction: 0 };
+        if (ak.charges >= ak.maxCharges) return { label: `卡 ${ak.charges}/${ak.maxCharges}`, fraction: 0 };
+        const rem = Math.max(0, ak.regenSec - ak.regenT);
+        return { label: `卡 ${ak.charges}/${ak.maxCharges} ${rem.toFixed(0)}s`, fraction: clamp(1 - ak.regenT / Math.max(0.1, ak.regenSec), 0, 1) };
       }
       if (mode === 'neji-byakugan') {
         return { label: s.byakugan.active ? '白眼開' : '待機', fraction: 0 };

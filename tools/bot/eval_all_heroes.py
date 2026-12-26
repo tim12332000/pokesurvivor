@@ -70,7 +70,7 @@ def evaluate_run(d: dict, extra: dict) -> dict:
     tl = d.get('timeline') or []
     s = d.get('summary') or {}
     t_sec = max(1.0, float(s.get('time', 0) or 1.0))
-    dps_vals = [p.get('dpsWindow', 0) for p in tl if p.get('t', 0) >= 10]
+    dps_vals = [p.get('effDpsWindow', p.get('dpsWindow', 0)) for p in tl if p.get('t', 0) >= 10]
     if len(dps_vals) < 5:
         mean_dps = std_dps = peak_dps = cv = peak_ratio = gap_cv = accel = total = 0.0
         b_cnt = max_kill_2s = 0
@@ -83,19 +83,20 @@ def evaluate_run(d: dict, extra: dict) -> dict:
         thresh = max(450.0, mean_dps * 2.0)
         bursts, last_bt = [], -99.0
         for p in tl:
-            if p.get('dpsWindow', 0) >= thresh and p['t'] - last_bt >= 6.0:
-                bursts.append((p['t'], p['dpsWindow']))
+            w_dps = p.get('effDpsWindow', p.get('dpsWindow', 0))
+            if w_dps >= thresh and p['t'] - last_bt >= 6.0:
+                bursts.append((p['t'], w_dps))
                 last_bt = p['t']
         gaps = [bursts[i][0] - bursts[i - 1][0] for i in range(1, len(bursts))]
         gap_cv = (statistics.stdev(gaps) / statistics.mean(gaps)) if len(gaps) >= 2 and statistics.mean(gaps) > 0 else 0.0
         kill_deltas = [max(0, tl[i]['kills'] - tl[i - 1]['kills']) for i in range(1, len(tl))]
         max_kill_2s = max(kill_deltas) if kill_deltas else 0
-        early = [p['dpsWindow'] for p in tl if 20 <= p['t'] <= 70]
-        late = [p['dpsWindow'] for p in tl if 120 <= p['t'] <= 185]
+        early = [p.get('effDpsWindow', p.get('dpsWindow', 0)) for p in tl if 20 <= p['t'] <= 70]
+        late = [p.get('effDpsWindow', p.get('dpsWindow', 0)) for p in tl if 120 <= p['t'] <= 185]
         early_m = statistics.mean(early) if early else 1.0
         late_m = statistics.mean(late) if late else 0.0
         accel = late_m / max(20.0, early_m)
-        s_peak = min(28.0, math.log10(max(10.0, peak_dps)) / math.log10(18000.0) * 28.0)
+        s_peak = min(28.0, math.log10(max(10.0, peak_dps)) / math.log10(12000.0) * 28.0)
         s_contrast = min(14.0, peak_ratio / 12.0 * 14.0) + min(10.0, cv / 2.6 * 10.0)
         b_cnt = len(bursts)
         b_fit = 1.0 if 3 <= b_cnt <= 9 else (b_cnt / 3.0 if b_cnt < 3 else max(0.4, 1.0 - (b_cnt - 9) * 0.08))
@@ -113,6 +114,10 @@ def evaluate_run(d: dict, extra: dict) -> dict:
     sfx_per_sec = {k: round(v / t_sec, 2) for k, v in top_sfx}
     max_sfx_rate = max(sfx_per_sec.values()) if sfx_per_sec else 0.0
 
+    eff_dmg = round(s.get('effectiveDmgDealt', s.get('dmgDealt', 0)) or 0)
+    raw_dmg = round(s.get('rawDmgDealt', s.get('dmgDealt', 0)) or 0)
+    overkill = round(raw_dmg / max(1, eff_dmg), 2) if eff_dmg > 0 else 1.0
+
     return {
         'score': total,
         'peakDps': round(peak_dps),
@@ -126,7 +131,9 @@ def evaluate_run(d: dict, extra: dict) -> dict:
         'time': round(t_sec, 1),
         'lv': int(s.get('level', 0) or 0),
         'kills': int(s.get('kills', 0) or 0),
-        'dmg': round(s.get('dmgDealt', 0) or 0),
+        'dmg': eff_dmg,
+        'rawDmg': raw_dmg,
+        'overkillRatio': overkill,
         'dead': bool(s.get('dead', False)),
         'minHp': round((s.get('minHpRatio', 0) or 0) * 100),
         'dmgTakenCount': int(s.get('damageTakenCount', 0) or 0),
@@ -278,8 +285,16 @@ def detect_flags(r: dict) -> list[dict]:
         flags.append({'level': 'warn', 'text': f'輸出太平({r["peakRatio"]}x)'})
     if r['topSkillShare'] >= 65.0:
         flags.append({'level': 'warn', 'text': f'單招獨大({r["topSkillShare"]}%)'})
-    if r.get('firstBossTTK') is not None and r['firstBossTTK'] < 4.0:
+    if r.get('minBossTTK') is not None and r['minBossTTK'] < 4.0:
+        flags.append({'level': 'warn', 'text': f'單場秒王({r["minBossTTK"]}s)'})
+    elif r.get('firstBossTTK') is not None and r['firstBossTTK'] < 4.0:
         flags.append({'level': 'warn', 'text': f'首王秒殺({r["firstBossTTK"]}s)'})
+    if r.get('firstBossTTK') is not None and r['firstBossTTK'] > 25.0:
+        flags.append({'level': 'warn', 'text': f'首王偏慢({r["firstBossTTK"]}s)'})
+    if r.get('overkillRatio', 1.0) >= 2.5:
+        flags.append({'level': 'warn', 'text': f'溢傷膨脹({r["overkillRatio"]}x)'})
+    if r.get('meanDps', 0) >= 2200:
+        flags.append({'level': 'warn', 'text': f'有效DPS過高({r["meanDps"]})'})
     if not flags:
         flags.append({'level': 'ok', 'text': '全部健康'})
     return flags
@@ -291,6 +306,7 @@ def aggregate_hero(dex: int, runs: list[dict]) -> dict:
     rep = max(runs, key=lambda r: r['score'])
     ttks = [r['firstBossTTK'] for r in runs if r.get('firstBossTTK') is not None]
     avg_ttk = round(statistics.mean(ttks), 1) if ttks else None
+    min_ttk = round(min(ttks), 1) if ttks else None
     row = {
         'dex': dex,
         'name': HERO_MAP.get(dex, f'dex{dex}'),
@@ -308,6 +324,8 @@ def aggregate_hero(dex: int, runs: list[dict]) -> dict:
         'lv': round(avg('lv'), 1),
         'kills': round(avg('kills')),
         'dmg': round(avg('dmg')),
+        'rawDmg': round(avg('rawDmg')),
+        'overkillRatio': round(avg('overkillRatio'), 2),
         'minHp': round(avg('minHp')),
         'deadRate': round(sum(1 for r in runs if r['dead']) / len(runs), 2),
         'topSkillShare': round(avg('topSkillShare'), 1),
@@ -316,6 +334,7 @@ def aggregate_hero(dex: int, runs: list[dict]) -> dict:
         'maxSfxRate': round(max(r['maxSfxRate'] for r in runs), 2),
         'walkRatioPct': round(avg('walkRatioPct'), 1),
         'firstBossTTK': avg_ttk,
+        'minBossTTK': min_ttk,
         'topSkills': rep['topSkills'],
         'sfxPerSec': rep['sfxPerSec'],
         'errors': all_errors,
@@ -389,7 +408,7 @@ def build_html(rows: list[dict], meta: dict) -> str:
           <th>#</th>
           <th data-sort="name">角色</th>
           <th data-sort="score">多巴胺 ▼</th>
-          <th data-sort="peakDps">峰值DPS</th>
+          <th data-sort="peakDps">峰值有效DPS</th>
           <th data-sort="peakRatio">爆發倍數</th>
           <th data-sort="cv">波動CV</th>
           <th data-sort="bursts">大獎波</th>
@@ -473,7 +492,7 @@ function render() {{
         <td>${{r.maxKill2s}}</td>
         <td>${{r.accel}}×</td>
         <td>${{r.minHp}}%</td>
-        <td>${{r.firstBossTTK != null ? r.firstBossTTK + 's' : '—'}}</td>
+        <td>${{r.firstBossTTK != null ? r.firstBossTTK + 's' + (r.minBossTTK != null ? ' (' + r.minBossTTK + 's)' : '') : '—'}}</td>
         <td>${{r.topSkillShare}}%</td>
         <td>${{r.walkRatioPct}}%</td>
         <td>${{r.maxCastRate}}</td>
@@ -482,7 +501,7 @@ function render() {{
       <tr class="detail ${{open}}" data-detail="${{r.dex}}">
         <td colspan="16">
           <div class="detail-box">
-            <div><b>時間</b> ${{r.time}}s · <b>等級</b> Lv.${{r.lv}} · <b>擊殺</b> ${{r.kills}} · <b>總傷</b> ${{r.dmg.toLocaleString()}} · <b>陣亡率</b> ${{Math.round(r.deadRate*100)}}% · <b>音效(/s)</b> ${{sfxStr}}</div>
+            <div><b>時間</b> ${{r.time}}s · <b>等級</b> Lv.${{r.lv}} · <b>擊殺</b> ${{r.kills}} · <b>有效總傷</b> ${{r.dmg.toLocaleString()}} · <b>帳面總傷</b> ${{(r.rawDmg||r.dmg).toLocaleString()}} · <b>溢傷倍數</b> ${{(r.overkillRatio||1).toFixed(2)}}× · <b>陣亡率</b> ${{Math.round(r.deadRate*100)}}% · <b>音效(/s)</b> ${{sfxStr}}</div>
             <div class="bars">${{bars}}</div>
           </div>
         </td>
@@ -577,9 +596,9 @@ def main():
     print(f'\n=== DONE in {wall_total}s ===', flush=True)
     for i, r in enumerate(rows, 1):
         fl = ', '.join(f['text'] for f in r['flags'])
-        ttk_s = f'{r["firstBossTTK"]:4.1f}s' if r.get("firstBossTTK") is not None else '  —  '
+        ttk_s = f'{r["firstBossTTK"]:4.1f}s(min {r["minBossTTK"]:.1f}s)' if r.get("firstBossTTK") is not None else '  —  '
         print(
-            f'{i:2d}. {r["name"]:10s} | 多巴胺={r["score"]:5.1f} | 峰值={r["peakDps"]:5d} ({r["peakRatio"]:4.1f}x) | CV={r["cv"]:.2f} | 首王={ttk_s} | 2s清={r["maxKill2s"]:4.1f} | 膨脹={r["accel"]:4.1f}x | 最低血={r["minHp"]:3d}% | 最高招={r["topSkillShare"]:4.1f}% | Walk={r["walkRatioPct"]:5.1f}% | [{fl}]',
+            f'{i:2d}. {r["name"]:10s} | 多巴胺={r["score"]:5.1f} | 有效總傷={r["dmg"]:7d} (帳面 {r["rawDmg"]:7d}, 溢傷 {r["overkillRatio"]:.2f}x) | 峰值={r["peakDps"]:5d} ({r["peakRatio"]:4.1f}x) | CV={r["cv"]:.2f} | 首王={ttk_s} | 2s清={r["maxKill2s"]:4.1f} | 膨脹={r["accel"]:4.1f}x | 最低血={r["minHp"]:3d}% | 最高招={r["topSkillShare"]:4.1f}% | Walk={r["walkRatioPct"]:5.1f}% | [{fl}]',
             flush=True,
         )
     print(f'HTML_REPORT: {out_path}', flush=True)
