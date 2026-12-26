@@ -247,6 +247,7 @@
       if (seen || this.dead) this.anim.update(dt);
       if (this.flash > 0) this.flash -= dt;
       if (this.dead) { this.fade -= dt; return; }
+      if (!this.remote && this.hp <= 0) { this.die(); return; }
       if (this.shiny && seen) {
         this.sparkT -= dt;
         if (this.sparkT <= 0) {
@@ -890,7 +891,7 @@
 
     function separate(dt) {
       for (const e of list) {
-        if (e.dead || G.NarutoLee?.bound?.(e) || G.NarutoKimimaro?.held?.(e) || G.NarutoTemari?.held?.(e) || G.NarutoTemari?.pushed?.(e) || G.JujutsuYuta?.stopped?.(e) || G.LF2Freeze?.stopped?.(e) || G.LF2Firzen?.stopped?.(e) || G.NarutoShikamaru?.held?.(e)) continue;
+        if (e.dead || G.NarutoLee?.bound?.(e) || G.NarutoKimimaro?.held?.(e) || G.NarutoTemari?.held?.(e) || G.NarutoTemari?.pushed?.(e) || G.JujutsuYuta?.stopped?.(e) || G.LF2Freeze?.stopped?.(e) || G.LF2Firzen?.stopped?.(e) || G.NarutoShikamaru?.held?.(e) || G.NarutoNeji?.stopped?.(e)) continue;
         const cx = Math.floor(e.x / CELL), cy = Math.floor(e.y / CELL);
         let px = 0, py = 0, n = 0;
         for (let j = -1; j <= 1; j++) {
@@ -976,7 +977,7 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, false);
           continue;
         }
-        if (e.boss || e.shiny || G.Rift.inArena || G.NarutoTemari?.held?.(e) || G.NarutoTemari?.pushed?.(e) || G.JujutsuYuta?.stopped?.(e) || G.LF2Freeze?.stopped?.(e) || G.LF2Firzen?.stopped?.(e) || G.NarutoShikamaru?.held?.(e)) continue;
+        if (e.boss || e.shiny || G.Rift.inArena || G.NarutoTemari?.held?.(e) || G.NarutoTemari?.pushed?.(e) || G.JujutsuYuta?.stopped?.(e) || G.LF2Freeze?.stopped?.(e) || G.LF2Firzen?.stopped?.(e) || G.NarutoShikamaru?.held?.(e) || G.NarutoNeji?.stopped?.(e)) continue;
         // Rezagados: los que se quedan atrás mientras corres y llevan un rato
         // FUERA DE LA VISTA (de todos) vuelven a salir por delante de ti. Así
         // no se puede huir sin más, y nunca desaparece uno que estés viendo.
