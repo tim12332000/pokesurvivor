@@ -506,6 +506,7 @@
     const meleeMul = dist(owner.x, owner.y, enemy.x, enemy.y) <= 165 ? 1.15 : 1;
     const crit = owner.critChance > 0 && Math.random() < owner.critChance;
     const dmg = rawDmg * bossScale * byaMul * sealedMul * meleeMul * typeK * weatherK * (crit ? 1.5 : 1);
+    if (!Number.isFinite(dmg) || dmg <= 0) return 0;
     const dx = enemy.x - srcX, dy = enemy.y - srcY;
     const k = strong ? Math.min(22, knock * 0.25) : knock;
     enemy.hurt(dmg, color, dx, dy, k, crit ? 'crit' : G.Types?.label?.(typeK), owner, moveId);
@@ -1430,10 +1431,16 @@
             const raw = Math.max(4, sh.perHitDmg);
             const applied = isStrongEnemy(e) ? raw : Math.min(raw, Math.max(0, e.hp - 1));
             if (applied > 0.5) {
-              e.hp = Math.max(isStrongEnemy(e) ? 0 : 1, e.hp - applied);
-              owner.dmgDealt = (owner.dmgDealt || 0) + applied;
-              owner.onDealt?.(applied);
-              if (e.flash !== undefined) e.flash = 0.06;
+              if (isStrongEnemy(e) && e.hp - applied <= 0) {
+                e.hurt(applied, '#fde047', e.x - dom.x, e.y - dom.y, 0, null, owner, dom.m.id);
+                owner.dmgDealt = (owner.dmgDealt || 0) + applied;
+                owner.onDealt?.(applied);
+              } else {
+                e.hp = Math.max(1, e.hp - applied);
+                owner.dmgDealt = (owner.dmgDealt || 0) + applied;
+                owner.onDealt?.(applied);
+                if (e.flash !== undefined) e.flash = 0.06;
+              }
             }
             s.marks.set(e, { stacks: Math.min(2, (s.marks.get(e)?.stacks || 0) + 1), until: s.clock + 4.5 });
             // Authentic MapleStory-style damage tower: vertical step + alternating zigzag + crit shake + per-digit wave!
