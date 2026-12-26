@@ -285,7 +285,7 @@
         } else if (le.slow) terrainMul = le.slow < 0.5 ? 0.45 : 0.55;
       }
 
-      if (G.JujutsuYuta?.stopped?.(this) || G.LF2Freeze?.stopped?.(this) || G.LF2Firzen?.stopped?.(this) || G.NarutoShikamaru?.stopped?.(this)) {
+      if (G.JujutsuYuta?.stopped?.(this) || G.LF2Freeze?.stopped?.(this) || G.LF2Firzen?.stopped?.(this) || G.NarutoShikamaru?.stopped?.(this) || G.NarutoNeji?.stopped?.(this)) {
         this._yutaSpeechStopped = true;
         this.kx *= Math.pow(0.0015, dt); this.ky *= Math.pow(0.0015, dt);
         if (this.shieldT > 0 && (this.shieldT -= dt) <= 0) this.shield = 0;

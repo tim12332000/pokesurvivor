@@ -104,6 +104,7 @@
         airWalls: [],     // Lv.9 Eight Trigrams Vacuum Wall Palm (symmetrical crushing chakra walls!)
         fireRings: [],    // Fire Release: Kaiten lingering ground Bagua flame rings!
         burns: new Map(), // enemy -> { dps, until, nextTick, moveId }
+        paralyses: new Map(), // enemy -> { until, bossImmUntil }
         lightningBolts: [], // Thunder Release: Kaiten chain lightning bolts & sky thunder strikes!
         scanRings: [],    // Byakugan 360-degree emerald/lavender sonar scan rings
         chainArcs: [],    // Byakugan Tenketsu chain rupture arcs between sealed enemies
@@ -371,8 +372,9 @@
         cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
         duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
         radius: Math.min(400, Math.round([88, 98, 108, 118, 128][L - 1] * exp.sizeMul)),
-        tickDmg: [74, 95, 122, 154, 195][L - 1] * atk,
-        burnDps: [42, 56, 74, 96, 124][L - 1] * atk,
+        tickDmg: [22, 29, 37, 46, 59][L - 1] * atk,
+        burnDps: [56, 74, 96, 124, 160][L - 1] * atk,
+        burnDur: 5.0,
         ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1] + ext.ringAdd,
         dr: 0,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
@@ -387,7 +389,8 @@
         cd: Math.max(7.6, (13.0 - (L - 1) * 0.48) * cdMul),
         duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
         radius: Math.min(400, Math.round([92, 102, 112, 122, 134][L - 1] * exp.sizeMul)),
-        tickDmg: [78, 100, 128, 162, 206][L - 1] * atk,
+        tickDmg: [8, 10, 13, 16, 21][L - 1] * atk,
+        paralyzeDur: 3.0,
         dr: 0,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
@@ -433,10 +436,10 @@
       kind: 'palms64', L, Q,
       is128: L >= 5,
       cd: Math.max(14.5, (21.5 - (L - 1) * 0.75) * cdMul),
-      radius: [380, 415, 450, 490, 535][L - 1],
+      radius: [266, 290, 315, 343, 374][L - 1],
       beatDmg: [13, 18, 23, 30, 38][L - 1] * atk,
       finisherDmg: [1120, 1450, 1860, 2350, 2940][L - 1] * atk,
-      range: 440,
+      range: 310,
     };
   }
 
@@ -579,15 +582,42 @@
     return true;
   }
 
-  function applyBurn(s, enemy, dps, duration = 2.6, moveId = 'naruto-neji-fire-rotation') {
+  function applyBurn(s, enemy, dps, duration = 5.0, moveId = 'naruto-neji-fire-rotation') {
     if (!targetable(enemy) || dps <= 0) return;
     const prev = s.burns.get(enemy);
     s.burns.set(enemy, {
       dps: Math.max(prev?.dps || 0, dps),
       until: Math.max(prev?.until || 0, s.clock + duration),
-      nextTick: prev ? Math.min(prev.nextTick, 0.35) : 0.35,
+      nextTick: prev ? Math.min(prev.nextTick, 0.40) : 0.40,
       moveId,
     });
+  }
+
+  function applyParalyze(s, enemy, duration = 3.0) {
+    if (!targetable(enemy) || duration <= 0) return;
+    const prev = s.paralyses.get(enemy);
+    if (isBossEnemy(enemy)) {
+      enemy.applySlow?.(0.50, duration);
+      if (!prev || !prev.bossImmUntil || prev.bossImmUntil <= s.clock) {
+        const bossDur = Math.min(1.5, duration * 0.5);
+        s.paralyses.set(enemy, { until: s.clock + bossDur, bossImmUntil: s.clock + bossDur + 2.5 });
+        enemy.kx = 0; enemy.ky = 0;
+      }
+      return;
+    }
+    s.paralyses.set(enemy, { until: Math.max(prev?.until || 0, s.clock + duration), bossImmUntil: 0 });
+    enemy.kx = 0; enemy.ky = 0;
+    enemy.applySlow?.(0.85, duration);
+  }
+
+  function stopped(e) {
+    if (!targetable(e)) return false;
+    for (const s of states.values()) {
+      if (!stateLegal(s) || s.owner.frozen) continue;
+      const pr = s.paralyses.get(e);
+      if (pr && pr.until > s.clock) return true;
+    }
+    return false;
   }
 
   // --- Skill 3: Eight Trigrams Palm Rotation (Charged 3D Dome: Captures Projectiles -> Releases All Outward at End!) ---
@@ -842,12 +872,15 @@
       const spd = Math.max(isThunder ? 480 : 410, (cp.origSpd || 0) * 1.65);
       s.shots.push({
         kind: isFire ? 'fireReflected' : isThunder ? 'thunderReflected' : 'reflected',
-        m: rot.m, dmg: (isFire || isThunder ? 135 : 112) * (owner.atk || 1),
+        m: rot.m, dmg: (isFire ? 40 : isThunder ? 14 : 112) * (owner.atk || 1),
         x: sx, y: sy, vx: Math.cos(aimAng) * spd, vy: Math.sin(aimAng) * spd,
         angle: aimAng, age: 0, maxAge: 1.15,
         radius: isFire || isThunder ? 30 : 26, size: isFire || isThunder ? 50 : 46,
-        pierce: isFire || isThunder ? 3 : 2, knock: 115,
-        tenketsuAdd: 1, isFire, isThunder, burnDps: isFire ? 56 * (owner.atk || 1) : 0,
+        pierce: isFire || isThunder ? 3 : 2, knock: isThunder ? 0 : isFire ? 85 : 115,
+        tenketsuAdd: 1, isFire, isThunder,
+        burnDps: isFire ? (rot?.p?.burnDps || 56 * (owner.atk || 1)) : 0,
+        burnDur: isFire ? (rot?.p?.burnDur || 5.0) : 0,
+        paralyzeDur: isThunder ? (rot?.p?.paralyzeDur || 3.0) : 0,
         origVis: cp.vis || null, origR: cp.r || 7, origColor: cp.color || '#ff7a9e',
         hitSet: new Set(),
       });
@@ -905,11 +938,14 @@
             const spd = Math.max(isThunder ? 460 : 380, Math.hypot(b.vx || 0, b.vy || 0) * 1.55);
             s.shots.push({
               kind: isFire ? 'fireReflected' : isThunder ? 'thunderReflected' : 'reflected',
-              m: mRot, dmg: (isFire || isThunder ? 135 : 112) * (s.owner.atk || 1),
+              m: mRot, dmg: (isFire ? 40 : isThunder ? 14 : 112) * (s.owner.atk || 1),
               x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
               angle: ang, age: 0, maxAge: 1.10, radius: isFire || isThunder ? 30 : 26, size: isFire || isThunder ? 50 : 46,
-              pierce: isFire || isThunder ? 3 : 2, knock: 115,
-              tenketsuAdd: 1, isFire, isThunder, burnDps: isFire ? 56 * (s.owner.atk || 1) : 0,
+              pierce: isFire || isThunder ? 3 : 2, knock: isThunder ? 0 : isFire ? 85 : 115,
+              tenketsuAdd: 1, isFire, isThunder,
+              burnDps: isFire ? (captureRot?.p?.burnDps || 56 * (s.owner.atk || 1)) : 0,
+              burnDur: isFire ? (captureRot?.p?.burnDur || 5.0) : 0,
+              paralyzeDur: isThunder ? (captureRot?.p?.paralyzeDur || 3.0) : 0,
               origVis: b.vis || null, origR: b.r || 7, origColor: b.color || '#ff7a9e',
               hitSet: new Set(),
             });
@@ -1223,10 +1259,10 @@
           if (clearPath(owner.x, owner.y, e.x, e.y, 1, e)) {
             const elem = isFire ? 'fire' : isThunder ? 'electric' : 'fighting';
             const col = isFire ? '#fb923c' : isThunder ? '#a78bfa' : '#7dd3fc';
-            deal(s, e, rot.p.tickDmg, elem, (isFire || isThunder) ? 80 : 135, owner.x, owner.y, rot.m.id, col);
+            deal(s, e, rot.p.tickDmg, elem, isThunder ? 0 : isFire ? 60 : 135, owner.x, owner.y, rot.m.id, col);
             addTenketsu(s, e, 1, rot.m.id);
-            if (isFire) applyBurn(s, e, rot.p.burnDps, 2.8, rot.m.id);
-            if (isThunder && e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.28 : 0.75, 0.90);
+            if (isFire) applyBurn(s, e, rot.p.burnDps, rot.p.burnDur || 5.0, rot.m.id);
+            if (isThunder) applyParalyze(s, e, rot.p.paralyzeDur || 3.0);
             hitCount++;
           }
         }
@@ -1256,7 +1292,7 @@
           s.fireRings.push({
             m: rot.m, x: owner.x, y: owner.y, radius: rot.radius * 1.12,
             age: 0, life: rot.p.ringLife || 3.0, nextTick: 0.25,
-            tickDmg: rot.p.burnDps * 0.72, burnDps: rot.p.burnDps,
+            tickDmg: rot.p.tickDmg * 0.45, burnDps: rot.p.burnDps, burnDur: rot.p.burnDur || 5.0,
           });
           spawnSpark(s, owner.x, owner.y, '#f97316', 12);
         } else if (isThunder) {
@@ -1444,13 +1480,14 @@
         const col = sh.isFire ? '#fb923c' : sh.isThunder ? '#a78bfa' : '#7dd3fc';
         deal(s, e, sh.dmg, elem, sh.knock, sh.x, sh.y, sh.m.id, col);
         addTenketsu(s, e, sh.tenketsuAdd, sh.m.id);
-        if (sh.isFire && sh.burnDps > 0) applyBurn(s, e, sh.burnDps, 2.4, sh.m.id);
+        if (sh.isFire && sh.burnDps > 0) applyBurn(s, e, sh.burnDps, sh.burnDur || 5.0, sh.m.id);
         if (sh.isThunder) {
-          if (e.applySlow) e.applySlow(isStrongEnemy(e) ? 0.22 : 0.75, 0.9);
+          applyParalyze(s, e, sh.paralyzeDur || 3.0);
           const hop = enemiesIn(e.x, e.y, 145).find(o => o !== e && targetable(o));
           if (hop) {
             pushLightningBolt(s, e.x, e.y - 12, hop.x, hop.y - 12, false);
-            deal(s, hop, sh.dmg * 0.55, 'electric', 35, e.x, e.y, sh.m.id, '#60a5fa');
+            deal(s, hop, sh.dmg * 0.55, 'electric', 0, e.x, e.y, sh.m.id, '#60a5fa');
+            applyParalyze(s, hop, sh.paralyzeDur || 3.0);
           }
         }
         spawnSpark(s, e.x, e.y, sh.isFire ? '#f97316' : sh.isThunder ? '#c084fc' : '#bae6fd', (sh.isFire || sh.isThunder) ? 6 : 4);
@@ -1468,7 +1505,7 @@
         fr.nextTick = 0.40;
         for (const e of enemiesIn(fr.x, fr.y, fr.radius)) {
           deal(s, e, fr.tickDmg, 'fire', 28, fr.x, fr.y, fr.m.id, '#fb923c');
-          applyBurn(s, e, fr.burnDps, 2.0, fr.m.id);
+          applyBurn(s, e, fr.burnDps, fr.burnDur || 5.0, fr.m.id);
         }
         spawnSpark(s, fr.x + (Math.random() - 0.5) * fr.radius, fr.y + (Math.random() - 0.5) * fr.radius * 0.6, '#f97316', 3);
       }
@@ -1483,6 +1520,18 @@
         b.nextTick = 0.40;
         deal(s, e, b.dps * 0.40, 'fire', 0, e.x, e.y, b.moveId, '#fb923c');
         spawnSpark(s, e.x, e.y - 6, '#f97316', 2);
+      }
+    }
+
+    // Update Thunder Release Paralysis root timers & sparks
+    for (const [e, pr] of s.paralyses.entries()) {
+      if (!targetable(e) || (pr.until <= s.clock && (!pr.bossImmUntil || pr.bossImmUntil <= s.clock))) {
+        s.paralyses.delete(e);
+        continue;
+      }
+      if (pr.until > s.clock) {
+        e.kx = 0; e.ky = 0;
+        if (Math.random() < dt * 5) spawnSpark(s, e.x, e.y - 10, '#fde047', 1);
       }
     }
 
@@ -2325,6 +2374,42 @@
       ctx.restore();
     }
 
+    // 4b-2. Electric paralysis lock visual on enemies held in place by Thunder Kaiten!
+    for (const [e, pr] of s.paralyses.entries()) {
+      if (!targetable(e) || pr.until <= s.clock) continue;
+      const pulse = 0.85 + Math.sin(s.clock * 28 + e.x) * 0.15;
+      ctx.save();
+      ctx.globalAlpha = 0.88 * pulse;
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, (e.r || 12) * 1.25, (e.r || 12) * 0.72, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, (e.r || 12) * 1.05, (e.r || 12) * 0.60, 0, 0, TAU);
+      ctx.stroke();
+      for (let k = 0; k < 2; k++) {
+        const sgn = k === 0 ? 1 : -1;
+        const j1 = Math.sin(s.clock * 60 + k * 5 + e.y) * 5;
+        const j2 = Math.cos(s.clock * 54 + k * 3 + e.x) * 5;
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(e.x - 10 * sgn, e.y - 24);
+        ctx.lineTo(e.x + j1, e.y - 14);
+        ctx.lineTo(e.x - j2, e.y - 7);
+        ctx.lineTo(e.x + 10 * sgn, e.y - 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // 4c. Thunder Release: Kaiten Chain Lightning Bolts & Sky Thunder Pillars!
     for (const lb of s.lightningBolts) {
       const p = clamp(lb.age / lb.life, 0, 1);
@@ -2626,6 +2711,7 @@
     profile,
     stateFor,
     clear,
+    stopped,
     activeFor: owner => stateFor(owner)?.pose || null,
     statusFor: (owner, move) => {
       const s = stateFor(owner);
