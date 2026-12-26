@@ -2104,7 +2104,8 @@
       const total = ak.maxCharges;
       const spacing = 10;
       const startX = s.owner.x - ((total - 1) * spacing) * 0.5;
-      const py = s.owner.y - 46;
+      const scale = s.owner.anim?.scale || 1;
+      const py = s.owner.y - Math.max(80, Math.round(64 * scale) + 16);
       ctx.save();
       for (let i = 0; i < total; i++) {
         const px = startX + i * spacing;
