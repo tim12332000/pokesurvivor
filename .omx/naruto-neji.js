@@ -94,6 +94,7 @@
         owner, world: G.World, epoch: epoch(), clock: 0,
         prevX: owner.x, prevY: owner.y, moving: false,
         cooldowns: { gentle: 0.30, airPalm: 1.0, rotation: 2.2, fireRotation: 2.8, thunderRotation: 3.4, vacuum: 3.6, palms64: 5.0, airWall: 4.5 },
+        kaitenGap: 0, autoKaitenGap: 0,
         pose: null,
         gentleQueue: [],  // Rapid close-range Gentle Fist palm combo beats!
         airPalmQueue: [], // Close-range 3-hit Air Palm combo beats (usable while moving, no long-range projectile!)
@@ -147,14 +148,14 @@
     }
     const L = rank(mExp);
     const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
-    const baseMul = [1.30, 1.55, 1.80, 2.05, 2.35][L - 1];
-    const qBonus = Math.min(0.60, Q * 0.10);
+    const baseMul = [1.20, 1.35, 1.50, 1.65, 1.85][L - 1];
+    const qBonus = Math.min(0.35, Q * 0.07);
     return {
       active: true, L, Q,
       sizeMul: baseMul + qBonus,
-      growBonus: [0.12, 0.16, 0.20, 0.24, 0.28][L - 1],
-      chargeStep: 0.042 + L * 0.008,
-      chargeCap: 12 + L * 2,
+      growBonus: [0.08, 0.11, 0.14, 0.17, 0.20][L - 1],
+      chargeStep: 0.032 + L * 0.005,
+      chargeCap: 8 + L * 2,
       durBonus: 0,
     };
   }
@@ -166,8 +167,8 @@
     }
     const L = rank(mExt);
     const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
-    const baseAdd = [0.60, 1.05, 1.55, 2.10, 2.70][L - 1];
-    const qAdd = Math.min(1.20, Q * 0.20);
+    const baseAdd = [0.35, 0.60, 0.85, 1.10, 1.40][L - 1];
+    const qAdd = Math.min(0.60, Q * 0.10);
     const durAdd = Number((baseAdd + qAdd).toFixed(2));
     return {
       active: true, L, Q,
@@ -185,10 +186,10 @@
     const L = rank(mAuto);
     const Q = Math.max(0, Math.min(20, Math.floor(G.Quantity?.bonus(a) ?? a?.quantityPicks ?? a?.quantityBonus ?? 0)));
     const cdMul = a?.cdMul ?? 1;
-    const maxCharges = Math.min(8, L + Q);
-    const regenSec = Math.max(4.5, Number(((10.0 - (L - 1) * 0.6) * cdMul).toFixed(2)));
+    const maxCharges = Math.min(5, L + Q);
+    const regenSec = Math.max(7.5, Number(((10.0 - (L - 1) * 0.4) * cdMul).toFixed(2)));
     const ext = kaitenExtendStats(a);
-    const duration = Math.min(2.2, Number((1.0 + ext.durAdd * 0.35).toFixed(2)));
+    const duration = Math.min(1.25, Number((0.85 + ext.durAdd * 0.15).toFixed(2)));
     return { active: true, L, Q, maxCharges, regenSec, duration };
   }
 
@@ -265,17 +266,18 @@
   }
 
   function castAutoKaiten(s, mAuto) {
-    if (s.rotation || s.autoKaiten.charges < 1) return false;
+    if (s.rotation || s.autoKaitenGap > 0 || s.autoKaiten.charges < 1) return false;
     const ak = autoKaitenStats(s.owner);
     s.autoKaiten.charges = Math.max(0, s.autoKaiten.charges - 1);
     const rotMove = moveByMode(s.owner, 'neji-rotation');
     const baseP = profile(s.owner, rotMove || 'neji-rotation');
     const dur = ak.duration;
+    const autoR = Math.min(155, baseP.radius);
     const ticks = Math.max(3, Math.round(dur / 0.34));
     s.rotation = {
       m: rotMove || mAuto,
-      p: { ...baseP, duration: dur, ticks },
-      age: 0, ttl: dur, baseRadius: baseP.radius, radius: baseP.radius, charge: 0,
+      p: { ...baseP, duration: dur, ticks, radius: autoR, dr: 0.35 },
+      age: 0, ttl: dur, baseRadius: autoR, radius: autoR, charge: 0,
       tickInterval: dur / Math.max(3, ticks), nextTick: 0.05,
       isSave: false, isFire: false, isThunder: false, isAuto: true,
       captured: [], lastCaptureTxtAt: -99,
@@ -293,7 +295,8 @@
     const growFrac = clamp(rot.age / Math.max(0.1, rot.ttl), 0, 1);
     const dynamicGrow = 1 + growFrac * (rot.p.growBonus || 0);
     const chargeStep = rot.p.chargeStep || 0.042;
-    return Math.min(460, rot.baseRadius * dynamicGrow * (1 + rot.charge * chargeStep));
+    const cap = rot.isAuto ? 175 : 260;
+    return Math.min(cap, rot.baseRadius * dynamicGrow * (1 + rot.charge * chargeStep));
   }
 
   function profile(a, m) {
@@ -356,10 +359,10 @@
       return {
         kind: 'rotation', L, Q, ticks,
         cd: Math.max(12.0, (23.0 - (L - 1) * 0.90) * cdMul),
-        duration: Math.min(6.5, [1.55, 1.75, 1.95, 2.1, 2.3][L - 1] + ext.durAdd),
-        radius: Math.min(400, Math.round([78, 86, 94, 102, 112][L - 1] * exp.sizeMul)),
+        duration: Math.min(3.6, [1.35, 1.50, 1.65, 1.80, 1.95][L - 1] + ext.durAdd),
+        radius: Math.min(220, Math.round([78, 86, 94, 102, 112][L - 1] * exp.sizeMul)),
         tickDmg: [26, 33, 42, 52, 66][L - 1] * atk,
-        dr: 0.65,
+        dr: 0.45,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
     }
@@ -370,8 +373,8 @@
       return {
         kind: 'fireRotation', L, Q, ticks,
         cd: Math.max(14.4, (24.4 - (L - 1) * 0.90) * cdMul),
-        duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
-        radius: Math.min(400, Math.round([88, 98, 108, 118, 128][L - 1] * exp.sizeMul)),
+        duration: Math.min(3.6, [1.40, 1.55, 1.70, 1.85, 2.00][L - 1] + ext.durAdd),
+        radius: Math.min(220, Math.round([88, 98, 108, 118, 128][L - 1] * exp.sizeMul)),
         tickDmg: [6, 7, 9, 12, 15][L - 1] * atk,
         burnDps: [14, 19, 24, 31, 40][L - 1] * atk,
         burnDur: 5.0,
@@ -387,8 +390,8 @@
       return {
         kind: 'thunderRotation', L, Q, ticks,
         cd: Math.max(15.2, (26.0 - (L - 1) * 0.96) * cdMul),
-        duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
-        radius: Math.min(400, Math.round([92, 102, 112, 122, 134][L - 1] * exp.sizeMul)),
+        duration: Math.min(3.6, [1.40, 1.55, 1.70, 1.85, 2.00][L - 1] + ext.durAdd),
+        radius: Math.min(220, Math.round([92, 102, 112, 122, 134][L - 1] * exp.sizeMul)),
         tickDmg: [4, 5, 6, 8, 10][L - 1] * atk,
         paralyzeDur: 3.0,
         dr: 0,
@@ -498,7 +501,7 @@
     const sealedMul = (s.byakugan.active && mk && mk.until > s.clock) ? (1 + s.byakugan.sealedBonus * (boss ? 0.35 : 1)) : 1;
     // Standard 10s-20s first-boss TTK scaling while keeping 100% full horde-clearing dopamine!
     const bossScale = boss
-      ? (moveId === 'naruto-neji-64palms' ? 0.31 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm' || moveId === 'naruto-neji-fire-rotation' || moveId === 'naruto-neji-thunder-rotation') ? 0.34 : 0.38)
+      ? (moveId === 'naruto-neji-64palms' ? 0.31 : (moveId === 'naruto-neji-fire-rotation' || moveId === 'naruto-neji-thunder-rotation') ? 0.34 : (moveId === 'naruto-neji-vacuum-wall' || moveId === 'naruto-neji-air-palm') ? 0.38 : 0.42)
       : (strong ? 0.72 : 1);
     const typeK = G.Types?.mult ? G.Types.mult(type, enemy.types) : 1;
     const weatherK = G.Weather?.mult ? G.Weather.mult(type) : 1;
@@ -631,15 +634,15 @@
       ? profile(s.owner, 'neji-rotation')
       : profile(s.owner, m);
     if (!isSave && !enemiesIn(s.owner.x, s.owner.y, p.radius + 75).length) return false;
-    const dur = isSave ? Math.min(7.5, p.duration * 1.35) : p.duration;
-    const baseR = isSave ? Math.min(430, p.radius * 1.25) : p.radius;
+    const dur = isSave ? Math.min(4.2, p.duration * 1.25) : p.duration;
+    const baseR = isSave ? Math.min(240, p.radius * 1.15) : p.radius;
     s.rotation = {
       m, p, age: 0, ttl: dur, baseRadius: baseR, radius: baseR, charge: isSave ? 6 : 0,
       tickInterval: dur / Math.max(3, p.ticks), nextTick: 0.05, isSave, isFire: false,
       captured: [], lastCaptureTxtAt: -99,
     };
     setPose(s, 'rotation', dur, 0);
-    if (isSave) s.invulnUntil = Math.max(s.invulnUntil, s.clock + 2.2);
+    if (isSave) s.invulnUntil = Math.max(s.invulnUntil, s.clock + 1.4);
     if (G.FX?.dmgText) G.FX.dmgText(s.owner.x, s.owner.y - 66, isSave ? '極限・八卦掌回天！！' : '八卦掌・回天！', '#7dd3fc');
     playSfxThrottled(s, 'boom', 0.25);
     return true;
@@ -1007,7 +1010,12 @@
     }
 
     for (const k of Object.keys(s.cooldowns)) {
+      if (s.rotation && (k === 'rotation' || k === 'fireRotation' || k === 'thunderRotation')) continue;
       if (s.cooldowns[k] > 0) s.cooldowns[k] = Math.max(0, s.cooldowns[k] - dt);
+    }
+    if (!s.rotation) {
+      if (s.kaitenGap > 0) s.kaitenGap = Math.max(0, s.kaitenGap - dt);
+      if (s.autoKaitenGap > 0) s.autoKaitenGap = Math.max(0, s.autoKaitenGap - dt);
     }
 
     // Auto-cast Lv.1 -> Lv.6 skills
@@ -1026,21 +1034,21 @@
     }
 
     const mRot = moveByMode(owner, 'neji-rotation');
-    if (mRot && s.cooldowns.rotation <= 0) {
+    if (mRot && s.kaitenGap <= 0 && s.cooldowns.rotation <= 0) {
       const p = profile(owner, mRot);
       if (castRotation(s, mRot, false)) { s.cooldowns.rotation = p.cd; mRot.t = p.cd; }
       else s.cooldowns.rotation = 0.45;
     }
 
     const mFireRot = moveByMode(owner, 'neji-fire-rotation');
-    if (mFireRot && s.cooldowns.fireRotation <= 0) {
+    if (mFireRot && s.kaitenGap <= 0 && s.cooldowns.fireRotation <= 0) {
       const p = profile(owner, mFireRot);
       if (castFireRotation(s, mFireRot)) { s.cooldowns.fireRotation = p.cd; mFireRot.t = p.cd; }
       else s.cooldowns.fireRotation = 0.35;
     }
 
     const mThunderRot = moveByMode(owner, 'neji-thunder-rotation');
-    if (mThunderRot && s.cooldowns.thunderRotation <= 0) {
+    if (mThunderRot && s.kaitenGap <= 0 && s.cooldowns.thunderRotation <= 0) {
       const p = profile(owner, mThunderRot);
       if (castThunderRotation(s, mThunderRot)) { s.cooldowns.thunderRotation = p.cd; mThunderRot.t = p.cd; }
       else s.cooldowns.thunderRotation = 0.35;
@@ -1064,8 +1072,10 @@
             ? profile(owner, 'neji-rotation')
             : profile(owner, s.rotation.m);
           s.rotation.baseRadius = s.rotation.isSave
-            ? Math.min(430, s.rotation.p.radius * 1.25)
-            : s.rotation.p.radius;
+            ? Math.min(240, s.rotation.p.radius * 1.15)
+            : s.rotation.isAuto
+              ? Math.min(155, s.rotation.p.radius)
+              : s.rotation.p.radius;
           s.rotation.radius = computeRotationRadius(s.rotation);
         }
         s.scanRings.push({ x: owner.x, y: owner.y, maxR: 220 + exp.L * 35, age: 0, life: 0.52 });
@@ -1091,7 +1101,7 @@
             ? profile(owner, 'neji-rotation')
             : profile(owner, s.rotation.m);
           const nextTtl = s.rotation.isSave
-            ? Math.min(7.5, s.rotation.p.duration * 1.35)
+            ? Math.min(4.2, s.rotation.p.duration * 1.25)
             : s.rotation.p.duration;
           s.rotation.ttl = Math.max(s.rotation.ttl, nextTtl);
           s.rotation.tickInterval = s.rotation.ttl / Math.max(3, s.rotation.p.ticks);
@@ -1301,6 +1311,8 @@
         } else {
           spawnSpark(s, owner.x, owner.y, '#bae6fd', 10);
         }
+        if (!rot.isAuto) s.kaitenGap = Math.max(s.kaitenGap, 4.0);
+        s.autoKaitenGap = Math.max(s.autoKaitenGap, 2.5);
         s.rotation = null;
       }
     }
@@ -2616,7 +2628,7 @@
       const mAuto = moveByMode(owner, 'neji-auto-kaiten');
       if (mAuto) {
         syncAutoKaiten(s, mAuto, 0);
-        if (s.autoKaiten.charges >= 1 && hasIncomingProjectileThreat(owner)) {
+        if (s.autoKaitenGap <= 0 && s.autoKaiten.charges >= 1 && hasIncomingProjectileThreat(owner)) {
           castAutoKaiten(s, mAuto);
         }
       }
