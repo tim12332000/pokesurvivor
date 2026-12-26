@@ -355,10 +355,10 @@
       const ticks = Math.min(16, [4, 5, 5, 6, 7][L - 1] + Q + ext.extraTicks);
       return {
         kind: 'rotation', L, Q, ticks,
-        cd: Math.max(6.0, (11.5 - (L - 1) * 0.45) * cdMul),
+        cd: Math.max(12.0, (23.0 - (L - 1) * 0.90) * cdMul),
         duration: Math.min(6.5, [1.55, 1.75, 1.95, 2.1, 2.3][L - 1] + ext.durAdd),
         radius: Math.min(400, Math.round([78, 86, 94, 102, 112][L - 1] * exp.sizeMul)),
-        tickDmg: [52, 66, 84, 105, 132][L - 1] * atk,
+        tickDmg: [26, 33, 42, 52, 66][L - 1] * atk,
         dr: 0.65,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
       };
@@ -369,11 +369,11 @@
       const ticks = Math.min(16, [4, 5, 5, 6, 7][L - 1] + Q + ext.extraTicks);
       return {
         kind: 'fireRotation', L, Q, ticks,
-        cd: Math.max(7.2, (12.2 - (L - 1) * 0.45) * cdMul),
+        cd: Math.max(14.4, (24.4 - (L - 1) * 0.90) * cdMul),
         duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
         radius: Math.min(400, Math.round([88, 98, 108, 118, 128][L - 1] * exp.sizeMul)),
-        tickDmg: [22, 29, 37, 46, 59][L - 1] * atk,
-        burnDps: [56, 74, 96, 124, 160][L - 1] * atk,
+        tickDmg: [6, 7, 9, 12, 15][L - 1] * atk,
+        burnDps: [14, 19, 24, 31, 40][L - 1] * atk,
         burnDur: 5.0,
         ringLife: [2.8, 3.1, 3.4, 3.7, 4.0][L - 1] + ext.ringAdd,
         dr: 0,
@@ -386,10 +386,10 @@
       const ticks = Math.min(16, [4, 5, 5, 6, 7][L - 1] + Q + ext.extraTicks);
       return {
         kind: 'thunderRotation', L, Q, ticks,
-        cd: Math.max(7.6, (13.0 - (L - 1) * 0.48) * cdMul),
+        cd: Math.max(15.2, (26.0 - (L - 1) * 0.96) * cdMul),
         duration: Math.min(6.5, [1.65, 1.85, 2.05, 2.25, 2.45][L - 1] + ext.durAdd),
         radius: Math.min(400, Math.round([92, 102, 112, 122, 134][L - 1] * exp.sizeMul)),
-        tickDmg: [8, 10, 13, 16, 21][L - 1] * atk,
+        tickDmg: [4, 5, 6, 8, 10][L - 1] * atk,
         paralyzeDur: 3.0,
         dr: 0,
         expandMul: exp.sizeMul, growBonus: exp.growBonus, chargeStep: exp.chargeStep, chargeCap: exp.chargeCap,
@@ -872,13 +872,13 @@
       const spd = Math.max(isThunder ? 480 : 410, (cp.origSpd || 0) * 1.65);
       s.shots.push({
         kind: isFire ? 'fireReflected' : isThunder ? 'thunderReflected' : 'reflected',
-        m: rot.m, dmg: (isFire ? 40 : isThunder ? 14 : 112) * (owner.atk || 1),
+        m: rot.m, dmg: (isFire ? 10 : isThunder ? 7 : 56) * (owner.atk || 1),
         x: sx, y: sy, vx: Math.cos(aimAng) * spd, vy: Math.sin(aimAng) * spd,
         angle: aimAng, age: 0, maxAge: 1.15,
         radius: isFire || isThunder ? 30 : 26, size: isFire || isThunder ? 50 : 46,
         pierce: isFire || isThunder ? 3 : 2, knock: isThunder ? 0 : isFire ? 85 : 115,
         tenketsuAdd: 1, isFire, isThunder,
-        burnDps: isFire ? (rot?.p?.burnDps || 56 * (owner.atk || 1)) : 0,
+        burnDps: isFire ? (rot?.p?.burnDps || 14 * (owner.atk || 1)) : 0,
         burnDur: isFire ? (rot?.p?.burnDur || 5.0) : 0,
         paralyzeDur: isThunder ? (rot?.p?.paralyzeDur || 3.0) : 0,
         origVis: cp.vis || null, origR: cp.r || 7, origColor: cp.color || '#ff7a9e',
@@ -938,12 +938,12 @@
             const spd = Math.max(isThunder ? 460 : 380, Math.hypot(b.vx || 0, b.vy || 0) * 1.55);
             s.shots.push({
               kind: isFire ? 'fireReflected' : isThunder ? 'thunderReflected' : 'reflected',
-              m: mRot, dmg: (isFire ? 40 : isThunder ? 14 : 112) * (s.owner.atk || 1),
+              m: mRot, dmg: (isFire ? 10 : isThunder ? 7 : 56) * (s.owner.atk || 1),
               x: b.x, y: b.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
               angle: ang, age: 0, maxAge: 1.10, radius: isFire || isThunder ? 30 : 26, size: isFire || isThunder ? 50 : 46,
               pierce: isFire || isThunder ? 3 : 2, knock: isThunder ? 0 : isFire ? 85 : 115,
               tenketsuAdd: 1, isFire, isThunder,
-              burnDps: isFire ? (captureRot?.p?.burnDps || 56 * (s.owner.atk || 1)) : 0,
+              burnDps: isFire ? (captureRot?.p?.burnDps || 14 * (s.owner.atk || 1)) : 0,
               burnDur: isFire ? (captureRot?.p?.burnDur || 5.0) : 0,
               paralyzeDur: isThunder ? (captureRot?.p?.paralyzeDur || 3.0) : 0,
               origVis: b.vis || null, origR: b.r || 7, origColor: b.color || '#ff7a9e',
@@ -2104,7 +2104,8 @@
       const total = ak.maxCharges;
       const spacing = 10;
       const startX = s.owner.x - ((total - 1) * spacing) * 0.5;
-      const py = s.owner.y - 46;
+      const scale = s.owner.anim?.scale || 1;
+      const py = s.owner.y - Math.max(80, Math.round(64 * scale) + 16);
       ctx.save();
       for (let i = 0; i < total; i++) {
         const px = startX + i * spacing;
