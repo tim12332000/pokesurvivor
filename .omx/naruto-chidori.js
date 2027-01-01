@@ -166,7 +166,7 @@
   const setActive=G.Player.prototype.setActive;
   G.Player.prototype.setActive=function(...args){
     const result=setActive.apply(this,args),c=activeFor(this);
-    if(c&&!this.activeGroup().some(move=>move.id===c.move.id))clear(this);
+    if(c&&!this.activeGroup().some(move=>move.id===c.move.id)&&!this.moves?.some(move=>move.id===c.move.id&&(move.passive||move.autoCast)))clear(this);
     return result;
   };
   function holdCamera(c) {Object.assign(G.Camera,{x:c.camera.x,y:c.camera.y,shake:0,_sx:0,_sy:0});}
@@ -273,7 +273,7 @@
   }
   C.drawGroundFields=function(ctx){
     oldGround.call(this,ctx);
-    const owner=G.Game.player,move=owner?.activeGroup().find(m=>m.digiMode==='chidori-chain');
+    const owner=G.Game.player,move=owner?.activeGroup().find(m=>m.digiMode==='chidori-chain')||owner?.moves?.find(m=>m.digiMode==='chidori-chain'&&(m.passive||m.autoCast));
     if(owner?.mon?.dex!==30002||owner.dead||!move)return;
     const scale=G.Camera.scale||1,time=G.Settings?.get('calm')?1.8:performance.now()/1000;
     const visual=chakraRange(move.range,scale,time);

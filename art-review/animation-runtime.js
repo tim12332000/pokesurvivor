@@ -337,7 +337,7 @@
     }
     const draw = G.Sprites.Animator.prototype.draw;
     G.Sprites.Animator.prototype.draw = function(ctx, x, y, opts = {}) {
-      if ((this.dex === 30001 && G.NarutoArt) || !supported(this) || !enabled() || G.Naruto?.isPreview(ctx.canvas)) { counters.source++; return draw.apply(this, arguments); }
+      if ((this.dex === 30001 && G.NarutoArt) || (this.dex === 30002 && G.SasukeArt) || !supported(this) || !enabled() || G.Naruto?.isPreview(ctx.canvas)) { counters.source++; return draw.apply(this, arguments); }
       const pose = stateFor(this);
       if (!assets.get(pose.key)?.image) { counters.source++; return draw.apply(this, arguments); }
       const rendered = assets.draw(ctx, pose.key, pose.frame, x+(pose.offsetX||0), y+(pose.offsetY||0)-(pose.visualLift||0), { scale: this.scale || 1, alpha: opts.alpha ?? 1, flash: !!opts.flash, mirror: pose.mirror, rotation: pose.rotation });
@@ -354,7 +354,7 @@
         const pose = stateFor(pl.anim);
         // Retained boards already contain hand lightning / the Rasengan orb.
         const nearOwner = Math.hypot(x - pl.x, y - (pl.y - G.LIFT)) < 65 * (pl.anim.scale || 1);
-        if (assets.get(pose.key)?.image && pose.key === 'sasuke-chidori' && shape === 'bolt' && palette === 'naruto-blue' && nearOwner) return;
+        if ((assets.get(pose.key)?.image || G.SasukeArt?.loaded) && pose.key === 'sasuke-chidori' && shape === 'bolt' && palette === 'naruto-blue' && nearOwner) return;
         if (assets.get(pose.key)?.image && pose.key === 'naruto-rasengan' && shape === 'wind' && palette === 'naruto-blue' && nearOwner) return;
       }
       return vfx.apply(this, arguments);

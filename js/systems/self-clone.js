@@ -264,7 +264,7 @@
           if (!isActor(actor)) continue;
         }
       } else actor.lavaTick = 0;
-      const busy = G.NarutoChidori?.activeFor?.(actor) || G.NarutoLee?.activeFor?.(actor) || G.NarutoFireball?.activeFor?.(actor) || G.NarutoKimimaro?.movementLocked?.(actor);
+      const busy = G.NarutoChidori?.activeFor?.(actor) || G.NarutoLee?.activeFor?.(actor) || G.NarutoKimimaro?.movementLocked?.(actor);
       if (!busy) {
         const previous = actor.target;
         if (previous && assignments.has(previous)) assignments.set(previous, Math.max(0, assignments.get(previous) - 1));
@@ -280,7 +280,7 @@
       }
       let moving = false;
       if (!busy) {
-        const move = actor.activeMove() || actor.moves.find(m => ['naruto-gaara','naruto-temari'].includes(m.id));
+        const move = actor.activeMove() || actor.moves.find(m => ['naruto-sasuke','naruto-gaara','naruto-temari'].includes(m.id));
         const mastery = actor.moves.find(m => m.digiMode === 'temari-mastery');
         const masteryReach = move?.id === 'naruto-temari' && mastery ? [40,70,110,160,220][Math.max(0,Math.min(4,mastery.lvl-1))] : 0;
         const range = (move?.range || move?.radius || 100) + masteryReach, target = actor.target;

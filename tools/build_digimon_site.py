@@ -68,6 +68,15 @@ for sheet in naruto_rework['sheets'].values():
     assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Naruto atlas differs from metadata: {naruto_atlas}'
     assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Naruto PNG: {naruto_atlas}'
     review_runtime.append(naruto_atlas.as_posix())
+sasuke_rework = json.loads((ROOT / 'art-review/sasuke-frames.json').read_text('utf-8'))
+review_runtime.extend(['art-review/sasuke-art.js', 'art-review/sasuke-frames.json'])
+for sheet in sasuke_rework['sheets'].values():
+    sasuke_atlas = Path('art-review') / sheet['source']
+    assert sasuke_atlas.suffix == '.png' and (ROOT / sasuke_atlas).resolve().is_relative_to((ROOT / 'art-review/sasuke').resolve())
+    atlas_bytes = (ROOT / sasuke_atlas).read_bytes()
+    assert hashlib.sha256(atlas_bytes).hexdigest() == sheet['sha256'], f'Sasuke atlas differs from metadata: {sasuke_atlas}'
+    assert atlas_bytes.startswith(b'\x89PNG\r\n\x1a\n'), f'Invalid Sasuke PNG: {sasuke_atlas}'
+    review_runtime.append(sasuke_atlas.as_posix())
 neji = json.loads((ROOT / 'art-review/neji-frames.json').read_text('utf-8'))
 review_runtime.extend(['.omx/naruto-neji.js', 'art-review/neji-art.js', 'art-review/neji-frames.json',
                        '.omx/naruto/portraits/neji.png'])
