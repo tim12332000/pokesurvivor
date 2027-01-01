@@ -103,7 +103,7 @@ def evaluate_run(d: dict, extra: dict) -> dict:
         s_cadence = b_fit * 14.0 + min(6.0, gap_cv * 8.0)
         s_clear = min(16.0, max_kill_2s / 24.0 * 16.0)
         s_accel = min(12.0, math.log2(max(1.0, accel)) / math.log2(25.0) * 12.0)
-        total = round(s_peak + s_contrast + s_cadence + s_clear + s_accel, 1)
+        legacy_total = round(s_peak + s_contrast + s_cadence + s_clear + s_accel, 1)
 
     skills_raw = d.get('skills') or {}
     sk_sorted = sorted(skills_raw.items(), key=lambda kv: kv[1].get('damage', 0), reverse=True)
@@ -118,8 +118,86 @@ def evaluate_run(d: dict, extra: dict) -> dict:
     raw_dmg = round(s.get('rawDmgDealt', s.get('dmgDealt', 0)) or 0)
     overkill = round(raw_dmg / max(1, eff_dmg), 2) if eff_dmg > 0 else 1.0
 
+    total_hits = int(extra.get('totalHits', 0) or 0)
+    hit_bins = extra.get('hitBins1s') or {}
+    bins_int = {int(k): int(v) for k, v in hit_bins.items()}
+    start_sec = 10 if int(t_sec) > 12 else 0
+    end_sec = max(start_sec + 1, int(t_sec))
+    seq = [bins_int.get(sec, 0) for sec in range(start_sec, end_sec)]
+    active_span = max(1, len(seq))
+    hits_per_sec = round(sum(seq) / active_span, 1)
+    p50_hits_per_sec = round(float(statistics.median(seq)), 1) if seq else 0.0
+    drought_secs = 0
+    max_drought_sec = 0
+    cur_zero = 0
+    for c in seq:
+        if c == 0:
+            cur_zero += 1
+        else:
+            if cur_zero >= 2:
+                drought_secs += cur_zero
+            if cur_zero > max_drought_sec:
+                max_drought_sec = cur_zero
+            cur_zero = 0
+    if cur_zero >= 2:
+        drought_secs += cur_zero
+    if cur_zero > max_drought_sec:
+        max_drought_sec = cur_zero
+    drought_pct = round(drought_secs / active_span * 100.0, 1)
+
+    kills_val = int(s.get('kills', 0) or 0)
+    lv_val = int(s.get('level', 0) or 0)
+    max_combo = int(extra.get('maxCombo', 0) or 0)
+    combo10_pct = float(extra.get('combo10Pct', 0.0) or 0.0)
+
+    if len(dps_vals) < 5:
+        legacy_total = 0.0
+        micro_score = burst_score = harvest_score = growth_score = total = 0.0
+    else:
+        n_hit = min(1.0, math.log1p(hits_per_sec) / math.log1p(15.0))
+        n_p50 = min(1.0, math.log1p(p50_hits_per_sec) / math.log1p(8.0))
+        n_flow = max(0.0, min(1.0, 1.0 - drought_pct / 45.0))
+        n_combo = (
+            0.55 * min(1.0, combo10_pct / 85.0)
+            + 0.45 * min(1.0, math.log1p(max_combo) / math.log1p(150.0))
+        )
+        micro_score = round((0.35 * n_hit + 0.20 * n_p50 + 0.20 * n_flow + 0.25 * n_combo) * 100.0, 1)
+
+        n_pr = min(1.0, peak_ratio / 12.0)
+        n_cv = min(1.0, cv / 2.4)
+        n_contrast = 0.60 * n_pr + 0.40 * n_cv
+        b_fit = 1.0 if 3 <= b_cnt <= 9 else (b_cnt / 3.0 if b_cnt < 3 else max(0.4, 1.0 - (b_cnt - 9) * 0.08))
+        n_cad = 0.70 * b_fit + 0.30 * min(1.0, gap_cv / 0.75)
+        n_clr = min(1.0, max_kill_2s / 24.0)
+        burst_score = round((0.40 * n_contrast + 0.30 * n_cad + 0.30 * n_clr) * 100.0, 1)
+
+        kpm = kills_val / max(1.0, t_sec / 60.0)
+        n_kpm = min(1.0, kpm / 100.0)
+        n_dmg = min(1.0, math.log10(max(1000.0, eff_dmg)) / math.log10(110000.0))
+        harvest_score = round((0.55 * n_kpm + 0.45 * n_dmg) * 100.0, 1)
+
+        n_acc = min(1.0, math.log2(max(1.0, accel)) / math.log2(14.0))
+        n_lv = min(1.0, lv_val / 22.0)
+        growth_score = round((0.65 * n_acc + 0.35 * n_lv) * 100.0, 1)
+
+        hi_style = max(micro_score, burst_score)
+        lo_style = min(micro_score, burst_score)
+        total = round(0.38 * hi_style + 0.17 * lo_style + 0.25 * harvest_score + 0.20 * growth_score, 1)
+
     return {
         'score': total,
+        'legacyScore': legacy_total,
+        'microScore': micro_score,
+        'burstScore': burst_score,
+        'harvestScore': harvest_score,
+        'growthScore': growth_score,
+        'maxCombo': max_combo,
+        'combo10Pct': combo10_pct,
+        'totalHits': total_hits,
+        'hitsPerSec': hits_per_sec,
+        'p50HitsPerSec': p50_hits_per_sec,
+        'droughtPct': drought_pct,
+        'maxDroughtSec': max_drought_sec,
         'peakDps': round(peak_dps),
         'meanDps': round(mean_dps, 1),
         'peakRatio': round(peak_ratio, 1),
@@ -193,7 +271,42 @@ def worker_run(job: tuple[int, int, int, int, int]) -> dict:
             page.wait_for_function(f'!(window.G?.NarutoAssets?.loading?.({dex}))', timeout=25000)
 
         page.evaluate('''() => {
-          window.__diag = { sfx: {}, moveTicks: 0, walkTicks: 0, bossRef: null, firstBossSpawnAt: null, firstBossKillAt: null };
+          window.__diag = {
+            sfx: {}, moveTicks: 0, walkTicks: 0,
+            bossRef: null, firstBossSpawnAt: null, firstBossKillAt: null,
+            totalHits: 0, hitBins1s: {},
+            curCombo: 0, maxCombo: 0, lastHitAt: -99,
+            activeTicks: 0, comboHotTicks: 0
+          };
+          if (G.Enemy && G.Enemy.prototype && G.Enemy.prototype.hurt) {
+            const origEnemyHurt = G.Enemy.prototype.hurt;
+            G.Enemy.prototype.hurt = function(...args) {
+              const wasDead = !!this.dead;
+              const hpBefore = Math.max(0, this.hp || 0);
+              const shBefore = Math.max(0, this.shield || 0);
+              const res = origEnemyHurt.apply(this, args);
+              if (!wasDead && G.Game?.state === 'playing') {
+                const hpAfter = Math.max(0, this.hp || 0);
+                const shAfter = Math.max(0, this.shield || 0);
+                if (hpBefore > hpAfter || shBefore > shAfter) {
+                  const nowT = +(G.Game.st?.time || 0);
+                  window.__diag.totalHits++;
+                  const sec = Math.max(0, Math.floor(nowT));
+                  window.__diag.hitBins1s[sec] = (window.__diag.hitBins1s[sec] || 0) + 1;
+                  if (nowT - window.__diag.lastHitAt <= 2.0) {
+                    window.__diag.curCombo++;
+                  } else {
+                    window.__diag.curCombo = 1;
+                  }
+                  window.__diag.lastHitAt = nowT;
+                  if (window.__diag.curCombo > window.__diag.maxCombo) {
+                    window.__diag.maxCombo = window.__diag.curCombo;
+                  }
+                }
+              }
+              return res;
+            };
+          }
           const origSfx = G.Audio.sfx;
           G.Audio.sfx = function(name, opts) {
             const k = name + (opts?.kind ? ':' + opts.kind : '');
@@ -204,6 +317,12 @@ def worker_run(job: tuple[int, int, int, int, int]) -> dict:
             const p = G.Game?.player;
             if (!p || p.dead || G.Game.state !== 'playing') return;
             const t = +(G.Game.st?.time || 0);
+            if (t >= 10) {
+              window.__diag.activeTicks++;
+              if (window.__diag.curCombo >= 10 && (t - window.__diag.lastHitAt) <= 2.0) {
+                window.__diag.comboHotTicks++;
+              }
+            }
             if (p.walking) {
               window.__diag.moveTicks++;
               if ((p.anim?.cur || '') === 'Walk') window.__diag.walkTicks++;
@@ -251,7 +370,11 @@ def worker_run(job: tuple[int, int, int, int, int]) -> dict:
             walkRatioPct: d.moveTicks > 0 ? Math.round(d.walkTicks / d.moveTicks * 1000) / 10 : 0,
             firstBossSpawnAt: d.firstBossSpawnAt,
             firstBossKillAt: d.firstBossKillAt,
-            firstBossTTK: ttk
+            firstBossTTK: ttk,
+            totalHits: d.totalHits,
+            hitBins1s: d.hitBins1s,
+            maxCombo: d.maxCombo,
+            combo10Pct: d.activeTicks > 0 ? Math.round(d.comboHotTicks / d.activeTicks * 1000) / 10 : 0
           };
         }''')
         extra['errors'] = page_errors
@@ -281,7 +404,7 @@ def detect_flags(r: dict) -> list[dict]:
         flags.append({'level': 'warn', 'text': f'易陣亡(活{round((1-r["deadRate"])*100)}%)'})
     elif r['minHp'] >= 88:
         flags.append({'level': 'warn', 'text': f'張力偏低(最低血{r["minHp"]}%)'})
-    if r['peakRatio'] < 6.0:
+    if r['peakRatio'] < 6.0 and r.get('microScore', 0.0) < 70.0:
         flags.append({'level': 'warn', 'text': f'輸出太平({r["peakRatio"]}x)'})
     if r['topSkillShare'] >= 65.0:
         flags.append({'level': 'warn', 'text': f'單招獨大({r["topSkillShare"]}%)'})
@@ -312,6 +435,18 @@ def aggregate_hero(dex: int, runs: list[dict]) -> dict:
         'name': HERO_MAP.get(dex, f'dex{dex}'),
         'runs': len(runs),
         'score': round(avg('score'), 1),
+        'legacyScore': round(avg('legacyScore'), 1),
+        'microScore': round(avg('microScore'), 1),
+        'burstScore': round(avg('burstScore'), 1),
+        'harvestScore': round(avg('harvestScore'), 1),
+        'growthScore': round(avg('growthScore'), 1),
+        'maxCombo': round(avg('maxCombo')),
+        'combo10Pct': round(avg('combo10Pct'), 1),
+        'totalHits': round(avg('totalHits')),
+        'hitsPerSec': round(avg('hitsPerSec'), 1),
+        'p50HitsPerSec': round(avg('p50HitsPerSec'), 1),
+        'droughtPct': round(avg('droughtPct'), 1),
+        'maxDroughtSec': round(avg('maxDroughtSec'), 1),
         'peakDps': round(avg('peakDps')),
         'meanDps': round(avg('meanDps'), 1),
         'peakRatio': round(avg('peakRatio'), 1),
@@ -339,6 +474,15 @@ def aggregate_hero(dex: int, runs: list[dict]) -> dict:
         'sfxPerSec': rep['sfxPerSec'],
         'errors': all_errors,
     }
+    ms, bs = row['microScore'], row['burstScore']
+    if ms >= 72.0 and bs >= 72.0:
+        row['style'] = '雙修'
+    elif ms > bs + 10.0:
+        row['style'] = '連擊流'
+    elif bs > ms + 10.0:
+        row['style'] = '爆發流'
+    else:
+        row['style'] = '均衡型'
     row['flags'] = detect_flags(row)
     return row
 
@@ -376,6 +520,11 @@ def build_html(rows: list[dict], meta: dict) -> str:
   .pill.ok {{ background:#064e3b; color:#6ee7b7; }}
   .pill.warn {{ background:#451a03; color:#fcd34d; }}
   .pill.bad {{ background:#450a0a; color:#fca5a5; }}
+  .tag-style {{ display:inline-block; padding:1px 6px; border-radius:999px; font-size:10px; margin-left:5px; font-weight:700; vertical-align:middle; }}
+  .tag-style.combo {{ background:#0c4a6e; color:#7dd3fc; }}
+  .tag-style.burst {{ background:#4c1d95; color:#d8b4fe; }}
+  .tag-style.dual {{ background:#064e3b; color:#6ee7b7; }}
+  .tag-style.bal {{ background:#334155; color:#cbd5e1; }}
   .score {{ font-weight:700; font-size:14px; }}
   .score.hi {{ color:var(--ok); }}
   .score.mid {{ color:var(--warn); }}
@@ -408,18 +557,21 @@ def build_html(rows: list[dict], meta: dict) -> str:
           <th>#</th>
           <th data-sort="name">角色</th>
           <th data-sort="score">多巴胺 ▼</th>
+          <th data-sort="microScore">微獎連擊</th>
+          <th data-sort="burstScore">爆發大獎</th>
+          <th data-sort="hitsPerSec">命中/s</th>
+          <th data-sort="droughtPct">空窗率</th>
+          <th data-sort="maxCombo">連擊峰值</th>
           <th data-sort="peakDps">峰值有效DPS</th>
           <th data-sort="peakRatio">爆發倍數</th>
           <th data-sort="cv">波動CV</th>
           <th data-sort="bursts">大獎波</th>
-          <th data-sort="gapCv">不規則</th>
           <th data-sort="maxKill2s">2s清怪</th>
           <th data-sort="accel">成長膨脹</th>
           <th data-sort="minHp">最低血</th>
           <th data-sort="firstBossTTK">首王TTK</th>
           <th data-sort="topSkillShare">最高招%</th>
           <th data-sort="walkRatioPct">Walk%</th>
-          <th data-sort="maxCastRate">最高施法/s</th>
           <th>診斷標籤（點擊列展開技能）</th>
         </tr>
       </thead>
@@ -427,7 +579,10 @@ def build_html(rows: list[dict], meta: dict) -> str:
     </table>
   </div>
   <div class="legend">
-    黃金參考區間：多巴胺 <b>82～95</b>｜爆發倍數 <b>10×～18×</b>｜波動 CV <b>1.8～2.6</b>｜大獎波 <b>6～10 次</b>（不規則 <b>0.45～0.80</b>）｜2s 清怪 <b>20～30</b>｜成長膨脹 <b>4×～10×</b>｜最低血 <b>35%～70%</b>｜首王擊殺 TTK <b>6s～25s</b>（&lt;4s 屬秒殺異常）｜招牌大招占比 <b>35%～60%</b>｜無異常高頻施法/音效與 Walk 斷裂。
+    <b>新版四維雙軌多巴胺 v2</b>：<code>總分 = 0.38×max(微獎連擊, 爆發大獎) + 0.17×min(微獎連擊, 爆發大獎) + 0.25×持續收割 + 0.20×成長膨脹</code>。<br />
+    <b>微獎連擊</b>（平常每次命中回饋＋2秒斷連規則：<code>hits/s</code> 35%＋<code>中位/s</code> 20%＋<code>不斷檔</code> 20%＋<code>最高連擊&amp;10+連擊佔比</code> 25%）｜<b>爆發大獎</b>（爆發反差 40%＋大獎波節奏 30%＋2s清怪 30%）｜<b>持續收割</b>（<code>kills/min</code> 55%＋有效總傷 45%，防刮痧）｜<b>成長膨脹</b>（後/前期倍率 65%＋等級 35%）。<br />
+    流派標籤：<b>雙修</b>（微獎與爆發皆 ≥72）｜<b>連擊流</b>（微獎領先 &gt;10）｜<b>爆發流</b>（爆發領先 &gt;10）｜<b>均衡型</b>。<code>輸出太平</code> 警示僅在「爆發倍數 &lt;6× 且微獎連擊 &lt;70」時觸發。<br />
+    健康基準：多巴胺 <b>82～95</b>｜最低血 <b>35%～70%</b>｜首王擊殺 TTK <b>6s～25s</b>（&lt;4s 屬秒殺異常）｜招牌大招占比 <b>35%～60%</b>｜無異常高頻施法/音效與 Walk 斷裂。
   </div>
 </div>
 <script>
@@ -444,11 +599,15 @@ function renderSummary() {{
   const gold = rs.filter(r=>r.score>=82).length;
   const bad = rs.filter(r=>r.flags.some(f=>f.level==='bad')).length;
   const top = [...rs].sort((a,b)=>b.score-a.score)[0];
+  const topMicro = [...rs].sort((a,b)=>(b.microScore||0)-(a.microScore||0))[0];
+  const topHits = [...rs].sort((a,b)=>(b.hitsPerSec||0)-(a.hitsPerSec||0))[0];
   document.getElementById('summary').innerHTML = [
     ['受測角色數', rs.length],
     ['全體平均多巴胺', avgScore],
     ['達黃金標準 (≥82)', `${{gold}} / ${{rs.length}}`],
-    ['最高分角色', `${{top.name}} (${{top.score}})`],
+    ['最高總分', `${{top.name}} (${{top.score}})`],
+    ['最高微獎連擊', `${{topMicro.name}} (${{(topMicro.microScore||0).toFixed(1)}})`],
+    ['最高命中節奏', `${{topHits.name}} (${{(topHits.hitsPerSec||0).toFixed(1)}}/s)`],
     ['嚴重健康異常', bad],
   ].map(([k,v])=>`<div class="card"><div class="k">${{k}}</div><div class="v">${{v}}</div></div>`).join('');
 }}
@@ -471,6 +630,12 @@ function render() {{
   const tb = document.getElementById('tb');
   tb.innerHTML = list.map((r, i) => {{
     const scCls = r.score >= 82 ? 'hi' : r.score >= 70 ? 'mid' : 'lo';
+    const msCls = (r.microScore||0) >= 75 ? 'hi' : (r.microScore||0) >= 58 ? 'mid' : '';
+    const bsCls = (r.burstScore||0) >= 80 ? 'hi' : (r.burstScore||0) >= 65 ? 'mid' : '';
+    const hitCls = (r.hitsPerSec||0) >= 15 ? 'hi' : (r.hitsPerSec||0) >= 7 ? 'mid' : '';
+    const drCls = (r.droughtPct||0) <= 8 ? 'hi' : (r.droughtPct||0) <= 20 ? 'mid' : 'lo';
+    const stCls = r.style === '連擊流' ? 'combo' : r.style === '爆發流' ? 'burst' : r.style === '雙修' ? 'dual' : 'bal';
+    const styleBadge = r.style ? `<span class="tag-style ${{stCls}}">${{r.style}}</span>` : '';
     const pills = r.flags.map(f=>`<span class="pill ${{f.level}}">${{f.text}}</span>`).join('');
     const open = expanded.has(r.dex) ? 'open' : '';
     const bars = (r.topSkills || []).map(sk => `
@@ -482,26 +647,29 @@ function render() {{
     return `
       <tr class="row" data-dex="${{r.dex}}">
         <td>${{i+1}}</td>
-        <td><b>${{r.name}}</b> <span style="color:#7c8db5;font-size:11px">${{r.dex}}</span></td>
+        <td><b>${{r.name}}</b> <span style="color:#7c8db5;font-size:11px">${{r.dex}}</span>${{styleBadge}}</td>
         <td class="score ${{scCls}}">${{r.score.toFixed(1)}}</td>
+        <td class="score ${{msCls}}">${{(r.microScore||0).toFixed(1)}}</td>
+        <td class="score ${{bsCls}}">${{(r.burstScore||0).toFixed(1)}}</td>
+        <td class="score ${{hitCls}}">${{(r.hitsPerSec||0).toFixed(1)}}/s</td>
+        <td class="score ${{drCls}}">${{(r.droughtPct||0).toFixed(1)}}%</td>
+        <td>${{r.maxCombo||0}}</td>
         <td>${{r.peakDps.toLocaleString()}}</td>
         <td>${{r.peakRatio}}×</td>
         <td>${{r.cv}}</td>
         <td>${{r.bursts}}</td>
-        <td>${{r.gapCv}}</td>
         <td>${{r.maxKill2s}}</td>
         <td>${{r.accel}}×</td>
         <td>${{r.minHp}}%</td>
         <td>${{r.firstBossTTK != null ? r.firstBossTTK + 's' + (r.minBossTTK != null ? ' (' + r.minBossTTK + 's)' : '') : '—'}}</td>
         <td>${{r.topSkillShare}}%</td>
         <td>${{r.walkRatioPct}}%</td>
-        <td>${{r.maxCastRate}}</td>
         <td>${{pills}}</td>
       </tr>
       <tr class="detail ${{open}}" data-detail="${{r.dex}}">
-        <td colspan="16">
+        <td colspan="19">
           <div class="detail-box">
-            <div><b>時間</b> ${{r.time}}s · <b>等級</b> Lv.${{r.lv}} · <b>擊殺</b> ${{r.kills}} · <b>有效總傷</b> ${{r.dmg.toLocaleString()}} · <b>帳面總傷</b> ${{(r.rawDmg||r.dmg).toLocaleString()}} · <b>溢傷倍數</b> ${{(r.overkillRatio||1).toFixed(2)}}× · <b>陣亡率</b> ${{Math.round(r.deadRate*100)}}% · <b>音效(/s)</b> ${{sfxStr}}</div>
+            <div><b>舊版多巴胺</b> ${{(r.legacyScore||0).toFixed(1)}} · <b>微獎連擊</b> ${{(r.microScore||0).toFixed(1)}} · <b>爆發大獎</b> ${{(r.burstScore||0).toFixed(1)}} · <b>收割</b> ${{(r.harvestScore||0).toFixed(1)}} · <b>成長</b> ${{(r.growthScore||0).toFixed(1)}} · <b>最高連擊</b> ${{r.maxCombo||0}} (10+連擊佔比 ${{(r.combo10Pct||0).toFixed(1)}}%) · <b>總命中</b> ${{(r.totalHits||0).toLocaleString()}} · <b>命中/s</b> ${{(r.hitsPerSec||0).toFixed(1)}} (中位 ${{(r.p50HitsPerSec||0).toFixed(1)}}/s) · <b>空窗率</b> ${{(r.droughtPct||0).toFixed(1)}}% (最長 ${{(r.maxDroughtSec||0).toFixed(1)}}s) · <b>不規則</b> ${{r.gapCv}} · <b>最高施法/s</b> ${{r.maxCastRate}} · <b>時間</b> ${{r.time}}s · <b>等級</b> Lv.${{r.lv}} · <b>擊殺</b> ${{r.kills}} · <b>有效總傷</b> ${{r.dmg.toLocaleString()}} · <b>帳面總傷</b> ${{(r.rawDmg||r.dmg).toLocaleString()}} · <b>溢傷倍數</b> ${{(r.overkillRatio||1).toFixed(2)}}× · <b>陣亡率</b> ${{Math.round(r.deadRate*100)}}% · <b>音效(/s)</b> ${{sfxStr}}</div>
             <div class="bars">${{bars}}</div>
           </div>
         </td>
@@ -516,7 +684,7 @@ function render() {{
 
 document.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {{
   const k = th.dataset.sort;
-  if (sortKey === k) sortDir *= -1; else {{ sortKey = k; sortDir = k === 'name' ? 1 : -1; }}
+  if (sortKey === k) sortDir *= -1; else {{ sortKey = k; sortDir = (k === 'name' || k === 'droughtPct') ? 1 : -1; }}
   render();
 }});
 document.querySelectorAll('button[data-filter]').forEach(btn => btn.onclick = () => {{
@@ -567,7 +735,7 @@ def main():
                 by_dex[r['dex']].append(r)
                 ttk_s = f'{r["firstBossTTK"]:4.1f}s' if r.get("firstBossTTK") is not None else '  —  '
                 print(
-                    f'  [{done:2d}/{len(jobs)}] {r["name"]:10s} | 多巴胺={r["score"]:5.1f} | Peak={r["peakDps"]:5d} ({r["peakRatio"]:4.1f}x) | CV={r["cv"]:.2f} | 首王={ttk_s} | 2s清={r["maxKill2s"]:2d} | minHP={r["minHp"]:3d}% | 最高招={r["topSkillShare"]:4.1f}% | Walk={r["walkRatioPct"]:5.1f}% | {r["wallSec"]}s',
+                    f'  [{done:2d}/{len(jobs)}] {r["name"]:10s} | 多巴胺={r["score"]:5.1f} (微{r["microScore"]:4.1f}/爆{r["burstScore"]:4.1f}) | 連擊={r["maxCombo"]:4d} ({r["combo10Pct"]:4.1f}%) | 命中={r["hitsPerSec"]:5.1f}/s | 空窗={r["droughtPct"]:4.1f}% | Peak={r["peakDps"]:5d} ({r["peakRatio"]:4.1f}x) | 首王={ttk_s} | minHP={r["minHp"]:3d}% | Walk={r["walkRatioPct"]:5.1f}% | {r["wallSec"]}s',
                     flush=True,
                 )
     finally:
@@ -598,7 +766,7 @@ def main():
         fl = ', '.join(f['text'] for f in r['flags'])
         ttk_s = f'{r["firstBossTTK"]:4.1f}s(min {r["minBossTTK"]:.1f}s)' if r.get("firstBossTTK") is not None else '  —  '
         print(
-            f'{i:2d}. {r["name"]:10s} | 多巴胺={r["score"]:5.1f} | 有效總傷={r["dmg"]:7d} (帳面 {r["rawDmg"]:7d}, 溢傷 {r["overkillRatio"]:.2f}x) | 峰值={r["peakDps"]:5d} ({r["peakRatio"]:4.1f}x) | CV={r["cv"]:.2f} | 首王={ttk_s} | 2s清={r["maxKill2s"]:4.1f} | 膨脹={r["accel"]:4.1f}x | 最低血={r["minHp"]:3d}% | 最高招={r["topSkillShare"]:4.1f}% | Walk={r["walkRatioPct"]:5.1f}% | [{fl}]',
+            f'{i:2d}. {r["name"]:10s} [{r["style"]}] | 多巴胺={r["score"]:5.1f} (微獎{r["microScore"]:4.1f}/爆發{r["burstScore"]:4.1f}, 舊{r["legacyScore"]:4.1f}) | 連擊={r["maxCombo"]:4d} ({r["combo10Pct"]:4.1f}%) | 命中={r["hitsPerSec"]:5.1f}/s | 空窗={r["droughtPct"]:4.1f}% | 有效總傷={r["dmg"]:7d} | 首王={ttk_s} | Walk={r["walkRatioPct"]:5.1f}% | [{fl}]',
             flush=True,
         )
     print(f'HTML_REPORT: {out_path}', flush=True)
