@@ -28,7 +28,7 @@ G.DB = (() => {
   const K_ACC = 'ps.accounts', K_SES = 'ps.session', K_SAVE = 'ps.save.';
   const K_CLOUD = 'ps.cloud.', K_MIGRATED = 'ps.migrated.';
   const VERSION = 3;
-  const START_COINS = 500;
+  const START_COINS = 1000;
   const SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
   const NAME_DOMAIN = 'jugadores.pokesurvivor.net';   // sólo para el email interno
 
@@ -74,6 +74,7 @@ G.DB = (() => {
       updated: Date.now(),    // última modificación (para fusionar)
       coins: START_COINS,
       owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild' }
+      shopHeroes: {},         // dex -> { at, price } — crossover heroes bought with coins
       shiny: {},              // dex -> { at, from } — variantes shiny conseguidas
       partner: null,          // dex del Pokémon con el que juegas
       partnerShiny: false,    // jugar con su versión shiny (si la tienes)
@@ -139,6 +140,15 @@ G.DB = (() => {
     if (G.DEX_BY) for (const coll of ['owned', 'shiny']) {
       for (const d of Object.keys(s[coll] || {})) if (!G.DEX_BY[d]) delete s[coll][d];
     }
+    if (isObj(s.shopHeroes)) {
+      for (const d of Object.keys(s.shopHeroes)) {
+        if (G.DEX_BY && !G.DEX_BY[d]) { delete s.shopHeroes[d]; continue; }
+        const e = s.shopHeroes[d];
+        if (!isObj(e)) { delete s.shopHeroes[d]; continue; }
+        e.at = n(e.at);
+        e.price = n(e.price);
+      }
+    } else s.shopHeroes = {};
     // Atajos: 4 huecos con un movimiento que exista (o null), sin repetir.
     if (s.pbind && typeof s.pbind === 'object') {
       for (const d of Object.keys(s.pbind)) {
@@ -245,7 +255,7 @@ G.DB = (() => {
     r.led = led;
     r.tickets = r.tickets || { t1: 0, t10: 0 };
     for (const k in CUR) CUR[k][1](r, Math.max(0, ledSum(led, k)));
-    for (const coll of ['owned', 'shiny']) {
+    for (const coll of ['owned', 'shiny', 'shopHeroes']) {
       r[coll] = r[coll] || {};
       for (const k in older[coll] || {}) {
         if (!r[coll][k] || (older[coll][k].at || 0) < (r[coll][k].at || 0)) r[coll][k] = older[coll][k];

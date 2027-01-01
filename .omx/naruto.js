@@ -1,8 +1,12 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
-  // Public beta roster order: Naruto first, Jujutsu middle, LF2 last.
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30025,30026,30027,30013,30014,30015,30018,30019,30020,30021]);
+  // Public beta roster order: 14 free Naruto heroes first, 9 purchasable crossover heroes last.
+  const narutoFreeDexes=new Set([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027,30013,30014,30015,30018,30019,30020,30021,30025,30026]);
   const available=G.Catalog.isPlayable;
+  const trialUnlocked=new Set();
+  const fmtCoins=n=>Number(n||0).toLocaleString('en-US');
+  const formatMsg=(tpl,...vals)=>{let i=0;return tpl.replace(/\{x\}/g,()=>vals[i++]??'');};
   const t=text=>G.I18n.t(text);
   const version=t('火影 beta 0.01');
   const roster = [
@@ -104,15 +108,21 @@
     if(id==='scr-dex'||id==='scr-gacha')return false;
     return show.call(this,id,...args);
   };
+  const isPaidHero=dex=>records.has(+dex)&&!narutoFreeDexes.has(+dex);
+  const isUnlocked=dex=>!isPaidHero(dex)||Boolean(G.DB.save?.shopHeroes?.[+dex])||trialUnlocked.has(+dex);
+  const purchasedCount=()=>availableDexes.filter(d=>isPaidHero(d)&&Boolean(G.DB.save?.shopHeroes?.[d])).length;
+  const nextUnlockPrice=()=>(purchasedCount()+1)*1000;
+  let inspectDex=null,justUnlockedDex=null,previewLocked=null;
   const upgradePicker=document.getElementById('upg-mon');
   new MutationObserver(()=>{
-    for(const option of [...upgradePicker.options])if(!available(option.value))option.remove();
+    for(const option of [...upgradePicker.options])if(!available(option.value)||!isUnlocked(option.value))option.remove();
   }).observe(upgradePicker,{childList:true});
   const restoreAvailablePartner=()=>{
     const save=G.DB.save;
-    if(save.partner&&!available(save.partner)){
+    save.shopHeroes=save.shopHeroes&&typeof save.shopHeroes==='object'?save.shopHeroes:{};
+    if(save.partner&&(!available(save.partner)||!isUnlocked(save.partner))){
       save.partner=save.starter=30001;save.partnerShiny=false;
-    }else if(save.starter&&!available(save.starter))save.starter=save.partner||30001;
+    }else if(save.starter&&(!available(save.starter)||!isUnlocked(save.starter)))save.starter=save.partner||30001;
   };
 
   const previews=new WeakSet(),Animator=G.Sprites.Animator;
@@ -232,7 +242,7 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':pose?'cast':this.cur==='Walk'?'walk':'idle';
         G.MadaraArt.draw(ctx,actor||{},{x,y,height:ui?Math.min(ctx.canvas.height*.78,ctx.canvas.width*.75):64*this.scale,state,time:pose?.age??(this.frame*6+this.t)/60,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
       }
-      if(ui&&this.dex===30015){
+      if(ui&&this.dex===30015&&!opts.silhouette){
         if(!record.ready){void record.loaded;return;}
         const frame=G.JujutsuArt?.sample(this.dex,'idle',0,this.dir);if(!frame)return;
         const height=Math.min(ctx.canvas.height*.78*frame.bodyHeight/frame.rect[3],ctx.canvas.width*.88*frame.bodyHeight/frame.rect[2]);
@@ -345,18 +355,57 @@
   document.body.append(picker);
   const grid=picker.querySelector('.naruto-grid');
   const hideOverlays=()=>['scr-naruto','scr-naruto-skills','scr-digimon','scr-digimon-skills'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
+  const applyCardSprite=(canvas,dex,locked)=>{
+    if(!canvas)return;
+    const key=String(locked);
+    if(canvas.dataset.silhouette===key)return;
+    canvas.dataset.silhouette=key;
+    G.UI.sprite(canvas,dex,{dir:0,shadow:!locked,silhouette:locked,silhouetteAlpha:0.92});
+  };
   const choose=dex=>{
+    dex=+dex;
     if(!records.has(dex))throw Error('Unknown Naruto character');
     if(!available(dex))return false;
+    if(!isUnlocked(dex)){
+      inspectDex=dex;hideOverlays();
+      const menuEl=document.getElementById('scr-menu');
+      if(!menuEl||menuEl.classList.contains('hidden'))G.Flow.goMenu();
+      else syncQuickPick();
+      return false;
+    }
+    inspectDex=null;
     const save=G.DB.save;save.partner=save.starter=dex;save.partnerShiny=false;
-    G.DB.grant(dex,'starter');G.DB.commit(true);hideOverlays();G.Flow.goMenu();
+    G.DB.grant(dex,isPaidHero(dex)?'shop':'starter');G.DB.commit(true);hideOverlays();G.Flow.goMenu();
     void G.NarutoAssets?.download?.(dex);
+  };
+  const buyHero=dex=>{
+    dex=+dex;
+    if(!records.has(dex)||!available(dex)||isUnlocked(dex))return false;
+    const save=G.DB.save,price=nextUnlockPrice(),coins=save.coins||0;
+    if(coins<price){
+      G.Audio.sfx('error');
+      G.UI.toast(formatMsg(t('金幣不足！解鎖需要 {x} 金幣，還差 {x} 金幣'),fmtCoins(price),fmtCoins(price-coins)));
+      return false;
+    }
+    save.shopHeroes=save.shopHeroes&&typeof save.shopHeroes==='object'?save.shopHeroes:{};
+    save.coins=coins-price;
+    save.shopHeroes[dex]={at:Date.now(),price};
+    G.DB.grant(dex,'shop');
+    save.partner=save.starter=dex;save.partnerShiny=false;
+    inspectDex=null;justUnlockedDex=dex;
+    G.DB.commit(true);
+    G.UI.refreshCoins();
+    G.Audio.sfx('legend');
+    G.UI.toast(formatMsg(t('已解鎖神秘角色：{x}！'),t(records.get(dex).chinese)));
+    syncQuickPick();
+    void G.NarutoAssets?.download?.(dex);
+    return true;
   };
   const openPicker=()=>{
     hideOverlays();G.UI.show('scr-menu');G.UI.chrome(!!G.DB.save.partner);
     if(!G.DB.save.partner)document.getElementById('scr-menu').classList.add('hidden');
     picker.classList.remove('hidden');document.getElementById('naruto-close').hidden=!G.DB.save.partner;
-    for(const b of grid.querySelectorAll('[data-naruto]'))b.classList.toggle('on',+b.dataset.naruto===G.DB.save.partner);
+    syncQuickPick();
   };
   for(const dex of availableDexes) {
     const record=records.get(dex);
@@ -388,7 +437,10 @@
   detail.setAttribute('aria-label','目前出戰角色');
   detail.innerHTML='<div class="launch-selected"><span class="launch-eyebrow">本次出戰</span><span class="launch-selected-badge">已選擇</span></div><div class="launch-portrait"></div><h2 class="launch-name"></h2><p class="launch-role"></p><p class="launch-description"></p>';
   const play=menu.querySelector('[data-go="play"]');
-  const action=document.createElement('div');action.className='launch-action';action.append(play);
+  const buyBtn=document.createElement('button');buyBtn.type='button';buyBtn.id='naruto-buy-btn';
+  buyBtn.className='menu-item buy-hero hidden';buyBtn.dataset.sfx='none';buyBtn.hidden=true;buyBtn.style.display='none';
+  buyBtn.onclick=()=>{if(inspectDex!=null)buyHero(inspectDex);};
+  const action=document.createElement('div');action.className='launch-action';action.append(play,buyBtn);
   detail.append(partnerCard,action);content.append(quickPick,detail);
   const secondary=menu.querySelector('.menu-right');secondary.className='menu-right launch-secondary';
   shell.append(heading,content,secondary);menu.replaceChildren(shell);
@@ -472,48 +524,121 @@
   };
   let learningDex;
   let previewDex;
+  let unlockTimer;
+  const identities={30001:'影分身・螺旋丸',30002:'千鳥・豪火球',30007:'砂術・砂縛柩・砂瀑大葬',30006:'體術・木葉旋風・蓮華',30009:'忍具連投・雙昇龍',30010:'六道協戰・神羅天征・地爆天星',30011:'風遁・大鐮鼬・斬斬舞'};
   const syncQuickPick=()=>{
-    const selected=G.DB.save.partner;
-    const record=records.get(+selected),isNaruto=!!record&&available(selected);
-    partnerCard.classList.toggle('hidden',isNaruto);
-    detail.dataset.selectedHero=selected;
-    action.dataset.heroName=isNaruto?t(record.chinese):G.I18n.t(G.DEX_BY[selected]?.name||'');
-    detail.classList.toggle('launch-fallback',!isNaruto);
-    if(previewDex!==selected){
+    const selected=+G.DB.save.partner;
+    if(inspectDex!=null&&isUnlocked(inspectDex))inspectDex=null;
+    const viewDex=(inspectDex!=null&&!isUnlocked(inspectDex))?inspectDex:selected;
+    const viewLocked=!isUnlocked(viewDex);
+    const price=nextUnlockPrice();
+    const coins=G.DB.save.coins||0;
+    const affordable=coins>=price;
+    const pricePillHtml=`<span class="naruto-price-pill ${affordable?'can-afford':'cant-afford'}"><span class="coin"></span> ${fmtCoins(price)}</span>`;
+    const record=records.get(viewDex),isValid=!!record&&available(viewDex);
+    partnerCard.classList.toggle('hidden',isValid);
+    detail.dataset.selectedHero=String(viewDex);
+    detail.dataset.locked=String(viewLocked);
+    detail.classList.toggle('is-locked',viewLocked);
+    detail.classList.toggle('launch-fallback',!isValid);
+    if(previewDex!==viewDex||previewLocked!==viewLocked){
       const portrait=detail.querySelector('.launch-portrait');portrait.replaceChildren();
-      if(isNaruto)portrait.append(G.UI.spriteCanvas(+selected,220,174,{dir:0,shadow:true,scale:4,hero:true}));
-      previewDex=selected;
+      if(isValid)portrait.append(G.UI.spriteCanvas(viewDex,220,174,{dir:0,shadow:!viewLocked,silhouette:viewLocked,silhouetteAlpha:0.92,scale:4,hero:true}));
+      previewDex=viewDex;previewLocked=viewLocked;
     }
-    detail.querySelector('.launch-name').textContent=isNaruto?record.chinese:'';
-    detail.querySelector('.launch-role').textContent=isNaruto?roles[selected]?.[0]||record.team:'';
-    detail.querySelector('.launch-description').textContent=isNaruto?roles[selected]?.[1]||'選好角色，準備出發。':'';
-    const kit=G.LF2Bosses?.kits.find(([dex])=>dex===+selected)||(+selected===30018?G.LF2?.kit:+selected===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===+selected))||catalogKitFor(+selected);
-    learning.hidden=!kit;
-    if(!kit)clearKitHint();
-    if(kit&&learningDex!==selected){
-      clearKitHint();
-      learning.dataset.skillCount=String(kit[1].length);learning.style.setProperty('--kit-columns',String(kit[1].length));
-      learning.replaceChildren(...kit[1].map(([id,,,,level],index)=>{
-        const cell=document.createElement('span'),label=document.createElement('b'),stage=document.createElement('small');
-        const move=G.Moves.BY_ID[id];cell.title=`Lv.${level} ${move.name}${move.desc?'：'+move.desc:''}`;cell.innerHTML=G.Icons.html('move:'+id,22);
-        cell.setAttribute('role','button');cell.tabIndex=0;cell.setAttribute('aria-pressed','false');
-        cell.onclick=()=>showKitHint(cell,id,level);
-        cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showKitHint(cell,id,level);}};
-        label.textContent=kitShortById[id]||kitLabels[selected]?.[index]||move.name;stage.textContent=`Lv.${level}`;cell.append(label,stage);return cell;
-      }));
-      learningDex=selected;
+    const eyebrow=detail.querySelector('.launch-eyebrow');
+    const badgeEl=detail.querySelector('.launch-selected-badge');
+    if(viewLocked){
+      if(eyebrow)eyebrow.textContent=t('神秘角色商店');
+      if(badgeEl)badgeEl.textContent=t('未解鎖');
+      detail.querySelector('.launch-name').textContent='???';
+      detail.querySelector('.launch-role').textContent=t('神秘跨界角色');
+      detail.querySelector('.launch-description').textContent=formatMsg(t('花費 {x} 金幣解鎖這位神秘角色，揭曉真面目與專屬招式！'),fmtCoins(price));
+      learning.hidden=true;clearKitHint();
+      play.hidden=true;play.style.display='none';
+      buyBtn.hidden=false;buyBtn.style.display='';buyBtn.classList.remove('hidden');
+      buyBtn.classList.toggle('cant-afford',!affordable);
+      buyBtn.setAttribute('aria-disabled',String(!affordable));
+      buyBtn.innerHTML=affordable
+        ? `<span class="mi-ico"><span class="coin"></span></span><span>${t('購買解鎖')} · ${fmtCoins(price)}<small>${formatMsg(t('解鎖後剩餘 {x} 金幣'),fmtCoins(coins-price))}</small></span>`
+        : `<span class="mi-ico"><span class="coin"></span></span><span>${t('金幣不足')} · ${fmtCoins(price)}<small>${formatMsg(t('還差 {x} 金幣，對戰可賺取'),fmtCoins(price-coins))}</small></span>`;
+      action.dataset.heroName=t('神秘角色');
+      action.dataset.locked='true';
+    }else{
+      if(eyebrow)eyebrow.textContent=t('本次出戰');
+      if(badgeEl)badgeEl.textContent=t('已選擇');
+      detail.querySelector('.launch-name').textContent=isValid?record.chinese:'';
+      detail.querySelector('.launch-role').textContent=isValid?roles[viewDex]?.[0]||record.team:'';
+      detail.querySelector('.launch-description').textContent=isValid?roles[viewDex]?.[1]||'選好角色，準備出發。':'';
+      play.hidden=false;play.style.display='';
+      buyBtn.hidden=true;buyBtn.style.display='none';buyBtn.classList.add('hidden');
+      delete action.dataset.locked;
+      action.dataset.heroName=isValid?t(record.chinese):G.I18n.t(G.DEX_BY[viewDex]?.name||'');
+      const kit=G.LF2Bosses?.kits.find(([dex])=>dex===viewDex)||(viewDex===30018?G.LF2?.kit:viewDex===30016?G.NarutoMadara?.kit:G.Jujutsu?.kits.find(([dex])=>dex===viewDex))||catalogKitFor(viewDex);
+      learning.hidden=!kit;
+      if(!kit)clearKitHint();
+      if(kit&&learningDex!==viewDex){
+        clearKitHint();
+        learning.dataset.skillCount=String(kit[1].length);learning.style.setProperty('--kit-columns',String(kit[1].length));
+        learning.replaceChildren(...kit[1].map(([id,,,,level],index)=>{
+          const cell=document.createElement('span'),label=document.createElement('b'),stage=document.createElement('small');
+          const move=G.Moves.BY_ID[id];cell.title=`Lv.${level} ${move.name}${move.desc?'：'+move.desc:''}`;cell.innerHTML=G.Icons.html('move:'+id,22);
+          cell.setAttribute('role','button');cell.tabIndex=0;cell.setAttribute('aria-pressed','false');
+          cell.onclick=()=>showKitHint(cell,id,level);
+          cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showKitHint(cell,id,level);}};
+          label.textContent=kitShortById[id]||kitLabels[viewDex]?.[index]||move.name;stage.textContent=`Lv.${level}`;cell.append(label,stage);return cell;
+        }));
+        learningDex=viewDex;
+      }
+      if(justUnlockedDex===viewDex){
+        detail.classList.remove('just-unlocked');
+        void detail.offsetWidth;
+        detail.classList.add('just-unlocked');
+        clearTimeout(unlockTimer);
+        unlockTimer=setTimeout(()=>detail.classList.remove('just-unlocked'),900);
+        justUnlockedDex=null;
+      }
     }
     for(const button of quickPick.querySelectorAll('[data-quick-naruto]')){
-      const on=+button.dataset.quickNaruto===selected;
-      button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on));
-      const dex=+button.dataset.quickNaruto,loaded=!!G.NarutoAssets?.ready(dex),pending=!!G.NarutoAssets?.loading(dex);
-      button.dataset.assetState=loaded?'ready':pending?'loading':'idle';
-      if(loaded&&(dex===30019||dex===30020||dex===30021)&&!button.dataset.portraitReady){
-        const canvas=button.querySelector('canvas');
-        if(canvas){const preview=G.UI.sprite(canvas,dex,{dir:0,shadow:true});preview.a.draw(preview.ctx,canvas.width/2,canvas.height*.88);}
-        button.dataset.portraitReady='true';
+      const dex=+button.dataset.quickNaruto,rec=records.get(dex),locked=!isUnlocked(dex);
+      const on=!locked&&dex===selected,inspecting=locked&&dex===inspectDex;
+      button.classList.toggle('locked',locked);
+      button.dataset.locked=String(locked);
+      button.classList.toggle('inspecting',inspecting);
+      button.classList.toggle('on',on);
+      button.setAttribute('aria-pressed',String(on||inspecting));
+      applyCardSprite(button.querySelector('canvas'),dex,locked);
+      button.querySelector('b').textContent=locked?'???':t(rec.chinese);
+      button.querySelector('small').textContent=locked?t('神秘角色'):(identities[dex]||rec.team);
+      const loaded=!!G.NarutoAssets?.ready(dex),pending=!!G.NarutoAssets?.loading(dex);
+      button.dataset.assetState=locked?'locked':(loaded?'ready':pending?'loading':'idle');
+      const sel=button.querySelector('.naruto-selection');
+      if(locked)sel.innerHTML=pricePillHtml;
+      else sel.textContent=on?(loaded?'✓ 已下載':pending?'下載中…':'下載素材'):'點選使用';
+    }
+    for(const button of grid.querySelectorAll('[data-naruto]')){
+      const dex=+button.dataset.naruto,rec=records.get(dex),locked=!isUnlocked(dex);
+      const on=!locked&&dex===selected,inspecting=locked&&dex===inspectDex;
+      button.classList.toggle('locked',locked);
+      button.dataset.locked=String(locked);
+      button.classList.toggle('inspecting',inspecting);
+      button.classList.toggle('on',on);
+      applyCardSprite(button.querySelector('canvas'),dex,locked);
+      button.querySelector('b').textContent=locked?'???':t(rec.chinese);
+      button.querySelector('small').textContent=locked?t('神秘角色'):rec.team;
+      const atk=button.querySelector(`[data-naruto-attack="${dex}"]`);
+      if(atk){
+        if(locked)atk.innerHTML=pricePillHtml;
+        else atk.textContent=rec.attack||'';
       }
-      button.querySelector('.naruto-selection').textContent=on?(loaded?'✓ 已下載':pending?'下載中…':'下載素材'):'點選使用';
+    }
+    const unlockedNames=availableDexes.filter(d=>isUnlocked(d)).map(d=>t(records.get(d).chinese));
+    const lockedCount=availableDexes.filter(d=>!isUnlocked(d)).length;
+    const noteEl=picker.querySelector('.naruto-grid + .note');
+    if(noteEl){
+      noteEl.textContent=lockedCount>0
+        ? formatMsg(t('已解鎖 {x} 位角色：{x}；另有 {x} 位神秘角色待解鎖。'),unlockedNames.length,unlockedNames.join('、'),lockedCount)
+        : formatMsg(t('已解鎖全部 {x} 位角色：{x}。'),unlockedNames.length,unlockedNames.join('、'));
     }
   };
   const menuOpen=G.MenuUI.open;
@@ -531,7 +656,9 @@
   document.querySelector('#scr-digimon .digimon-heading').after(shortcut);
 
   const ready=G.DB.ready;
-  const requestedHero=new URLSearchParams(location.search).get('hero')?.trim().toLowerCase();
+  const searchParams=new URLSearchParams(location.search);
+  const requestedHero=searchParams.get('hero')?.trim().toLowerCase();
+  const isTestMode=searchParams.has('test');
   const linkedHero=availableDexes.find(dex=>{
     const record=records.get(dex);
     return [record.slug,record.chinese,String(dex)].includes(requestedHero);
@@ -539,12 +666,30 @@
   let linkApplied=false;
   G.DB.ready=async()=>{
     const restored=await ready(),save=G.DB.save;
-    restoreAvailablePartner();
-    for(const dex of records.keys())G.DB.grant(dex,'starter');
+    save.shopHeroes=save.shopHeroes&&typeof save.shopHeroes==='object'?save.shopHeroes:{};
     if(!linkApplied){
       linkApplied=true;
-      if(linkedHero){save.partner=save.starter=linkedHero;save.partnerShiny=false;}
+      if(isTestMode){
+        for(const dex of availableDexes)if(isPaidHero(dex))trialUnlocked.add(dex);
+      }
+      if(linkedHero){
+        if(isPaidHero(linkedHero))trialUnlocked.add(linkedHero);
+        save.partner=save.starter=linkedHero;save.partnerShiny=false;
+      }
     }
+    if(!save.crossoverShopMigrated){
+      const hasUpgrades=Object.keys(save.pupg||{}).some(k=>Object.values(save.pupg[k]||{}).some(v=>v>0));
+      if(save.coins===500&&!(save.stats?.runs>0)&&!hasUpgrades&&!Object.keys(save.shopHeroes).length){
+        save.coins=G.DB.START_COINS;
+      }
+      save.crossoverShopMigrated=true;
+    }
+    for(const dex of records.keys()){
+      if(!isPaidHero(dex))G.DB.grant(dex,'starter');
+      else if(save.shopHeroes[dex])G.DB.grant(dex,'shop');
+      else if(save.owned[dex]?.from==='starter')delete save.owned[dex];
+    }
+    restoreAvailablePartner();
     if(!save.partner&&!(save.stats?.runs>0)){
       save.partner=save.starter=30001;save.partnerShiny=false;
     }
@@ -578,8 +723,9 @@
     .naruto-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.naruto-heading h2{margin-bottom:4px;color:#ffd23f}.naruto-heading>button{flex-shrink:0;white-space:nowrap}
     .naruto-version{margin:0 0 4px;color:#ffcf7c;font-size:13px}
     .naruto-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.naruto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .naruto-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;color:white;background:#173564;border:2px solid #597fae;border-radius:12px;font:inherit;cursor:pointer}
+    .naruto-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;color:white;background:#173564;border:2px solid #597fae;border-radius:12px;font:inherit;cursor:pointer}
     .naruto-card:hover,.naruto-card:focus-visible,.naruto-card.on{border-color:#ffc468;background:#244b80}.naruto-card b{font-size:19px;color:#ffd23f}.naruto-card small{color:#c9d8ef}
+    .naruto-card.locked{border:2px dashed #7b7352;background:radial-gradient(ellipse at 50% 40%,#2a3128 0%,#121a20 100%)}.naruto-card.locked::after{content:'?';position:absolute;top:6px;right:7px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#ffe28a;background:#0e1511dd;border:1px solid #8c7a49}.naruto-card.locked canvas{filter:drop-shadow(0 0 4px rgba(217,186,108,0.42))}.naruto-card.locked b{color:#dfd9c2;letter-spacing:2px}.naruto-card.locked.inspecting{border:2px solid #ffd23f}
     .naruto-card canvas{display:block;width:128px;height:112px;max-width:100%;image-rendering:pixelated}.naruto-card span{font-size:14px}
     #naruto-quick-pick{width:min(420px,100%);margin:12px auto;text-align:center}#naruto-quick-pick h2{margin:0;color:#ffd23f;font-size:22px}#naruto-quick-pick>p{margin:6px 0 12px;color:#c9d8ef;font-size:14px}
     #naruto-quick-pick .naruto-card.on{box-shadow:0 0 0 2px #ffc468}#naruto-quick-pick .naruto-selection{color:#ffcf7c}
@@ -603,5 +749,5 @@
   G.TestUI.start=openPicker;
   const startRun=G.Game.startRun;
   G.Game.startRun=function(...args){restoreAvailablePartner();return startRun.apply(this,args);};
-  G.Naruto={version,records,availableDexes,choose,openPicker,frameFor,refreshSelection:syncQuickPick,isPreview:canvas=>previews.has(canvas)};
+  G.Naruto={version,records,availableDexes,narutoFreeDexes,isPaidHero,isUnlocked,purchasedCount,nextUnlockPrice,buyHero,choose,openPicker,frameFor,refreshSelection:syncQuickPick,isPreview:canvas=>previews.has(canvas)};
 })();

@@ -177,7 +177,20 @@
     '分身之術': 'Clone Jutsu',
     '召喚 1 個自身分身，最大生命為召喚時玩家的 1/3、傷害係數 1/3。跟隨玩家，使用目前選中的技能並繼承已學常駐／被動效果；技能升級同步，冷卻與受傷各自計算。死亡即消失，不自動重生。可重複選取，僅限本局。': 'Summon one clone with one third of your maximum HP at summon time and one third damage. It follows you, uses your selected skill and inherits learned basic/passive effects. Skill upgrades stay synchronized; cooldowns and damage taken are independent. Disappears on death without respawning. Repeatable for this run.',
     '倍化之術': 'Expansion Jutsu',
-    '體積與碰撞範圍 ×1.25、最大生命 ×1.25、移動速度 ×0.9、攻擊速度 ×0.9，並補回新增生命。可重複選取，各效果逐張累乘；僅限本局。': 'Size and collision range ×1.25, maximum HP ×1.25, movement speed ×0.9 and attack speed ×0.9. Restore the added HP. Repeatable; each effect compounds per pick for this run.'
+    '體積與碰撞範圍 ×1.25、最大生命 ×1.25、移動速度 ×0.9、攻擊速度 ×0.9，並補回新增生命。可重複選取，各效果逐張累乘；僅限本局。': 'Size and collision range ×1.25, maximum HP ×1.25, movement speed ×0.9 and attack speed ×0.9. Restore the added HP. Repeatable; each effect compounds per pick for this run.',
+    '神秘角色': 'Mystery Character',
+    '神秘角色商店': 'Mystery Shop',
+    '神秘跨界角色': 'Mystery Crossover',
+    '未解鎖': 'Locked',
+    '購買解鎖': 'Unlock',
+    '金幣不足': 'Not Enough Coins',
+    '解鎖後剩餘 {x} 金幣': '{x} coins remaining after unlock',
+    '還差 {x} 金幣，對戰可賺取': 'Need {x} more coins (earn in battle)',
+    '花費 {x} 金幣解鎖這位神秘角色，揭曉真面目與專屬招式！': 'Spend {x} coins to unlock this mystery character and reveal their identity and signature skills!',
+    '金幣不足！解鎖需要 {x} 金幣，還差 {x} 金幣': 'Not enough coins! Need {x} coins ({x} short).',
+    '已解鎖神秘角色：{x}！': 'Unlocked mystery character: {x}!',
+    '已解鎖 {x} 位角色：{x}；另有 {x} 位神秘角色待解鎖。': 'Unlocked {x} characters: {x}; {x} mystery characters remain locked.',
+    '已解鎖全部 {x} 位角色：{x}。': 'All {x} characters unlocked: {x}.'
   };
   G.NarutoEnglish = dictionary;
   G.I18n.add(dictionary, 'en');

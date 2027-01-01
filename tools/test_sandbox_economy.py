@@ -48,7 +48,7 @@ def main():
             G.DB.commit();
         }""")
         load()
-        assert page.evaluate('[G.DB.save.coins,G.DB.save.tickets.t1,G.DB.save.tickets.t10]') == [500, 0, 0]
+        assert page.evaluate('[G.DB.save.coins,G.DB.save.tickets.t1,G.DB.save.tickets.t10]') == [1000, 0, 0]
         assert page.evaluate('G.DB.save.partner === 30001 && G.DB.save.pity[1] === 12 && G.DB.owns(30001)')
         page.locator('#scr-menu [data-go="upgrades"]').click()
         before = page.evaluate('G.DB.save.coins')
