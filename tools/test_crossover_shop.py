@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.omx' / 'state' / 'crossover-shop'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 
-FREE_NARUTO = [30001, 30002, 30006, 30007, 30009, 30010, 30011, 30012, 30016, 30017, 30022, 30023, 30024, 30027]
+FREE_NARUTO = [30001, 30002, 30006, 30007, 30009, 30010, 30011, 30012, 30016, 30017, 30022, 30023, 30024, 30027, 30028]
 PAID_HEROES = [30013, 30014, 30015, 30018, 30019, 30020, 30021, 30025, 30026]
 ALL_HEROES = FREE_NARUTO + PAID_HEROES
 NON_NARUTO_NAMES = ['乙骨憂太', '石流龍', '烏鷺亨子', 'Freeze', 'Firzen', 'Julian', 'Firen', '牛頓', '愛因斯坦']

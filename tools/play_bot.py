@@ -30,6 +30,7 @@ DEFAULT_OUT = ROOT / 'output' / 'bot-runs'
 HERO_DEX = {
     'shikamaru': 30017,
     'deidara': 30022,
+    'haku': 30028,
 }
 
 OBSERVE_JS = r"""() => {
