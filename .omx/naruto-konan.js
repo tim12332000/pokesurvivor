@@ -320,7 +320,7 @@
     const boss = isBossEnemy(enemy);
     const strong = isStrongEnemy(enemy);
     // Overall kit power tuning (calibrated using First Boss TTK ~15s as benchmark; bossScale kept unchanged)
-    const KIT_POWER = 0.52;
+    const KIT_POWER = 0.26;
     const bossScale = boss
       ? (moveId === 'naruto-konan-600b' ? 0.085 : 0.095)
       : (enemy.elite ? 0.84 : 1);
@@ -957,7 +957,7 @@
           const ordered = targets.slice().sort((a, b) => (isStrongEnemy(b) ? 1 : 0) - (isStrongEnemy(a) ? 1 : 0));
           for (let idx = 0; idx < ordered.length; idx++) {
             const e = ordered[idx];
-            const raw = Math.max(8, sh.perHitDmg);
+            const raw = Math.max(4, sh.perHitDmg * 0.5);
             const applied = isStrongEnemy(e) ? raw : Math.min(raw, Math.max(0, e.hp - 1));
             if (applied > 0.5) {
               e.hp = Math.max(isStrongEnemy(e) ? 0 : 1, e.hp - applied);
