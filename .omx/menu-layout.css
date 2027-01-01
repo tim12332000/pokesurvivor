@@ -25,6 +25,39 @@ body #scr-menu.launch-menu #naruto-quick-pick .naruto-card small {font-size:10px
 body #scr-menu.launch-menu #naruto-quick-pick .naruto-card .naruto-selection {font-size:10px;line-height:1.5;color:#b7c3af}
 body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.on {border:2px solid #d9ba6c;padding:9px 4px 11px;background:#394333;box-shadow:inset 0 0 0 1px #131b14}
 body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.on .naruto-selection {color:#e7cd88}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked {border:1px dashed #6b6a52;background:radial-gradient(ellipse at 50% 40%,#2a3128 0%,#141c17 100%)}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked::after {content:'?';position:absolute;top:6px;right:7px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#e7cd88;background:#0e1511cc;border:1px solid #8c7a49}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked canvas {filter:drop-shadow(0 0 4px rgba(217,186,108,0.42))}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked b {color:#d8d5c2;letter-spacing:2px}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked small {color:#9aa395}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked.inspecting {border:2px solid #e7c66c;padding:9px 4px 11px;background:radial-gradient(ellipse at 50% 40%,#373c2e 0%,#19221c 100%);box-shadow:0 0 0 1px #131b14 inset,0 0 12px rgba(231,198,108,0.22)}
+body #scr-menu.launch-menu #naruto-quick-pick .naruto-price-pill,
+.naruto-price-pill {display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
+.naruto-price-pill .coin {width:12px;height:12px;flex-shrink:0}
+.naruto-price-pill.can-afford {background:#59461a;color:#ffe28a;border:1px solid #d9b24c}
+.naruto-price-pill.cant-afford {background:#2a251d;color:#d6b272;border:1px solid #75623d}
+body #scr-menu.launch-menu .launch-detail.is-locked {border-color:#9e8749;background:radial-gradient(ellipse at 50% 30%,#3d392755,transparent 62%),#161d18f7}
+body #scr-menu.launch-menu .launch-detail.is-locked .launch-selected-badge {color:#ffe28a;background:#473b1d;border:1px solid #8a7338}
+body #scr-menu.launch-menu .launch-detail.is-locked .launch-portrait {position:relative}
+body #scr-menu.launch-menu .launch-detail.is-locked .launch-portrait::after {content:'?';position:absolute;right:12px;top:6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#ffe28a;background:#141b16dd;border:1px solid #b5974b}
+body #scr-menu.launch-menu .launch-detail.is-locked .launch-portrait canvas {filter:drop-shadow(0 0 8px rgba(217,186,108,0.45))}
+body #scr-menu.launch-menu .launch-detail.is-locked .launch-name {letter-spacing:4px;color:#efe6cb}
+body #scr-menu.launch-menu .launch-detail.just-unlocked {animation:heroUnlockReveal .85s ease-out}
+@keyframes heroUnlockReveal {
+  0% {box-shadow:0 0 0 0 rgba(255,214,102,0.85),inset 0 0 36px rgba(255,214,102,0.42);transform:scale(1.015)}
+  100% {box-shadow:0 0 0 18px rgba(255,214,102,0),inset 0 0 0 rgba(255,214,102,0);transform:scale(1)}
+}
+body #scr-menu.launch-menu .menu-item.buy-hero {display:grid;grid-template-columns:26px 1fr;align-items:center;gap:0 8px;width:100%;min-height:62px;text-align:center;border:1px solid #f7dc88;background:linear-gradient(180deg,#e0b956 0%,#b88a2e 100%);color:#1c1608;border-radius:6px;font-size:19px;font-weight:700;padding:10px 12px;text-shadow:none;box-shadow:0 3px 0 #5f4514;cursor:pointer}
+body #scr-menu.launch-menu .menu-item.buy-hero .mi-ico {display:grid;place-items:center}
+body #scr-menu.launch-menu .menu-item.buy-hero .coin {width:20px;height:20px}
+body #scr-menu.launch-menu .menu-item.buy-hero small {display:block;font-size:11px;font-weight:400;color:#35270b;line-height:1.4;white-space:normal}
+body #scr-menu.launch-menu .menu-item.buy-hero:hover {background:linear-gradient(180deg,#ecc96c 0%,#c79838 100%)}
+body #scr-menu.launch-menu .menu-item.buy-hero.cant-afford {border-color:#7d6b47;background:linear-gradient(180deg,#403828 0%,#2d271c 100%);color:#d8c393;box-shadow:0 3px 0 #1b1710}
+body #scr-menu.launch-menu .menu-item.buy-hero.cant-afford small {color:#b09f79}
+body #scr-menu.launch-menu .menu-item.buy-hero.cant-afford:hover {background:linear-gradient(180deg,#49402e 0%,#332c20 100%)}
+body #scr-menu.launch-menu .menu-item.buy-hero.hidden,
+body #scr-menu.launch-menu .menu-item.play[hidden],
+body #scr-menu.launch-menu .menu-item.buy-hero[hidden] {display:none}
 body #scr-menu.launch-menu button:focus-visible {outline:3px solid #f0d88b;outline-offset:3px}
 body #scr-menu.launch-menu .launch-detail {min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid #7c7755;border-radius:12px;padding:22px 24px;background:radial-gradient(ellipse at 50% 28%,#43513a55,transparent 60%),#19231df5}
 body #scr-menu.launch-menu .launch-selected {display:flex;align-items:center;justify-content:space-between;width:100%}
@@ -76,6 +109,14 @@ body:has(#scr-menu.launch-menu:not(.hidden)) #credits-line {display:none}
   body #scr-menu.launch-menu #naruto-quick-pick .naruto-card small {font-size:11px;max-width:92px}
   body #scr-menu.launch-menu #naruto-quick-pick .naruto-card .naruto-selection {font-size:11px;min-height:16px}
   body #scr-menu.launch-menu #naruto-quick-pick .naruto-card:not(.on) .naruto-selection {visibility:hidden}
+  body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked .naruto-selection {visibility:visible;min-height:18px}
+  body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked.inspecting {padding:5px 1px}
+  body #scr-menu.launch-menu #naruto-quick-pick .naruto-card.locked::after {top:4px;right:4px;width:15px;height:15px;font-size:10px}
+  body #scr-menu.launch-menu #naruto-quick-pick .naruto-price-pill {font-size:10px;padding:1px 5px;gap:3px}
+  body #scr-menu.launch-menu #naruto-quick-pick .naruto-price-pill .coin {width:10px;height:10px}
+  body #scr-menu.launch-menu .launch-detail.is-locked .launch-portrait::after {right:2px;top:2px;width:20px;height:20px;font-size:12px}
+  body #scr-menu.launch-menu .launch-action[data-locked="true"]::before {content:attr(data-hero-name) ' · 尚未解鎖';color:#ffe28a}
+  body #scr-menu.launch-menu .menu-item.buy-hero {min-height:54px;font-size:17px;padding:8px 10px}
   body #scr-menu.launch-menu .launch-detail {order:-1;display:grid;grid-template-columns:80px minmax(0,1fr);gap:0 12px;padding:12px;text-align:left;align-items:center}
   body #scr-menu.launch-menu .launch-selected {grid-column:2;grid-row:1;margin-bottom:5px}
   body #scr-menu.launch-menu .launch-portrait {grid-column:1;grid-row:1 / 5;width:80px;height:98px}
@@ -124,6 +165,7 @@ body:has(#scr-menu.launch-menu:not(.hidden)) #credits-line {display:none}
 }
 
 html[lang="en"] body #scr-menu.launch-menu .launch-action::before {content:attr(data-hero-name) " · Ready for battle"}
+html[lang="en"] body #scr-menu.launch-menu .launch-action[data-locked="true"]::before {content:attr(data-hero-name) " · Locked"}
 body #scr-menu.launch-menu .launch-detail>#trial-build-options {display:block;grid-column:1/-1;min-width:0}
 body #scr-menu.launch-menu .launch-detail>#trial-build-options[hidden] {display:none}
 

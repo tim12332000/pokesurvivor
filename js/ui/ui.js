@@ -248,8 +248,8 @@ G.UI = (() => {
       if (s.opts.silhouette) {
         ctx.save();
         ctx.filter = 'brightness(0)';
-        ctx.globalAlpha = 0.55;
-        s.a.draw(ctx, fx, fy);
+        ctx.globalAlpha = s.opts.silhouetteAlpha ?? 0.55;
+        s.a.draw(ctx, fx, fy, { silhouette: true });
         ctx.restore();
       } else {
         s.a.draw(ctx, fx, fy);
