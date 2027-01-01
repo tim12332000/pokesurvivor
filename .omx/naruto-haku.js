@@ -110,6 +110,8 @@
         spikes: [],         // Erupting ice spike pillars
         mirrorDomain: null, // Active Demonic Mirroring Ice Crystals ring
         dashTrails: [],     // High-speed masked dash streak afterimages inside mirror ring
+        bounceFlashes: [],  // Bright diamond flashes at NinjaToolBounce ricochet vertices
+        bounceTrails: [],   // Lingering zigzag polyline trails after bouncing projectiles expire
         bursts: [],         // Ice crystal shatter bursts
         particles: [],      // Subtle cyan snow / shard flakes
         frost: new Map(),   // enemy -> { stacks: 1..3, until: number }
@@ -367,12 +369,14 @@
         ang = baseAim + frac * spread;
       }
       const bounce = G.NinjaToolBounce?.create?.(s.owner, 'naruto-haku') || null;
+      const sx = s.owner.x + Math.cos(ang) * 14;
+      const sy = s.owner.y - 14 + Math.sin(ang) * 10;
       s.shots.push({
         kind: 'senbon',
         moveId: move.id,
         mode: move.digiMode,
-        x: s.owner.x + Math.cos(ang) * 14,
-        y: s.owner.y - 14 + Math.sin(ang) * 10,
+        x: sx,
+        y: sy,
         vx: Math.cos(ang) * p.speed,
         vy: Math.sin(ang) * p.speed,
         dmg: p.dmg,
@@ -384,6 +388,8 @@
         toolBounce: bounce,
         ninjaToolTarget: null,
         fumaReturn: false,
+        bounced: 0,
+        trail: [{ x: sx, y: sy }],
       });
     }
     setPose(s, 'senbon', baseAim, 0.24);
@@ -832,16 +838,28 @@
           toolBounce: bounce,
           ninjaToolTarget: null,
           fumaReturn: false,
+          bounced: 0,
+          trail: [{ x: sx, y: sy }],
         });
       }
     }
 
     // Tick Projectiles (Senbon, Water Needles, Reflected Ice Shards) with NinjaToolBounce support
+    const saveBounceTrail = sh => {
+      if (sh.bounced > 0 && sh.trail && sh.trail.length >= 2) {
+        const cap = isSelfClone(s.owner) ? 4 : 18;
+        if (s.bounceTrails.length >= cap) s.bounceTrails.shift();
+        const pts = sh.trail.map(pt => ({ x: pt.x, y: pt.y }));
+        pts.push({ x: sh.x, y: sh.y });
+        s.bounceTrails.push({ pts, age: 0, life: 0.28 });
+      }
+    };
     for (let i = s.shots.length - 1; i >= 0; i--) {
       if (!stateLegal(s)) break;
       const sh = s.shots[i];
       sh.t += dt;
       if (sh.t >= sh.life) {
+        saveBounceTrail(sh);
         s.shots.splice(i, 1);
         continue;
       }
@@ -856,8 +874,16 @@
       }
       sh.px = sh.x; sh.py = sh.y;
       sh.x += sh.vx * dt; sh.y += sh.vy * dt;
+      if (sh.trail) {
+        const last = sh.trail[sh.trail.length - 1];
+        if (!last || Math.hypot(sh.x - last.x, sh.y - last.y) > 8) {
+          sh.trail.push({ x: sh.x, y: sh.y });
+          if (sh.trail.length > 12) sh.trail.shift();
+        }
+      }
       if (G.World?.isWall?.(sh.x, sh.y)) {
         spawnIceFlakes(s, sh.x, sh.y, 2, false);
+        saveBounceTrail(sh);
         s.shots.splice(i, 1);
         continue;
       }
@@ -872,22 +898,36 @@
         if (sh.bossMul && isBossEnemy(e)) dmg *= sh.bossMul;
         deal(s, e, dmg, 'ice', sh.kind === 'waterNeedle' ? 45 : 22, sh.px, sh.py, sh.moveId, sh.kind === 'shard' ? '#7dd3fc' : '#e0f2fe');
         if (stateLegal(s) && targetable(e)) applyFrost(s, e, 1, sh.moveId);
-        // Real ricochet for NinjaToolBounce when pierce exhausted!
-        if (sh.pierce > 0) {
-          sh.pierce -= 1;
-        } else if (sh.toolBounce && G.NinjaToolBounce?.redirectProjectile) {
+        if (!stateLegal(s)) { removed = true; break; }
+        // Prioritize NinjaToolBounce ricochet BEFORE consuming pierce (matches Tenten!)
+        if (sh.toolBounce && sh.toolBounce.remaining > 0 && G.NinjaToolBounce?.redirectProjectile) {
           sh.owner = owner;
-          if (!G.NinjaToolBounce.redirectProjectile(sh, e)) {
-            removed = true;
+          if (G.NinjaToolBounce.redirectProjectile(sh, e)) {
+            sh.bounced = (sh.bounced || 0) + 1;
+            if (sh.trail) {
+              sh.trail.push({ x: e.x, y: e.y });
+              if (sh.trail.length > 14) sh.trail.shift();
+            } else {
+              sh.trail = [{ x: sh.px, y: sh.py }, { x: e.x, y: e.y }];
+            }
+            const fCap = isSelfClone(owner) ? 4 : 24;
+            if (s.bounceFlashes.length >= fCap) s.bounceFlashes.shift();
+            s.bounceFlashes.push({ x: e.x, y: e.y, age: 0, life: 0.24 });
+            playSfxThrottled(s, 'hit', 0.10);
             break;
           }
-          break;
+        }
+        if (sh.pierce > 0) {
+          sh.pierce -= 1;
         } else {
           removed = true;
           break;
         }
       }
-      if (removed) s.shots.splice(i, 1);
+      if (removed) {
+        saveBounceTrail(sh);
+        s.shots.splice(i, 1);
+      }
     }
 
     // Tick Hidden Mist domain
@@ -954,10 +994,18 @@
     // Tick Demonic Mirroring Ice Crystals
     tickMirrors(s, dt);
 
-    // Tick Dash Trails, Bursts & Particles
+    // Tick Dash Trails, Bounce Flashes/Trails, Bursts & Particles
     for (let i = s.dashTrails.length - 1; i >= 0; i--) {
       s.dashTrails[i].age += dt;
       if (s.dashTrails[i].age >= s.dashTrails[i].life) s.dashTrails.splice(i, 1);
+    }
+    for (let i = s.bounceFlashes.length - 1; i >= 0; i--) {
+      s.bounceFlashes[i].age += dt;
+      if (s.bounceFlashes[i].age >= s.bounceFlashes[i].life) s.bounceFlashes.splice(i, 1);
+    }
+    for (let i = s.bounceTrails.length - 1; i >= 0; i--) {
+      s.bounceTrails[i].age += dt;
+      if (s.bounceTrails[i].age >= s.bounceTrails[i].life) s.bounceTrails.splice(i, 1);
     }
     for (let i = s.bursts.length - 1; i >= 0; i--) {
       s.bursts[i].age += dt;
@@ -1106,23 +1154,56 @@
       });
     }
 
-    // 6. Active Projectiles (Senbon, Water Needles, Reflected Mirror Shards) with subtle crisp speed trails
-    for (const sh of s.shots) {
-      const ang = Math.atan2(sh.vy, sh.vx);
-      const spd = Math.hypot(sh.vx, sh.vy) || 1;
-      const tx = sh.x - (sh.vx / spd) * (sh.kind === 'waterNeedle' ? 28 : 20);
-      const ty = sh.y - (sh.vy / spd) * (sh.kind === 'waterNeedle' ? 28 : 20);
+    // 6. Active Projectiles (Senbon, Water Needles, Reflected Mirror Shards) + High-Contrast Ricochet Zigzag Trails
+    for (const bt of s.bounceTrails) {
+      if (!bt.pts || bt.pts.length < 2) continue;
+      const a = 1 - clamp(bt.age / bt.life, 0, 1);
       ctx.save();
-      const grad = ctx.createLinearGradient(tx, ty, sh.x, sh.y);
-      grad.addColorStop(0, 'rgba(186, 230, 253, 0)');
-      grad.addColorStop(1, sh.kind === 'waterNeedle' ? 'rgba(103, 232, 249, 0.68)' : 'rgba(224, 242, 254, 0.62)');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = sh.kind === 'waterNeedle' ? 3.5 : 2.2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(sh.x, sh.y);
+      bt.pts.forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.50 * a})`;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(167, 255, 235, ${0.90 * a})`;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
       ctx.restore();
+    }
+    for (const sh of s.shots) {
+      const ang = Math.atan2(sh.vy, sh.vx);
+      const isBouncing = !!(sh.toolBounce?.chaining || sh.bounced > 0);
+      if (isBouncing && sh.trail && sh.trail.length >= 1) {
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        sh.trail.forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+        ctx.lineTo(sh.x, sh.y);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 5.5;
+        ctx.stroke();
+        ctx.strokeStyle = '#a7ffeb';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const spd = Math.hypot(sh.vx, sh.vy) || 1;
+        const tx = sh.x - (sh.vx / spd) * (sh.kind === 'waterNeedle' ? 28 : 20);
+        const ty = sh.y - (sh.vy / spd) * (sh.kind === 'waterNeedle' ? 28 : 20);
+        ctx.save();
+        const grad = ctx.createLinearGradient(tx, ty, sh.x, sh.y);
+        grad.addColorStop(0, 'rgba(186, 230, 253, 0)');
+        grad.addColorStop(1, sh.kind === 'waterNeedle' ? 'rgba(103, 232, 249, 0.68)' : 'rgba(224, 242, 254, 0.62)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = sh.kind === 'waterNeedle' ? 3.5 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(sh.x, sh.y);
+        ctx.stroke();
+        ctx.restore();
+      }
       const key = sh.kind === 'waterNeedle' ? 'waterNeedle' : sh.kind === 'shard' ? 'iceMirrorShard' : 'senbon';
       const sz = sh.kind === 'waterNeedle' ? 52 : sh.kind === 'shard' ? 34 : 40;
       G.HakuArt?.drawProp(ctx, key, sh.x, sh.y, {
@@ -1130,6 +1211,30 @@
         rotation: sh.kind === 'shard' ? ang + Math.PI * 0.5 : ang,
         alpha: 0.98,
       });
+    }
+    for (const bf of s.bounceFlashes) {
+      const p = clamp(bf.age / bf.life, 0, 1);
+      const a = 1 - p;
+      const r = 7 + p * 15;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#a7ffeb';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bf.x - r, bf.y);
+      ctx.lineTo(bf.x, bf.y - r);
+      ctx.lineTo(bf.x + r, bf.y);
+      ctx.lineTo(bf.x, bf.y + r);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      const cr = r * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(bf.x - cr, bf.y); ctx.lineTo(bf.x + cr, bf.y);
+      ctx.moveTo(bf.x, bf.y - cr); ctx.lineTo(bf.x, bf.y + cr);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 7. Demonic Mirroring Ice Crystals — 2.5D Depth-Sorted Mirrors, Razor Dash Streaks & Masked Afterimages!

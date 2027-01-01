@@ -224,6 +224,41 @@ def main() -> None:
           G.Combat.tick(0.01, pl);
           out.frostShatterAoe = f2.hp < 5000;
 
+          // Contract 6: NinjaToolBounce priority over pierce & visual flash/zigzag trail verification
+          pl.ninjaToolBouncePicks = 2;
+          const runBounceCheck = (kind, moveId, mode, pierce) => {
+            const st = G.NarutoHaku.stateFor(pl);
+            st.shots = []; st.bounceFlashes = []; st.bounceTrails = [];
+            st.cooldowns = { senbon: 99, suisho: 99, mist: 99, spikes: 99, mirrors: 99 };
+            const tA = { x: pl.x + 60, y: pl.y, r: 14, bodyH: 32, hp: 5000, maxHp: 5000, dead: false, friendly: false, hurt(d) { this.hp -= d; }, applySlow() {} };
+            const tB = { x: pl.x + 60, y: pl.y - 95, r: 14, bodyH: 32, hp: 5000, maxHp: 5000, dead: false, friendly: false, hurt(d) { this.hp -= d; }, applySlow() {} };
+            G.EnemyMgr.queryCircle = () => [tA, tB];
+            const tb = G.NinjaToolBounce.create(pl, moveId);
+            st.shots.push({
+              kind, moveId, mode,
+              x: tA.x, y: tA.y, vx: 560, vy: 0, dmg: 25, pierce,
+              hit: new Set(), t: 0, life: 1.0, r: 14,
+              toolBounce: tb, ninjaToolTarget: null, fumaReturn: false,
+              bounced: 0, trail: [{ x: pl.x, y: pl.y }],
+            });
+            let maxFlashes = 0, maxTrails = 0;
+            for (let k = 0; k < 20; k++) {
+              G.Combat.tick(0.02, pl);
+              maxFlashes = Math.max(maxFlashes, st.bounceFlashes.length);
+              const activeBounceTrail = st.shots.some(s => s.bounced > 0 && s.trail?.length >= 2) ? 1 : 0;
+              maxTrails = Math.max(maxTrails, st.bounceTrails.length + activeBounceTrail);
+            }
+            return {
+              hitA: tA.hp < 5000,
+              hitB: tB.hp < 5000,
+              flashes: maxFlashes,
+              trails: maxTrails,
+            };
+          };
+          out.senbonBounce = runBounceCheck('senbon', 'naruto-haku', 'haku-senbon', 0);
+          out.suishoBounce = runBounceCheck('waterNeedle', 'naruto-haku-suisho', 'haku-suisho', 2);
+          pl.ninjaToolBouncePicks = 0;
+
           G.EnemyMgr.queryCircle = origQ;
           G.World.projectilePathClear = origWall;
           G.NarutoHaku.clear(pl);
@@ -327,6 +362,37 @@ def main() -> None:
         page.wait_for_timeout(120)
         page.screenshot(path=str(OUT_DIR / '06-demonic-mirrors-climax.png'))
 
+        # 08: NinjaToolBounce high-contrast zigzag polyline + bright diamond vertex flashes!
+        freeze_cds()
+        gf.evaluate("""() => {
+          const G = window.G, pl = G.Game.player, s = G.NarutoHaku.stateFor(pl);
+          s.bounceFlashes = []; s.bounceTrails = [];
+          s.pose = { kind: 'suisho', aim: 0, age: 0.08, dur: 2.0 };
+          const p0 = { x: pl.x + 12, y: pl.y - 12 };
+          const p1 = { x: pl.x + 92, y: pl.y - 26 };
+          const p2 = { x: pl.x + 56, y: pl.y - 120 };
+          const p3 = { x: pl.x - 44, y: pl.y - 78 };
+          const p4 = { x: pl.x - 86, y: pl.y + 32 };
+          s.bounceTrails = [
+            { pts: [p0, p1, p2, p3, p4], age: 0.03, life: 5.0 },
+          ];
+          s.shots.push({
+            kind: 'waterNeedle', moveId: 'naruto-haku-suisho', mode: 'haku-suisho',
+            x: pl.x + 48, y: pl.y + 104, vx: -120, vy: 520, dmg: 1, pierce: 2,
+            hit: new Set(), t: 0, life: 5.0, r: 12,
+            toolBounce: { remaining: 1, chaining: true }, bounced: 2,
+            trail: [p0, { x: pl.x + 96, y: pl.y + 42 }, { x: pl.x + 70, y: pl.y + 72 }],
+          });
+          s.bounceFlashes = [
+            { x: p1.x, y: p1.y, age: 0.04, life: 5.0 },
+            { x: p2.x, y: p2.y, age: 0.08, life: 5.0 },
+            { x: p3.x, y: p3.y, age: 0.02, life: 5.0 },
+            { x: pl.x + 96, y: pl.y + 42, age: 0.05, life: 5.0 },
+          ];
+        }""")
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(OUT_DIR / '08-ninja-tool-bounce.png'))
+
         browser.close()
 
     report['selectCheck'] = select_check
@@ -356,6 +422,10 @@ def main() -> None:
     assert report['mistBuffed'] and report['mistRestored'], 'Mist buff apply/restore FAILED'
     assert report['shieldIntercepted'] and report['shieldReflectedShard'] and report['shieldSpent'], 'Ice shield intercept FAILED'
     assert report['frostShatterAoe'], 'Frost 3-stack shatter AOE FAILED'
+    assert report['senbonBounce']['hitA'] and report['senbonBounce']['hitB'], report['senbonBounce']
+    assert report['suishoBounce']['hitA'] and report['suishoBounce']['hitB'], report['suishoBounce']
+    assert report['senbonBounce']['flashes'] > 0 and report['senbonBounce']['trails'] > 0, report['senbonBounce']
+    assert report['suishoBounce']['flashes'] > 0 and report['suishoBounce']['trails'] > 0, report['suishoBounce']
     print('ALL HAKU CONTRACT & VISUAL CHECKS PASSED!')
 
 
