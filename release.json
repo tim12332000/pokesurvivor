@@ -1,8 +1,8 @@
 {
-  "version": "v2027.01.01-5de2c321",
-  "sourceCommit": "e3d4eca8857a395e0ff72c8043ad8941cb22bff1",
+  "version": "v2027.01.01-dc67a36e",
+  "sourceCommit": "699b4e225bcc27788e4a9104d7b51a8d873b5f0a",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "287d2f7c574e6c76324b5deef1de5121c75fe73b",
+  "previousStaticCommit": "abebfed67afc174863a27ef056091442fc41cef9",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "f587bde3263fd1c74c45438c1c827f602a090ed3e897f9e1fbd49e20ead0a5ab",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "d9be4b52318a83ab5631ed5fa72ad730057a3c9a5e60ff5d2eab84ca66f2edf5",
+    ".omx/digimon.html": "5532b2dc5f511773db11c63a6b367dd3447d321460f114b7466b8ccc8193c4bd",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -145,7 +145,7 @@
     "js/core/util.js": "223e8bb057ac650a8fa768ecc902c8ba8a502524a87d4d810de49930e37b2261",
     "js/data/achievements.js": "760ef5bef5807cb5d7e5acaf39c97679d47a334a7956af50e29c43c0b21988da",
     "js/data/changelog.js": "e3a8eb2594eae4a7c82c225408754c243d112985682959c266aff0c15f8039b1",
-    "js/data/enemies.js": "a433da4debdb184859fd7f95f20dc0f31bf94137fc5bee5cf2cd8cf0ab373551",
+    "js/data/enemies.js": "7b60f13d1c6014b0b557ec886a6136377fd81fe64c8c38049b68fc51cb0132d0",
     "js/data/items.js": "6410fdac6a421849cd4107e47bd9b068556b41caefcacd62e1043a72e394f283",
     "js/data/lang-en.js": "b17fcbfe2f2fd8c29d5e51f11f00867d49938a67c25445b963493b6c85b88445",
     "js/data/lang-zh-TW.js": "759b58b4bc0f6293931cd32962f636f5eeedac008d3052b47c31e8619ed17c74",
@@ -213,6 +213,6 @@
     "js/world/tiles.js": "773fa864e82b06a3978151023de7131669f7884e8047735991b9af5efac660a1",
     "js/world/world.js": "c2752236e3889eb2ff66816a37c395f60ec01904cde97865250d2c05760825ed",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "0c18b4ed6b154e59ff51bf70b773098739003a67d9abc2e7d0211e814c0a2f2a"
+    "version.json": "21c3e7c200c215d1aafdd6de4c035f9dcf059c94871bc9e51e2557ee7c1e56de"
   }
 }
