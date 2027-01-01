@@ -581,7 +581,7 @@ G.I18n.add({
   '¡{x} acude a la Sentencia!': '{x} answers the Judgment!',
   'SENTENCIA · {x} · JEFES {x}': 'JUDGMENT · {x} · BOSSES {x}',
   'Ante Arceus': 'Against Arceus', '{x} · {x} legendarios': '{x} · {x} legendaries', '{x} · {x} legendario': '{x} · {x} legendary',
-  'La Sentencia': 'The Judgment', 'Llega a la Sentencia de Arceus (minuto 30).': 'Reach the Judgment of Arceus (minute 30).',
+  'La Sentencia': 'The Judgment', 'Llega a la Sentencia de Arceus (minuto 12).': 'Reach the Judgment of Arceus (minute 12).',
   'Ante el Creador': 'Before the Creator', 'Aguanta 1 minuto ante Arceus.': 'Survive 1 minute against Arceus.',
   'Desafío divino': 'Divine challenge', 'Derrota a 3 legendarios ante Arceus en una partida.': 'Defeat 3 legendaries against Arceus in a single run.',
   'Juzgado': 'Judged', 'Elegido de Arceus': 'Chosen of Arceus',

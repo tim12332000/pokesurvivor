@@ -1,10 +1,11 @@
 /* Run-local feedback and choices. Recorded losses are HP+shield, not overkill DPS. */
 (() => {
-  let run=null,overlay=null,suppressedUntil=0;
+  let run=null,overlay=null,overlayCleanup=null,suppressedUntil=0;
   const causes={contact:'近身碰撞',projectile:'敵方飛彈',hazard:'地面危險',other:'其他／持續傷害'};
   const alive=a=>a&&!a.dead&&a.hp>0;
   const controlled=a=>a===G.Game.player||G.SelfClones?.isActor(a);
-  function reset(){overlay?.remove();overlay=null;suppressedUntil=0;run={owner:G.Game.player,damage:{},received:{},casts:{},waits:{},fifthBossDefeated:false,fifthEnemy:null,fifthProcessed:false,milestoneShown:false};}
+  function closeOverlay(){overlayCleanup?.();overlayCleanup=null;overlay?.remove();overlay=null;}
+  function reset(){closeOverlay();suppressedUntil=0;run={owner:G.Game.player,damage:{},received:{},casts:{},waits:{},fifthBossDefeated:false,fifthEnemy:null,fifthProcessed:false,milestoneShown:false};}
   function current(){if(!run||run.owner!==G.Game.player)reset();return run;}
   function snapshot(){const s=current();return {damage:{...s.damage},received:{...s.received},casts:{...s.casts},waits:{...s.waits},fifthBossDefeated:s.fifthBossDefeated,milestoneShown:s.milestoneShown};}
   const start=G.Game.startRun;
@@ -38,13 +39,64 @@
       overlay.append(box);document.body.append(overlay);box.querySelector('button')?.focus();
     });
   }
+  function showMasteryChoice(player,options){
+    if(overlay)return false;
+    return G.Game.openChoice(finish=>{
+      overlay=document.createElement('div');overlay.id='council-choice';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','黃金羈絆精通');
+      overlay.style.cssText='position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(5,9,20,0.88);padding:12px;backdrop-filter:blur(3px)';
+      const box=document.createElement('section');box.className='box';
+      box.style.cssText='width:min(520px,100%);max-height:90vh;overflow:auto;padding:16px 16px 14px;border:2px solid #ffd24d;border-radius:14px;background:linear-gradient(180deg,#161d38 0%,#0e1428 100%);box-shadow:0 0 32px rgba(255,210,77,0.28),0 18px 40px rgba(0,0,0,0.6)';
+      const countBadge=(player.bonds||0)>1?` <span style="display:inline-block;padding:1px 8px;border-radius:99px;background:#ffd24d;color:#1a1300;font-size:13px;font-weight:800;vertical-align:middle">×${player.bonds}</span>`:'';
+      const head=document.createElement('div');head.style.cssText='text-align:center;margin-bottom:10px';
+      head.innerHTML=`<h2 style="margin:0 0 4px;color:#ffd24d;font-size:20px;letter-spacing:0.6px;text-shadow:0 0 12px rgba(255,210,77,0.45)">✦ 黃金羈絆精通 ✦${countBadge}</h2>`+
+        `<p style="margin:0;font-size:12px;color:#cbd6f5;line-height:1.5;text-shadow:none">單次雙重強化・必贈<b style="color:#6ef0a5">回血 30%</b>＋<b style="color:#ffd24d">換牌 +1</b><br><span style="color:#9eb0de">不升級、少打斷</span> · <span style="white-space:nowrap">按 1-${options.length} 快選</span></p>`;
+      box.append(head);
+      const list=document.createElement('div');list.style.cssText='display:grid;gap:8px';
+      const buttons=[];
+      const chooseAndClose=(applyFn,afterFn)=>{
+        if(applyFn?.()===false)return;
+        closeOverlay();finish();afterFn?.();
+      };
+      options.forEach((card,idx)=>{
+        const btn=document.createElement('button');btn.type='button';btn.className='btn mastery-card';
+        const tint=card.color||'#ffd24d';
+        btn.style.cssText='width:100%;min-height:62px;padding:9px 11px;display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;border:1px solid rgba(255,210,77,0.45);border-radius:11px;background:linear-gradient(90deg,rgba(255,210,77,0.10),rgba(23,33,66,0.92));box-shadow:0 2px 0 rgba(0,0,0,0.38);color:#f3f6ff;text-shadow:none;font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;cursor:pointer;line-height:1.38';
+        const badge=escaped(card.masteryBadge||'雙重精通');
+        const descHtml=escaped(card.desc||'').replace(/\n/g,'<br>');
+        const iconHtml=G.Icons?.html?G.Icons.html(card.icon,32):'';
+        btn.innerHTML=
+          `<span style="flex:0 0 42px;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:${escaped(tint)}33;border:1px solid ${escaped(tint)}88">${iconHtml}</span>`+
+          `<span style="flex:1 1 auto;min-width:0">`+
+            `<span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px">`+
+              `<strong style="font-size:14.5px;color:#fff;font-weight:700">${escaped(card.title)}</strong>`+
+              `<span style="display:inline-block;padding:2px 7px;border-radius:99px;background:#ffd24d;color:#201600;font-size:11px;font-weight:800;line-height:1.15;text-shadow:none">${badge}</span>`+
+            `</span>`+
+            `<span style="display:block;font-size:12px;color:#c9d4f2;font-weight:400">${descHtml}</span>`+
+          `</span>`+
+          `<span style="flex:0 0 24px;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:rgba(255,210,77,0.18);border:1px solid rgba(255,210,77,0.5);color:#ffd24d;font-size:12px;font-weight:800;text-shadow:none">${idx+1}</span>`;
+        btn.onclick=()=>chooseAndClose(()=>G.JujutsuGrowth.applyBondCard(player,card));
+        list.append(btn);buttons.push(btn);
+      });
+      box.append(list);
+      const defer=document.createElement('button');defer.type='button';defer.className='btn ghost';
+      defer.style.cssText='width:100%;min-height:40px;margin-top:10px;border-radius:9px;font-size:12.5px;color:#b8c4e4;border:1px solid rgba(184,196,228,0.28);background:rgba(15,22,44,0.75);box-shadow:none;text-shadow:none;font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;cursor:pointer';
+      defer.textContent='暫存羈絆（30 秒後再提醒）';
+      defer.onclick=()=>chooseAndClose(()=>{suppressedUntil=G.Game.st.time+30;});
+      box.append(defer);
+      const onKey=ev=>{
+        if(ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+        const n=Number(ev.key);
+        if(n>=1&&n<=buttons.length){ev.preventDefault();buttons[n-1].click();}
+      };
+      window.addEventListener('keydown',onKey);
+      overlayCleanup=()=>window.removeEventListener('keydown',onKey);
+      overlay.append(box);document.body.append(overlay);buttons[0]?.focus();
+    });
+  }
   function offerMastery(player){
     if(player!==G.Game.player||!alive(player)||G.Game.st.time<suppressedUntil)return false;
     const state=G.JujutsuGrowth?.bondState(player);if(state?.mode!=='growth'||!state.options?.length)return false;
-    return showChoice('羈絆精通','這位角色無可融合招式，改選一次有效成長。僅選擇成功後消耗一個羈絆。',[
-      ...state.options.slice(0,3).map(card=>({title:card.title,desc:card.desc,apply:()=>G.JujutsuGrowth.applyBondCard(player,card)})),
-      {title:'暫存羈絆',desc:'稍後再選',apply:()=>{suppressedUntil=G.Game.st.time+30;}}
-    ]);
+    return showMasteryChoice(player,state.options.slice(0,4));
   }
   const update=G.Combat.updateFields;
   G.Combat.updateFields=function(dt){const result=update.call(this,dt),s=current();
@@ -53,7 +105,7 @@
       if(move.jujutsuSkill&&api?.statusFor?.(G.Game.player,move).state==='queued')s.waits[move.name]=(s.waits[move.name]||0)+dt;
     }
     if(s.fifthBossDefeated&&s.fifthProcessed&&!s.milestoneShown&&G.Game.state==='playing'&&alive(G.Game.player)){
-      if(showChoice('五首領里程碑','已擊敗第五個既定主線首領。可結算，或繼續無盡與30分鐘挑戰；現在離開不會自動拾取地上戰利品。',[
+      if(showChoice('五首領里程碑','已擊敗第五個既定主線首領（完成 10 分鐘主線挑戰）。可現在結算，或繼續無盡與 12 分鐘阿爾宙斯審判；現在離開不會自動拾取地上戰利品。',[
         {title:'繼續挑戰',apply:()=>{s.milestoneShown=true;}},
         {title:'現在結算',apply:()=>{s.milestoneShown=true;},after:()=>G.Game.quit()}
       ]))s.milestoneShown=true;

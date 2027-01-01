@@ -963,7 +963,15 @@
         if (e.remote) continue;
         if (e.dead) {
           pl.kills++;
-          if (e.boss && !e.judge) pl.bosses++;
+          if (e.boss && !e.judge) {
+            pl.bosses++;
+            if (!e.legend && !pl.dead) {
+              pl.bonds = (pl.bonds || 0) + 1;
+              G.FX.ring(pl.x, pl.y, 10, 115, '#ffd24d', 0.7, 5);
+              G.FX.dmgText(pl.x, pl.y - pl.bodyH - 14, '黃金羈絆 +1', '#ffd24d', true);
+              G.Game.deferBond?.(0.75);
+            }
+          }
           G.Progress.kill(e);
           corpses.push(e);
           list.splice(i, 1);

@@ -1166,7 +1166,7 @@ G.I18n.add({
   "{x} · {x} legendarios": "{x} · {x} 隻傳說寶可夢",
   "{x} · {x} legendario": "{x} · {x} 隻傳說寶可夢",
   "La Sentencia": "最終審判",
-  "Llega a la Sentencia de Arceus (minuto 30).": "抵達阿爾宙斯的審判（第 30 分鐘）。",
+  "Llega a la Sentencia de Arceus (minuto 12).": "抵達阿爾宙斯的審判（第 12 分鐘）。",
   "Ante el Creador": "面對創世者",
   "Aguanta 1 minuto ante Arceus.": "在阿爾宙斯面前存活 1 分鐘。",
   "Desafío divino": "神聖挑戰",

@@ -32,21 +32,21 @@
  */
 G.Enemies = (() => {
   const TIERS = [
-    { from: 0,   bst: [180, 330], hp: 17,  spd: 56, dmg: 6,  xp: 3.5, cast: 7 },
-    { from: 70,  bst: [300, 405], hp: 32,  spd: 62, dmg: 8.5, xp: 5,  cast: 7 },
-    { from: 160, bst: [385, 465], hp: 52,  spd: 60, dmg: 11, xp: 8,  cast: 7 },
-    { from: 260, bst: [445, 515], hp: 88,  spd: 70, dmg: 14, xp: 13, cast: 7 },
-    { from: 380, bst: [495, 560], hp: 150, spd: 66, dmg: 22, xp: 24, cast: 7 },
-    { from: 500, bst: [530, 620], hp: 250, spd: 72, dmg: 28, xp: 38, cast: 7 }
+    { from: 0,   bst: [180, 330], hp: 17,  spd: 56, dmg: 6,  xp: 4,   cast: 7 },
+    { from: 50,  bst: [300, 405], hp: 32,  spd: 62, dmg: 8.5, xp: 5,  cast: 7 },
+    { from: 110, bst: [385, 465], hp: 52,  spd: 60, dmg: 11, xp: 6.5, cast: 7 },
+    { from: 180, bst: [445, 515], hp: 88,  spd: 70, dmg: 14, xp: 8.5, cast: 7 },
+    { from: 270, bst: [495, 560], hp: 150, spd: 66, dmg: 22, xp: 11,  cast: 7 },
+    { from: 360, bst: [530, 620], hp: 250, spd: 72, dmg: 28, xp: 14,  cast: 7 }
   ];
 
-  // Franjas de jefe: minuto en que salen, PV base y franja de BST.
+  // Franjas de jefe (10 min main run: every 2 min, final boss at 10:00).
   const BOSS_SLOTS = [
-    { at: 180, hp: 1400,  dmg: 34, xp: 220,  bst: [490, 545] },
-    { at: 360, hp: 3200,  dmg: 42, xp: 420,  bst: [520, 580] },
-    { at: 540, hp: 5600,  dmg: 48, xp: 680,  bst: [540, 600] },
-    { at: 720, hp: 9000,  dmg: 56, xp: 1000, bst: [580, 700] },
-    { at: 900, hp: 16000, dmg: 68, xp: 1800, bst: [600, 700] }
+    { at: 120, hp: 680,   dmg: 26, xp: 220,  bst: [490, 545] },
+    { at: 240, hp: 1900,  dmg: 34, xp: 420,  bst: [520, 580] },
+    { at: 360, hp: 4400,  dmg: 44, xp: 680,  bst: [540, 600] },
+    { at: 480, hp: 7800,  dmg: 54, xp: 1000, bst: [580, 700] },
+    { at: 600, hp: 14000, dmg: 66, xp: 1800, bst: [600, 700] }
   ];
 
   // Stats base aproximados a partir de los de juego (inverso de fetch_pokedex).
@@ -186,14 +186,14 @@ G.Enemies = (() => {
   // (El "tiempo extra" del minuto 60 se quitó al llegar la Sentencia de Arceus,
   //  que acaba todas las partidas en el minuto 30: ver systems/judgment.js.)
   function scale(t) {
-    return { hp: 1 + t / 95, dmg: 1 + t / 420, spd: 1 + Math.min(0.35, t / 1400) };
+    return { hp: 1 + t / 78, dmg: 1 + t / 340, spd: 1 + Math.min(0.35, t / 1000) };
   }
 
   /**
-   * Los jefes ya traen su vida base creciente (1.400 ... 16.000), así que
-   * escalan mucho más suave: con la curva normal el último llegaba a 168.000 PV.
+   * Los jefes ya traen su vida base creciente (820 ... 14.000), así que
+   * escalan mucho más suave en el ritmo de 10 minutos.
    */
-  function bossScale(t) { return { hp: 1 + t / 600, dmg: 1 + t / 600, spd: 1 }; }
+  function bossScale(t) { return { hp: 1 + t / 480, dmg: 1 + t / 480, spd: 1 }; }
 
   /** Tramo que toca en el segundo `t`. */
   function tierAt(t) { let ti = 0; TIERS.forEach((tr, i) => { if (t >= tr.from) ti = i; }); return ti; }
@@ -218,9 +218,11 @@ G.Enemies = (() => {
     if (horde) return horde;
     if (!cast) rollRun();
     const bag = [];
-    for (const tier of cast) {
+    for (let ti = 0; ti < cast.length; ti++) {
+      const tier = cast[ti];
       if (t < tier.from) continue;
-      const w = t - tier.from > 260 ? 3 : 10;       // los tramos viejos pierden peso
+      // Keep the highest tier (T6) at full weight; older tiers decay after 180s.
+      const w = (ti < cast.length - 1 && t - tier.from > 180) ? 3 : 10;
       for (const e of tier.list) for (let i = 0; i < w; i++) bag.push(e);
     }
     return bag.length ? bag : cast[0].list;
