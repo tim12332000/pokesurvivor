@@ -149,7 +149,7 @@ G.MUSIC.judgment = {
 };
 
 /** Tema de cada bioma durante la run. */
-G.BIOME_MUSIC = ['forest', 'cave', 'volcano'];
+G.BIOME_MUSIC = ['forest', 'volcano', 'cave', 'forest', 'volcano', 'cave', 'cave', 'cave', 'forest', 'volcano'];
 
 // One continuous recording from character selection through battle transitions.
 for (const name of ['village', ...G.BIOME_MUSIC, 'boss', 'rift', 'judgment']) {

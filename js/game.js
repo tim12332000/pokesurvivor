@@ -22,7 +22,8 @@ G.Game = (() => {
   const CHEST_OPEN_TIME = .65, CHEST_CHOICE_DELAY = 1;
   let chestOpening = null;
   let caught = [];          // shinies conseguidos en esta run
-  let biome = -1;
+  const STAGE_INTERVAL = 90; // 每 90 秒輪換 10 大全忍界場地
+  let biome = -1, stageOffset = 0;
 
   const st = { get time() { return time; } };
 
@@ -101,7 +102,7 @@ G.Game = (() => {
     G.Hazards.clear();
     G.World.reset(coop ? coop.seed : Math.floor(Math.random() * 1e6));
     G.World.setBiome(0, true);
-    biome = 0;
+    biome = 0; stageOffset = 0;
     time = 0; pendingLevels = 0; chestOpening = null;
     runReal = performance.now(); tampered = false;
 
@@ -126,6 +127,7 @@ G.Game = (() => {
       G.Social.setPlaying(true);
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
+    G.NarutoStages?.onRunStart(pl, 0);
     // Hojas de sprites locales: el compañero y los primeros enemigos.
     G.Sprites.preload([mon.dex], 8000, pl.shiny);
     G.Audio.music(G.BIOME_MUSIC[0]);
@@ -329,6 +331,7 @@ G.Game = (() => {
     if (G.Coop.active) G.Coop.end();
     if (coop) G.Social.setPlaying(false);
     state = 'over'; chestOpening = null;
+    G.NarutoStages?.reset(pl);
     G.Audio.music(null);
     G.Audio.sfx(dead ? 'gameover' : 'back');
     const save = G.DB.save;
@@ -693,13 +696,12 @@ G.Game = (() => {
     }
     time += dt;
 
-    const b = Math.floor(time / 240);
+    const b = (Math.floor(time / STAGE_INTERVAL) + stageOffset) % G.Tiles.NORMAL;
     if (b !== biome && !G.Rift.inArena && !G.Judgment.active) {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
-      G.Spawner.say('— ' + G.World.biomeName() + ' —', 3);
-      G.FX.ring(pl.x, pl.y, 10, G.Camera.outerRadius(), '#ffffff', 0.7, 6);
+      G.NarutoStages?.onStageChange(b, pl);
     }
 
     pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item'));
@@ -729,6 +731,7 @@ G.Game = (() => {
     }
     G.Events.update(dt, all, time);
     G.Weather.update(dt, time, pl);
+    G.NarutoStages?.update(dt, pl, time);
     G.FX.update(dt);
 
     G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
@@ -761,6 +764,7 @@ G.Game = (() => {
     const t = performance.now() / 1000;
     G.World.drawGround(ctx, cam);
     G.World.drawLiquid(ctx, cam, t);
+    G.NarutoStages?.drawGroundLandmark(ctx, cam, t);
     G.JujutsuVFX?.drawBackground(ctx);
     G.Hazards.draw(ctx);
     G.Combat.drawGroundFields(ctx);
@@ -779,6 +783,8 @@ G.Game = (() => {
     for (const a of G.NarutoPain?.drawables(cam) || []) items.push({ y: a.y, ent: a });
     for (const a of G.JujutsuYuta?.drawables(cam) || []) items.push({ y: a.y, ent: a });
     for (const a of G.NarutoMadara?.drawables?.(cam) || []) items.push({ y: a.y, ent: a });
+    const lmArt = pl && state !== 'ui' ? G.NarutoStages?.landmarkDrawable(cam) : null;
+    if (lmArt) items.push({ y: lmArt.y, ent: lmArt });
     const rift = G.Rift.drawable();
     if (rift) items.push({ y: rift.y, ent: rift });
     const arceus = pl && state !== 'ui' ? G.Judgment.drawable() : null;
@@ -806,6 +812,7 @@ G.Game = (() => {
     G.Judgment.drawAir(ctx);
     ctx.restore();
 
+    G.NarutoStages?.drawOverlay(ctx, w, h, frameDt);
     G.Weather.draw(ctx, w, h, frameDt);
     G.World.drawVignette(ctx, w, h);
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
@@ -817,7 +824,7 @@ G.Game = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    if (!G.Judgment.cinematic) G.HUD.draw(ctx, w, h, pl, st);
+    if (!G.Judgment.cinematic) { G.HUD.draw(ctx, w, h, pl, st); G.NarutoStages?.drawHUD(ctx, w, h, pl); }
     G.Judgment.drawOverlay(ctx, w, h);
     G.Touch.draw(ctx);
     if (G.Settings.get('fps')) {
@@ -880,7 +887,7 @@ G.Game = (() => {
       G.Camera.follow(G.Camera.x, G.Camera.y, dt);
 
       biomeT += dt;
-      if (biomeT > 30) { biomeT = 0; bi = (bi + 1) % 3; G.World.setBiome(bi); }
+      if (biomeT > 30) { biomeT = 0; bi = (bi + 1) % G.Tiles.NORMAL; G.World.setBiome(bi); }
 
       for (const wd of wanderers) {
         wd.t -= dt;
@@ -936,6 +943,15 @@ G.Game = (() => {
     get chest() { return chestOpening ? { age: chestOpening.age, opened: chestOpening.opened, openingTime: CHEST_OPEN_TIME, choiceDelay: CHEST_CHOICE_DELAY } : null; },
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
+    /** 本機測試：立即切換到指定火影場地並重置安全空地與地標。 */
+    debugStage(idx) {
+      tampered = true;
+      const b = ((idx | 0) % G.Tiles.NORMAL + G.Tiles.NORMAL) % G.Tiles.NORMAL;
+      stageOffset = (b - (Math.floor(time / STAGE_INTERVAL) % G.Tiles.NORMAL) + G.Tiles.NORMAL) % G.Tiles.NORMAL;
+      biome = b;
+      G.World.setBiome(b, true, true);
+      G.NarutoStages?.onStageChange(b, pl, true);
+    },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
     cyclePlaybackSpeed() {
@@ -960,7 +976,7 @@ G.Game = (() => {
     quit() { if (state !== 'ui' && state !== 'over') quitRun(); },
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
     debugLevelUp() { tampered = true; pl.level++; pendingLevels++; },
-    toUI() { cancelChest(); state = 'ui'; G.NarutoPain?.clear(); Backdrop.restore(); },
+    toUI() { cancelChest(); state = 'ui'; G.NarutoPain?.clear(); G.NarutoStages?.reset(pl); Backdrop.restore(); },
     get state() { return state; }, get player() { return pl; }, st
   };
 })();

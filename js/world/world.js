@@ -36,6 +36,7 @@ G.World = (() => {
 
   let seed = 1, biome = 0;
   let arena = null;                        // { tx, ty, r } en tiles
+  let safeCenter = null;                   // { tx, ty, r } 臨時安全空地（debugStage 用）
   const data = new Map();                  // "cx,cy" -> datos del chunk
   let images = new Map();                  // "cx,cy" -> canvas horneado
   // Cambio de bioma: durante FADE segundos se funde la paleta vieja con la nueva.
@@ -71,6 +72,113 @@ G.World = (() => {
            (arena.th.clear > 0 && Math.hypot(lx, ly + 5) < arena.th.clear);
   }
 
+  /**
+   * 5 大火影場地專屬地形格局（爽感優先、無死胡同、貼合直式走位）。
+   * 裂隙與審判場地（biome >= NORMAL）維持原版規則。
+   */
+  const STAGE_LAYOUTS = [
+    // 0: 木葉演習場 — 開闊好走位，稀疏岩壁與小溪
+    {
+      safeR: 8, groveTh: 0.68, treeGrove: 0.032, treeOpen: 0.005, rockP: 0.013, grassTh: 0.67,
+      terrain(tx, ty, ramp) {
+        if (fbm(tx / 15, ty / 15, seed + 101) < 0.02 + 0.14 * ramp) return LIQUID;
+        if (fbm(tx / 11, ty / 11, seed + 202) > 1 - 0.13 * ramp) return WALL;
+        return FLOOR;
+      }
+    },
+    // 1: 砂隱村 — 開闊大沙漠＋風蝕巨岩島＋環形流沙池
+    {
+      safeR: 8, groveTh: 0.74, treeGrove: 0.022, treeOpen: 0.004, rockP: 0.012, grassTh: 0.72,
+      terrain(tx, ty, ramp) {
+        if (fbm(tx / 12, ty / 12, seed + 111) < 0.03 + 0.18 * ramp) return LIQUID;
+        if (fbm(tx / 13, ty / 13, seed + 211) > 1 - 0.12 * ramp) return WALL;
+        return FLOOR;
+      }
+    },
+    // 2: 霧隱村 — 碼頭石棧道格局＋成片淺潮池（寬敞好過）
+    {
+      safeR: 7, groveTh: 0.70, treeGrove: 0.028, treeOpen: 0.005, rockP: 0.011, grassTh: 0.66,
+      terrain(tx, ty, ramp) {
+        const dock = Math.abs(((tx + seed) % 16 + 16) % 16 - 8) < 2.6 || Math.abs(((ty + seed) % 16 + 16) % 16 - 8) < 2.4;
+        if (!dock && ramp > 0.25 && fbm(tx / 9, ty / 9, seed + 121) < 0.34) return LIQUID;
+        if (!dock && fbm(tx / 13, ty / 13, seed + 221) > 1 - 0.12 * ramp) return WALL;
+        return FLOOR;
+      }
+    },
+    // 3: 雲隱村 — 高空石台＋大片順風湧雲加速帶
+    {
+      safeR: 8, groveTh: 0.75, treeGrove: 0.020, treeOpen: 0.003, rockP: 0.011, grassTh: 0.69,
+      terrain(tx, ty, ramp) {
+        if (fbm(tx / 10, ty / 10, seed + 141) < 0.08 + 0.24 * ramp) return LIQUID;
+        if (fbm(tx / 13, ty / 13, seed + 241) > 1 - 0.11 * ramp) return WALL;
+        return FLOOR;
+      }
+    },
+    // 4: 岩隱村 — 赤岩峽谷石階與寬敞赤土大道＋少量地脈熔溝
+    {
+      safeR: 7, groveTh: 0.72, treeGrove: 0.026, treeOpen: 0.004, rockP: 0.013, grassTh: 0.71,
+      terrain(tx, ty, ramp) {
+        const bx = Math.floor(tx / 4), by = Math.floor(ty / 3);
+        const road = (((tx % 14) + 14) % 14) < 5 || (((ty % 14) + 14) % 14) < 5;
+        if (!road && ramp > 0.3 && H(bx, by, seed + 251) < 0.14) return WALL;
+        if (fbm(tx / 11, ty / 11, seed + 151) < 0.03 + 0.16 * ramp && road) return LIQUID;
+        return FLOOR;
+      }
+    },
+    // 5: 雨隱村高塔群 — 方正鋼骨牆塊與寬敞通道、散落導電積水
+    {
+      safeR: 7, groveTh: 0.72, treeGrove: 0.025, treeOpen: 0.004, rockP: 0.011, grassTh: 0.73,
+      terrain(tx, ty, ramp) {
+        const bx = Math.floor(tx / 3), by = Math.floor(ty / 3);
+        const gx = ((tx % 12) + 12) % 12, gy = ((ty % 12) + 12) % 12;
+        const corridor = gx < 4 || gy < 4;
+        if (!corridor && ramp > 0.3 && H(bx, by, seed + 291) < 0.13) return WALL;
+        if (fbm(tx / 9, ty / 9, seed + 191) < 0.04 + 0.19 * ramp && corridor) return LIQUID;
+        return FLOOR;
+      }
+    },
+    // 6: 音隱村基地 — 寬敞地底神殿廳廊＋對稱柱列與毒液槽
+    {
+      safeR: 7, groveTh: 0.74, treeGrove: 0.022, treeOpen: 0.004, rockP: 0.012, grassTh: 0.72,
+      terrain(tx, ty, ramp) {
+        const gx = ((tx % 10) + 10) % 10, gy = ((ty % 10) + 10) % 10;
+        if (ramp > 0.28 && gx >= 4 && gx <= 5 && gy >= 4 && gy <= 5 && H(Math.floor(tx / 10), Math.floor(ty / 10), seed + 281) < 0.52) return WALL;
+        if (fbm(tx / 10, ty / 10, seed + 181) < 0.04 + 0.18 * ramp) return LIQUID;
+        return FLOOR;
+      }
+    },
+    // 7: 死亡森林 — 巨樹掩體多、大片緩速微毒沼澤、高草茂密
+    {
+      safeR: 7, groveTh: 0.56, treeGrove: 0.055, treeOpen: 0.008, rockP: 0.009, grassTh: 0.60,
+      terrain(tx, ty, ramp) {
+        if (fbm(tx / 11, ty / 11, seed + 131) < 0.06 + 0.25 * ramp) return LIQUID;
+        if (fbm(tx / 9, ty / 9, seed + 231) > 1 - 0.17 * ramp) return WALL;
+        return FLOOR;
+      }
+    },
+    // 8: 終結之谷 — 縱向 sin 波寬河道＋巨石踏腳島，超貼直式上下走位
+    {
+      safeR: 7, groveTh: 0.66, treeGrove: 0.035, treeOpen: 0.004, rockP: 0.010, grassTh: 0.66,
+      terrain(tx, ty, ramp) {
+        const riverX = Math.sin(ty * 0.085 + seed * 0.13) * 9 + 14;
+        const dx = Math.abs(((tx - riverX + 24) % 48 + 48) % 48 - 24);
+        const bridge = Math.abs(((ty + seed * 3) % 22 + 22) % 22 - 11) < 2.2;
+        if (dx < 2.8 && !bridge && ramp > 0.25) return LIQUID;
+        if (fbm(tx / 12, ty / 12, seed + 261) > 1 - 0.16 * ramp && dx > 4.2) return WALL;
+        return FLOOR;
+      }
+    },
+    // 9: 忍界大戰荒原 — 終局大開闊割草戰場，稀疏裂谷巨岩與查克拉裂縫
+    {
+      safeR: 9, groveTh: 0.76, treeGrove: 0.018, treeOpen: 0.003, rockP: 0.012, grassTh: 0.71,
+      terrain(tx, ty, ramp) {
+        if (fbm(tx / 14, ty / 14, seed + 171) < 0.03 + 0.16 * ramp) return LIQUID;
+        if (fbm(tx / 12, ty / 12, seed + 271) > 1 - 0.11 * ramp) return WALL;
+        return FLOOR;
+      }
+    }
+  ];
+
   function terrainRaw(tx, ty) {
     const ad = arenaDist(tx, ty);
     if (ad < arena_outer()) {
@@ -82,9 +190,13 @@ G.World = (() => {
       if (th.pools && ad < arena.r - 1.5 && fbm(tx / 3.2, ty / 3.2, seed + 37 + arena.tx) < th.pools) return LIQUID;
       return FLOOR;
     }
+    if (safeCenter && Math.hypot(tx - safeCenter.tx, ty - safeCenter.ty) < safeCenter.r) return FLOOR;
+    const layout = !arena && biome < G.Tiles.NORMAL ? STAGE_LAYOUTS[biome] : null;
     const d = Math.hypot(tx, ty);
-    if (d < 9) return FLOOR;                          // claro inicial
-    const ramp = G.U.clamp((d - 9) / 8, 0, 1);       // aparición suave
+    const safeR = layout ? layout.safeR : 9;
+    if (d < safeR) return FLOOR;                          // claro inicial
+    const ramp = G.U.clamp((d - safeR) / 8, 0, 1);        // aparición suave
+    if (layout) return layout.terrain(tx, ty, ramp);
     if (fbm(tx / 13, ty / 13, seed + 101) < 0.04 + 0.23 * ramp) return LIQUID;
     if (fbm(tx / 8, ty / 8, seed + 202) > 1 - 0.27 * ramp) return WALL;
     return FLOOR;
@@ -145,7 +257,9 @@ G.World = (() => {
       }
 
       const h = H(tx, ty, seed + 404);
-      const grove = fbm(tx / 10, ty / 10, seed + 505) > 0.6;
+      const layout = !arena && biome < G.Tiles.NORMAL ? STAGE_LAYOUTS[biome] : null;
+      const grove = fbm(tx / 10, ty / 10, seed + 505) > (layout ? layout.groveTh : 0.6);
+      const rockFloor = 1 - (layout ? layout.rockP : 0.008);
       let type = null, kind = 0;
       // Interactivos (raros), lejos del claro del principio.
       const hs = H(tx, ty, seed + 909);
@@ -155,10 +269,10 @@ G.World = (() => {
         kind = Math.floor(H(tx, ty, seed + 910) * (type === 'altar' ? 4 : 3));
       }
       if (type) { /* ya elegido */ }
-      else if (open && h < (grove ? 0.07 : 0.006)) type = 'tree';
-      else if (open && h > 0.992) type = 'rock';
-      else if (open && h > 0.985 && h <= 0.992 && H(tx, ty, seed + 606) < 0.14) type = 'bigchest';
-      else if (fbm(tx / 5, ty / 5, seed + 707) > 0.66 && H(tx, ty, seed + 808) < 0.75) type = 'grass';
+      else if (open && h < (grove ? (layout ? layout.treeGrove : 0.07) : (layout ? layout.treeOpen : 0.006))) type = 'tree';
+      else if (open && h > rockFloor) type = 'rock';
+      else if (open && h > rockFloor - 0.007 && h <= rockFloor && H(tx, ty, seed + 606) < 0.14) type = 'bigchest';
+      else if (fbm(tx / 5, ty / 5, seed + 707) > (layout ? layout.grassTh : 0.66) && H(tx, ty, seed + 808) < 0.75) type = 'grass';
       if (!type) continue;
 
       const p = makeProp(type, tx, ty, kind);
@@ -208,6 +322,15 @@ G.World = (() => {
   const LIQ = {
     water: { slow: 0.6, immune: ['water'] },     // los de tipo agua nadan sin frenarse
     swamp: { slow: 0.45, immune: ['water'] },
+    swamp_poison: { slow: 0.68, dmg: 0.014, flat: 1, every: 0.9, enemyDmg: 0.04, enemyFlat: 6, color: '#b876e8', nonLethal: true, immune: ['poison'] },
+    quicksand: { slow: 0.72, dmg: 0.012, flat: 1, every: 1.0, enemyDmg: 0.038, enemyFlat: 5, color: '#e6c278', nonLethal: true, immune: ['ground'] },
+    mist_tide: { slow: 0.80, splash: true, color: '#8ad8e8', immune: ['water'] },
+    cloud_stream: { speedBoost: 1.25, splash: true, color: '#eef8ff', immune: [] },
+    earth_magma: { slow: 0.82, dmg: 0.016, flat: 1, every: 0.95, enemyDmg: 0.048, enemyFlat: 8, color: '#ff8a48', nonLethal: true, immune: ['fire', 'rock'] },
+    snake_venom: { slow: 0.76, dmg: 0.015, flat: 1, every: 0.95, enemyDmg: 0.045, enemyFlat: 7, color: '#b064e8', nonLethal: true, immune: ['poison'] },
+    valley_water: { slow: 0.78, splash: true, color: '#9fe6ff', immune: ['water'] },
+    spark_puddle: { slow: 0.82, dmg: 0.016, flat: 1, every: 1.0, enemyDmg: 0.045, enemyFlat: 8, color: '#7ee6ff', nonLethal: true, immune: ['electric', 'ground'] },
+    chakra_rift: { slow: 0.85, dmg: 0.018, flat: 2, every: 0.85, enemyDmg: 0.05, enemyFlat: 9, color: '#ff78b8', nonLethal: true, immune: ['fire'] },
     lava:   { dmg: 0.06, flat: 5, every: 0.5, color: '#ff8a3d', immune: ['fire'] },
     poison: { dmg: 0.035, flat: 3, every: 0.5, color: '#c86bdc', immune: ['poison', 'steel'] },
     spark:  { dmg: 0.045, flat: 4, every: 0.7, color: '#ffe14d', immune: ['electric', 'ground'] },
@@ -430,6 +553,7 @@ G.World = (() => {
     if (p.type === 'rock') {
       G.FX.burst(p.x, p.y - 10, B.rock[1], 14, 140);
       G.FX.ring(p.x, p.y - 8, 4, 26, B.rock[2], 0.3, 3);
+      if (biome === 0) G.Pickups.dropXp(p.x, p.y, 4);
       const r = Math.random();
       if (r < 0.40) G.Pickups.dropXp(p.x, p.y, 6);
       if (r > 0.75) G.Pickups.drop('coin', p.x, p.y, 2);
@@ -646,25 +770,48 @@ G.World = (() => {
   function reset(s) {
     seed = (s | 0) || 1;
     data.clear(); images.clear(); broken.clear();
-    fade = null; arena = null;
+    fade = null; arena = null; safeCenter = null;
+  }
+
+  function purgeFarChunks(px, py) {
+    const pcx = Math.floor(px / CW), pcy = Math.floor(py / CW);
+    const actors = G.Coop?.active ? G.Coop.players() : null;
+    for (const k of [...data.keys()]) {
+      const [cx, cy] = k.split(',').map(Number);
+      let keep = Math.abs(cx - pcx) <= 2 && Math.abs(cy - pcy) <= 2;
+      if (!keep && actors) {
+        for (const a of actors) {
+          if (Math.abs(cx - Math.floor(a.x / CW)) <= 2 && Math.abs(cy - Math.floor(a.y / CW)) <= 2) { keep = true; break; }
+        }
+      }
+      if (!keep) { data.delete(k); images.delete(k); }
+    }
   }
 
   /**
-   * @param i        bioma (G.Tiles.ARENA y siguientes son las arenas de la grieta)
-   * @param instant  sin fundido (al empezar una run)
-   * Una run cambia de bioma cada 4 min y recorre toda la lista; al acabarse,
-   * vuelve a empezar. (Antes, pasado el último, hacia el minuto 84, se pedía
-   * un bioma que no existe: pantalla negra, el juego roto y niveles sin fin.)
+   * @param i           bioma (G.Tiles.ARENA y siguientes son las arenas de la grieta)
+   * @param instant     sin fundido (al empezar una run)
+   * @param rebuildNear 僅供開局或 debugStage 使用：重建所有 chunk 並保護玩家周圍空地
    */
-  function setBiome(i, instant = false) {
+  function setBiome(i, instant = false, rebuildNear = false) {
     const n = G.Tiles.BIOMES.length;
     const b = ((i % n) + n) % n;
-    if (b === biome) return;
-    // El terreno es el mismo: sólo cambia la paleta, fundiéndose poco a poco.
+    if (b === biome && !rebuildNear) return;
+    // 換場防卡牆：一般切換保留可視區 chunk 碰撞只做貼圖漸變，清除遠距 chunk 展開新格局
     fade = instant ? null : { from: biome, images, t: 0 };
     biome = b;
     images = new Map();
+    if (rebuildNear) {
+      const pl = G.Game?.player;
+      safeCenter = pl ? { tx: tileOf(pl.x), ty: tileOf(pl.y), r: 7 } : null;
+      data.clear();
+    } else if (!instant && !arena && b < G.Tiles.NORMAL) {
+      const pl = G.Game?.player;
+      purgeFarChunks(pl ? pl.x : 0, pl ? pl.y : 0);
+    }
   }
+
+  function stageIndex() { return !arena && biome < G.Tiles.NORMAL ? biome : -1; }
 
   function biomeName() { return G.Tiles.BIOMES[biome].name; }
 
@@ -678,7 +825,16 @@ G.World = (() => {
   }
 
   return {
-    TS, CW, reset, setBiome, biomeName, liquidKind, liquidEffect, walkable,
+    TS, CW, reset, setBiome, biomeName, stageIndex, purgeFarChunks,
+    clearGrassInCircle(x, y, r) {
+      for (const p of propsInCircle(x, y, r)) {
+        if (p.type !== 'grass') continue;
+        broken.add(p.tx + ',' + p.ty);
+        const c = data.get(Math.floor(p.tx / N) + ',' + Math.floor(p.ty / N));
+        if (c) { const idx = c.props.indexOf(p); if (idx >= 0) c.props.splice(idx, 1); }
+      }
+    },
+    liquidKind, liquidEffect, walkable,
     kindAt, isWall, isLiquid, isFree, collide, projectileBlock, projectilePathClear, propsInCircle, nearestBreakable,
     damageProp, breakAt, specialsNear, update,
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },

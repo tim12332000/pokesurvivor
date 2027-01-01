@@ -281,7 +281,10 @@
         const le = G.World.liquidEffect(this.types);
         if (le.dmg) {
           this.lavaTick -= dt;
-          if (this.lavaTick <= 0) { this.lavaTick = le.every; this.hurt(6 + this.maxHp * 0.04, le.color); }
+          if (this.lavaTick <= 0) {
+            this.lavaTick = le.every;
+            this.hurt((le.enemyFlat ?? 6) + this.maxHp * (le.enemyDmg ?? 0.04), le.color);
+          }
           if (this.dead) return;
         } else if (le.slow) terrainMul = le.slow < 0.5 ? 0.45 : 0.55;
       }

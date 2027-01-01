@@ -28,11 +28,18 @@ G.Weather = (() => {
     fog:  { name: 'Niebla', icon: 'wfog', color: '#c9cfdc', tint: [190, 195, 210, 0.12],
             mult: { ghost: 1.3, fairy: 1.3, psychic: 1.3 }, hint: 'Fantasma, Hada y Psíquico se potencian' }
   };
-  // Probabilidad de cada clima según el bioma (bosque, cueva, volcán).
+  // 10 大全忍界場地的氣候權重
   const BIOME_W = [
-    { rain: 3, fog: 2, sun: 1.5, snow: 0.5, sand: 0.5 },
-    { fog: 3, snow: 2.5, rain: 1, sand: 1 },
-    { sun: 3, sand: 3, fog: 1 }
+    { sun: 3, rain: 1.5, fog: 0.5 },      // 0 木葉演習場
+    { sand: 5, sun: 3 },                  // 1 砂隱村
+    { fog: 5, rain: 3 },                  // 2 霧隱村
+    { rain: 3, sun: 2, fog: 1.5 },        // 3 雲隱村
+    { sand: 3.5, sun: 3, fog: 0.5 },      // 4 岩隱村
+    { rain: 5, fog: 2 },                  // 5 雨隱村高塔群
+    { fog: 4, rain: 1.5, sun: 0.5 },      // 6 音隱村基地
+    { fog: 4.5, rain: 2.5, sun: 0.5 },    // 7 死亡森林
+    { rain: 3.5, fog: 2, sun: 1.5 },      // 8 終結之谷
+    { sand: 3.5, sun: 2.5, fog: 1 }       // 9 忍界大戰荒原
   ];
   const FROM = 120, CHECK = 60, CHANCE = 0.18;
 

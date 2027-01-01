@@ -47,8 +47,18 @@ G.Hazards = (() => {
         h.hit = true;
         detonate(h);
         for (const target of [pl, ...(G.SelfClones?.actors() || [])]) if (target && !target.dead && !G.LF2Julian?.collisionExempt?.(target) && inside(h, target.x, target.y, target.r)) {
-          target.invuln = 0;
-          target.hurt(h.pct ? Math.max(h.dmg, target.maxHp * h.pct) : h.dmg, h.type, !!h.pure, { cause: 'hazard' });
+          const raw = h.pct ? Math.max(h.dmg, target.maxHp * h.pct) : h.dmg;
+          if (h.nonLethal) {
+            const cap = Math.max(0, target.hp - 1);
+            if (cap >= 1) {
+              target.invuln = 0;
+              target.hurt(Math.min(raw, cap), h.type, !!h.pure, { cause: 'hazard' });
+              if (target.hp < 1) target.hp = 1;
+            }
+          } else {
+            target.invuln = 0;
+            target.hurt(raw, h.type, !!h.pure, { cause: 'hazard' });
+          }
         }
       }
       if (h.hit && h.t >= h.delay + h.end) list.splice(i, 1);
@@ -57,6 +67,12 @@ G.Hazards = (() => {
 
   function detonate(h) {
     const near = G.Camera.sees(h.x, h.y, 120);
+    if (h.hitEnemies && (!G.Coop.active || G.Coop.isHost) && h.kind === 'zone') {
+      for (const e of G.EnemyMgr.queryCircle(h.x, h.y, h.r)) {
+        if (e.remote || e.dead) continue;
+        e.hurt(h.enemyDmg || 40, h.enemyColor || h.color, e.x - h.x, e.y - h.y, h.enemyKnock || 150);
+      }
+    }
     if (h.vis === 'pillar') {
       // Pilar de luz que cae del cielo.
       G.FX.beam(h.x, h.y, -Math.PI / 2, 420, h.r * 1.1, h.color, G.VFX.forType('electric'));

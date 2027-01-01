@@ -3,6 +3,15 @@
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const params=new URLSearchParams(location.search),allSkills=params.get('allSkills')==='1';
   const startLevel=params.get('startLevel')==='20'?20:allSkills?30:null;
+  const stageParam=params.has('stage')?parseInt(params.get('stage'),10):NaN;
+  if(local&&Number.isInteger(stageParam)&&stageParam>=0&&stageParam<(G.Tiles?.NORMAL||10)){
+    const origStartRun=G.Game.startRun;
+    G.Game.startRun=function(...args){
+      const result=origStartRun.apply(this,args);
+      G.Game.debugStage(stageParam);
+      return result;
+    };
+  }
   if(local&&startLevel){
     const startRun=G.Game.startRun;
     G.Game.startRun=function(...args){
