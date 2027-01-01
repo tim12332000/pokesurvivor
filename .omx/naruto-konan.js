@@ -702,14 +702,15 @@
         spawnPaperFlakes(s, e.x, e.y, 3, false);
         if (sh.pierceLeft != null) sh.pierceLeft--;
         const exhaustedPierce = sh.pierceLeft != null ? sh.pierceLeft <= 0 : sh.hitSet.size >= sh.pierce;
-        // Broad Ninja Tool Ricochet: bounce paper planes / spears to next unhit enemy!
-        if (sh.bounces > 0 && (sh.kind !== 'plane' || exhaustedPierce)) {
+        // Broad Ninja Tool Ricochet: prioritize bounce BEFORE pierce so paper planes & spears clearly ricochet!
+        if (sh.bounces > 0) {
           const nextE = G.NinjaToolBounce?.nearest?.(e, sh.hitSet, 215);
           if (nextE) {
             sh.bounces--;
-            if (sh.pierceLeft != null) sh.pierceLeft = 1;
+            if (sh.pierceLeft != null) sh.pierceLeft = Math.max(1, sh.pierceLeft);
             const spd = Math.hypot(sh.vx, sh.vy) || 420;
             const ang = Math.atan2(nextE.y - e.y, nextE.x - e.x);
+            G.NinjaToolBounce?.recordBounce?.(e.x, e.y, nextE.x, nextE.y, sh.kind === 'spear' ? '#fef08a' : '#f8fafc');
             sh.x = e.x; sh.y = e.y;
             sh.vx = Math.cos(ang) * spd; sh.vy = Math.sin(ang) * spd;
             sh.angle = ang; sh.age = Math.max(0, sh.age - 0.42);

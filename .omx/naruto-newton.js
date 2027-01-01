@@ -663,6 +663,7 @@
             const nextList = enemiesIn(a.x, a.y, 185).filter(e => !a.seen.has(e));
             const nextT = nextList[0] || enemiesIn(a.x, a.y, 185).find(e => e !== mainVictim);
             if (nextT) {
+              G.NinjaToolBounce?.recordBounce?.(a.x, a.y, nextT.x, nextT.y, '#fca5a5');
               a.bouncesLeft--; a.bounceCount++; a.phase = 'rebound';
               a.sx = a.x; a.sy = a.y; a.tx = nextT.x; a.ty = nextT.y;
               a.t = 0; a.dur = 0.25; a.dmg = Math.round(a.dmg * 1.12); a.arcTrail = [];

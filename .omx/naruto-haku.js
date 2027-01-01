@@ -622,7 +622,7 @@
             hit: new Set(),
             homingTarget: target || null,
             t: 0, life: 0.9, r: 11,
-            toolBounce: null,
+            toolBounce: G.NinjaToolBounce?.create?.(s.owner, 'naruto-haku-ice-wall') || null,
           });
           if (G.FX?.dmgText && !isSelfClone(owner)) {
             G.FX.dmgText(b.x, b.y - 14, '玄冰反射！', '#7dd3fc');
@@ -718,7 +718,7 @@
               pierce: 1,
               hit: new Set(),
               t: 0, life: (md.radius * 2.05) / 520, r: 9,
-              toolBounce: null,
+              toolBounce: G.NinjaToolBounce?.create?.(s.owner, 'naruto-haku') || null,
             });
           }
         }
@@ -902,7 +902,7 @@
         // Prioritize NinjaToolBounce ricochet BEFORE consuming pierce (matches Tenten!)
         if (sh.toolBounce && sh.toolBounce.remaining > 0 && G.NinjaToolBounce?.redirectProjectile) {
           sh.owner = owner;
-          if (G.NinjaToolBounce.redirectProjectile(sh, e)) {
+          if (G.NinjaToolBounce.redirectProjectile(sh, e, { silentVfx: true })) {
             sh.bounced = (sh.bounced || 0) + 1;
             if (sh.trail) {
               sh.trail.push({ x: e.x, y: e.y });

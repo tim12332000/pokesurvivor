@@ -163,6 +163,18 @@ G.Icons = (() => {
     damageSplash: { pal: { c: '#22c7df', w: '#a9f4ff', o: '#ed8747', y: '#fff2b3' }, rows: [
       '.....cc.....', '....cwwc....', '...cwwwwc...', '.....cc.....', '.c...kk...c.', 'ccckoyyokccc',
       'cwwkoyyokwwc', '.c...kk...c.', '.....cc.....', '...cwwwwc...', '....cwwc....', '.....cc.....'] },
+    substitution: { pal: { b:'#a86c3b', d:'#6b3f1f', l:'#e2bc84', w:'#eef6ff', g:'#b9c8d8', r:'#d94b4b' }, rows: [
+      '..ww....ww..', '.wggw..wggw.', '...kkkkkk...', '..kllkbbbk..', '.klllkdrdbk.', '.klblkbrdbk.',
+      '.klllkdrdbk.', '..kllkbbbk..', '...kkkkkk...', '.wggw..wggw.', '..ww....ww..', '............'] },
+    anbuExecute: { pal: { w:'#f5f7fc', s:'#b8c4d9', r:'#ff3b5c', d:'#8f142c' }, rows: [
+      '..........rs', '...kkkkk.rws', '..kwwwwwrwr.', '.kwkwrwrwwk.', '.kwkkrrkwwk.', '.kwwrwwrwwk.',
+      '.kwrwddwrwk.', '..krwwwwk...', '.rwrkkkk....', 'rwrs........', 'rs..........', '............'] },
+    lightningResonance: { pal: { w:'#ffffff', c:'#4ef2ff', b:'#1d8cff', y:'#ffe866' }, rows: [
+      '..y...kkkk..', '..yy.kccbk..', '....kcwwbk..', '...kcwwbk...', '..kcwwbkkkk.', '.kcwwwwwwwk.',
+      '.kkkkbwwck..', '...kbwwck.y.', '..kbwwck.yy.', '..kbwck.....', '..kbck......', '...kk.......'] },
+    shadowMulticast: { pal: { w:'#fff4d6', y:'#ffd24d', p:'#b975ff', d:'#6734b8' }, rows: [
+      '.....kkkk...', '....kyyyyk..', '..kkywyywyk.', '.kddkywwyyk.', 'kdppkywwyyk.', 'kpwwpkyyyk..',
+      'kpwwpkyykk..', 'kpwwpkkk....', 'kdppdk......', '.kddk.......', '..kk........', '............'] },
     up: { pal: { g: '#5fe08a', d: '#2f9a52', w: '#c8ffd8' }, rows: [
       '.....kk.....', '....kwgk....', '...kwgggk...', '..kwgggggk..', '.kwgggggggk.', 'kkkkggggkkkk',
       '...kggggk...', '...kggggk...', '...kggddk...', '...kgdddk...', '...kddddk...', '...kkkkkk...'] },

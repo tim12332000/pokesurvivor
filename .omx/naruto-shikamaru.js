@@ -371,7 +371,7 @@
       if(!segment.contact||segment.linked===false||!alive(segment.target)||!held(segment.target)||leases.get(segment.target)?.cast!==b)continue;
       while(segment.shots<b.spec.kunaiRounds&&b.age+EPS>=segment.nextShot){
         const target=segment.target,source={x:b.owner.x,y:b.owner.y},dx=target.x-source.x,dy=target.y-source.y,d=Math.hypot(dx,dy)||1;
-        b.kunai.push({x:source.x,y:source.y,vx:dx/d*b.spec.kunaiSpeed,vy:dy/d*b.spec.kunaiSpeed,target,round:++segment.shots,born:b.age,remaining:b.spec.range+40,done:false});
+        b.kunai.push({x:source.x,y:source.y,vx:dx/d*b.spec.kunaiSpeed,vy:dy/d*b.spec.kunaiSpeed,target,round:++segment.shots,born:b.age,remaining:b.spec.range+40,done:false,bouncesLeft:G.NinjaToolBounce?.count?.(b.owner)||0,seen:new Set()});
         segment.nextShot+=b.spec.kunaiInterval;
         b.state.throwPose={kind:'trap',phase:'release',started:b.state.clock,aim:Math.atan2(dy,dx),duration:.2};
       }
@@ -383,9 +383,19 @@
       const e=k.target,dx=bx-ax,dy=by-ay,u=Math.max(0,Math.min(1,((e.x-ax)*dx+(e.y-ay)*dy)/(dx*dx+dy*dy||1))),cx=ax+dx*u,cy=ay+dy*u;
       const contact=travel>0&&Math.hypot(e.x-cx,e.y-cy)<=(e.r||12)+3;
       if(!clearPath(ax,ay,contact?cx:bx,contact?cy:by,2)){k.done=true;continue;}
-      if(contact){k.done=true;b.emitted=k.round;if(!hit(b,e))return;
+      if(contact){k.done=true;k.seen?.add(e);b.emitted=k.round;if(!hit(b,e))return;
         if(b.state.contacts.length)b.state.contacts.at(-1).geometry={kind:'kunai-sweep',previous:{x:ax,y:ay},current:{x:bx,y:by},point:{x:cx,y:cy},round:k.round};
         contactVisual(b,e,'kunai',k.round,.16);
+        if(k.bouncesLeft>0){
+          const next=G.NinjaToolBounce?.nearest?.(e,k.seen,175);
+          if(next){
+            const ndx=next.x-e.x,ndy=next.y-e.y,nd=Math.hypot(ndx,ndy)||1;
+            k.bouncesLeft--;k.target=next;k.x=e.x;k.y=e.y;
+            k.vx=ndx/nd*b.spec.kunaiSpeed;k.vy=ndy/nd*b.spec.kunaiSpeed;
+            k.born=b.age;k.remaining=nd+28;k.done=false;
+            G.NinjaToolBounce?.recordBounce?.(e.x,e.y,next.x,next.y,'#c084fc');
+          }
+        }
       }else if(k.remaining<=EPS)k.done=true;
     }
     b.kunai=b.kunai.filter(k=>!k.done);
