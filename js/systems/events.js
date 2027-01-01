@@ -19,8 +19,8 @@
  * mismo y el premio es para todos.
  */
 G.Events = (() => {
-  const EVERY = [240, 300], DUR = 30, LOST_TIME = 120;
-  const THIEF_FIRST = [120, 240], THIEF_NEXT = [240, 360], THIEF_LIFE = 15;
+  const EVERY = [110, 150], DUR = 30, LOST_TIME = 120;
+  const THIEF_FIRST = [70, 130], THIEF_NEXT = [140, 210], THIEF_LIFE = 15;
   const authority = () => !G.Coop.active || G.Coop.isHost;
 
   let nextT = 0, cur = null, last = null, thiefT = 0, thieves = 0;

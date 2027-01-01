@@ -80,7 +80,9 @@ G.Player = class Player {
 
   // (×2 y luego ×4 el 2026-10-10: se subía de nivel demasiado rápido.)
   static xpFor(level) {
-    return Math.floor((8 + level * 6 + Math.pow(level, 1.75) * 1.6) * 4);
+    const base = Math.floor((8 + level * 6 + Math.pow(level, 1.75) * 1.6) * 4);
+    const late = level > 10 ? Math.floor(Math.pow(level - 10, 2.05) * 40) : 0;
+    return base + late;
   }
 
   cy() { return this.y; }

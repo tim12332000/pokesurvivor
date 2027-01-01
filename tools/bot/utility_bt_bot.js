@@ -1816,9 +1816,10 @@
               const txt = (b.textContent || '').trim();
               let s = 40;
               if (/暫存|稍後|取消/.test(txt)) s = -50;
-              else if (/影|奈良|起爆|穿刺|輪次|數量|分身/.test(txt)) s = 115;
-              else if (/吸血|暴擊|冷卻|攻擊|傷害/.test(txt)) s = 92;
-              else if (/軍糧丸|回復|生命|體力/.test(txt)) s = hpRatio < 0.55 ? 125 : 22;
+              else if (/進化覺醒/.test(txt)) s = 135;
+              else if (/連升 \+2|即學 Lv\.2|雙重精通|影|奈良|起爆|穿刺|輪次|數量|分身|替身|斬殺|雷遁|影連印|連彈/.test(txt)) s = 120;
+              else if (/吸血|暴擊|冷卻|攻擊|傷害|威力|反應/.test(txt)) s = 96;
+              else if (/軍糧丸|全回|回復|生命|體力/.test(txt)) s = hpRatio < 0.55 ? 128 : 30;
               choices.push({ text: txt.slice(0, 80), score: s });
               if (s > bestScore) { bestScore = s; bestBtn = b; }
             }

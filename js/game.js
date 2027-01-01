@@ -20,9 +20,9 @@ G.Game = (() => {
   let time = 0, last = 0, pendingLevels = 0;
   let pl = null;
   const CHEST_OPEN_TIME = .65, CHEST_CHOICE_DELAY = 1;
-  let chestOpening = null;
+  let chestOpening = null, bondReadyAt = 0;
   let caught = [];          // shinies conseguidos en esta run
-  const STAGE_INTERVAL = 90; // 每 90 秒輪換 10 大全忍界場地
+  const STAGE_INTERVAL = 60; // 每 60 秒輪換 10 大全忍界場地（10 分鐘巡迴完整一輪）
   let biome = -1, stageOffset = 0;
 
   const st = { get time() { return time; } };
@@ -103,7 +103,7 @@ G.Game = (() => {
     G.World.reset(coop ? coop.seed : Math.floor(Math.random() * 1e6));
     G.World.setBiome(0, true);
     biome = 0; stageOffset = 0;
-    time = 0; pendingLevels = 0; chestOpening = null;
+    time = 0; pendingLevels = 0; chestOpening = null; bondReadyAt = 0;
     runReal = performance.now(); tampered = false;
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
@@ -431,6 +431,10 @@ G.Game = (() => {
    * de nivel en grupo, pausa), vuelve a salir al cerrarla.
    * @param quiet  no avisar si todavía no se puede
    */
+  function deferBond(sec = 0.75) {
+    bondReadyAt = Math.max(bondReadyAt, time + sec);
+  }
+
   function offerBond(quiet = false) {
     if (chestOpening || !pl || pl.bonds <= 0 || pl.dead || (state !== 'playing' && state !== 'held') || G.Rift.inArena) return;
     if (['scr-bond', 'scr-pause', 'scr-item', 'scr-levelup'].some(G.UI.isOpen)) return;
@@ -736,7 +740,7 @@ G.Game = (() => {
 
     G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
     if (!coop || G.Coop.isHost) maybeLevelUp();
-    if (pl.bonds > 0) offerBond(true);
+    if (pl.bonds > 0 && time >= bondReadyAt) offerBond(true);
     if (G.Coop.isHost) checkAllDown(dt);
   }
 
@@ -939,7 +943,7 @@ G.Game = (() => {
   })();
 
   return {
-    init, startRun, everyone, levelXp, flash, offerBond, openChest, cancelChest, rewardChestLevel,
+    init, startRun, everyone, levelXp, flash, offerBond, deferBond, openChest, cancelChest, rewardChestLevel,
     get chest() { return chestOpening ? { age: chestOpening.age, opened: chestOpening.opened, openingTime: CHEST_OPEN_TIME, choiceDelay: CHEST_CHOICE_DELAY } : null; },
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },

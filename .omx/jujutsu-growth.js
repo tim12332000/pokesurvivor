@@ -266,13 +266,83 @@
     }
     return false;
   }
+  function enrichBondCard(p,card){
+    const baseApply=card.apply;
+    let badge='雙重精通 ×2',bonus='黃金精通：一次套用雙倍效果（達上限則補全傷 +12%）',applyFn=baseApply;
+    if(card.type==='up'){
+      const id=card.key.slice(3),m=p.moves.find(x=>x.id===id),maxLv=m?.def?.maxLvl||5,rem=maxLv-(m?.lvl||1);
+      badge=rem>=2?'連升 +2 級':'升至滿級＋全傷 +12%';
+      bonus=rem>=2?'黃金精通：單次直跳 2 級':'黃金精通：滿級並追加全傷 +12%';
+      applyFn=owner=>{
+        const target=owner.moves.find(x=>x.id===id);
+        const res=baseApply(owner);if(res===false)return false;
+        if(target&&target.lvl<(target.def?.maxLvl||5))G.Moves.levelUp(target);
+        else owner.atkMul*=1.12;
+        return res;
+      };
+    }else if(card.type==='new'){
+      const id=card.key.slice(4),def=G.Moves.BY_ID[id],canDouble=(def?.maxLvl||5)>=2;
+      badge=canDouble?'即學 Lv.2':'即學＋全傷 +12%';
+      bonus=canDouble?'黃金精通：學會即達 Lv.2':'黃金精通：學會並追加全傷 +12%';
+      applyFn=owner=>{
+        const res=baseApply(owner);if(res===false)return false;
+        const target=owner.moves.find(x=>x.id===id);
+        if(target&&target.lvl<(target.def?.maxLvl||5))G.Moves.levelUp(target);
+        else owner.atkMul*=1.12;
+        return res;
+      };
+    }else if(card.type==='evo'){
+      badge='進化覺醒';
+      bonus='黃金精通：額外全傷 +15%・冷卻 -6%';
+      applyFn=owner=>{
+        const res=baseApply(owner);if(res===false)return false;
+        owner.atkMul*=1.15;owner.cdMul*=0.94;
+        return res;
+      };
+    }else if(card.type==='stat'){
+      const statId=card.key.slice(5);
+      if(statId==='heal'){
+        badge='全回＋體魄';
+        bonus='黃金精通：生命全滿並追加最大生命 +12%';
+        applyFn=owner=>{
+          owner.addMaxHp(Math.max(12,Math.round(owner.maxHp*0.12)));
+          owner.heal(owner.maxHp);
+          owner.statsTaken.heal=(owner.statsTaken.heal||0)+1;
+          return true;
+        };
+      }else if(statId==='selfClone'||statId==='giant'){
+        badge='強化＋全傷 +15%';
+        bonus='黃金精通：套用本卡並追加全傷 +15%';
+        applyFn=owner=>{
+          const res=baseApply(owner);if(res===false)return false;
+          owner.atkMul*=1.15;
+          return res;
+        };
+      }else{
+        const stat=G.LevelUp.STATS.find(s=>s.id===statId),taken=p.statsTaken?.[statId]||0,rem=stat?.max?stat.max-taken:Infinity;
+        badge=rem<=1?'滿階＋全傷 +12%':'雙重精通 ×2';
+        bonus=rem<=1?'黃金精通：升至上限並追加全傷 +12%':'黃金精通：一次套用雙倍效果（達上限則補全傷 +12%）';
+        applyFn=owner=>{
+          const res=baseApply(owner);if(res===false)return false;
+          if(validCard(owner,card))baseApply(owner);
+          else owner.atkMul*=1.12;
+          return res;
+        };
+      }
+    }
+    return {...card,bondMastery:true,masteryBadge:badge,masteryBonus:bonus,desc:(card.desc?card.desc+'\n':'')+bonus,apply:applyFn};
+  }
   function bondState(p){
     if(!p||p.dead||!(p.hp>0))return {mode:'bank',reason:'角色目前無法選擇獎勵',options:[]};
     if(p.bondOptions())return {mode:'fusion',reason:'有合法技能群組可融合',options:[]};
     if(canFuseLater(p))return {mode:'bank',reason:'尚可學會能融合的主動招式，羈絆保留',options:[]};
     const signature=rewardSignature(p);let entry=rewardOffers.get(p);
-    if(!entry||entry.signature!==signature||entry.spent){entry={signature,options:legalOffers(p,3),spent:false};rewardOffers.set(p,entry);}
-    return entry.options.length?{mode:'growth',reason:'目前有效能力無可達的融合，選一次有效成長；不增加角色等級',options:entry.options}:
+    if(!entry||entry.signature!==signature||entry.spent){
+      const raw=legalOffers(p,4);
+      entry={signature,options:raw.map(c=>enrichBondCard(p,c)),spent:false};
+      rewardOffers.set(p,entry);
+    }
+    return entry.options.length?{mode:'growth',reason:'黃金羈絆精通：4 選 1 雙重強化＋回血 30%＋換牌 +1；不增加角色等級',options:entry.options}:
       {mode:'bank',reason:'目前沒有有效成長選項，羈絆保留',options:[]};
   }
   function applyBondCard(p,card){
@@ -280,6 +350,11 @@
     if(!entry||entry.spent||!entry.options.includes(card)||entry.signature!==rewardSignature(p)||
       (G.Game.player&&G.Game.player!==p)||p.dead||!(p.hp>0)||!(p.bonds>0)||!validCard(p,card))return false;
     const result=card.apply(p);if(result===false)return false;
+    p.heal(p.maxHp*0.30);
+    p.rerollBonus=(p.rerollBonus||0)+1;
+    G.Audio?.sfx?.('legend');
+    G.FX?.ring?.(p.x,p.y,10,125,'#ffd24d',0.7,5);
+    G.FX?.burst?.(p.x,p.y-(p.bodyH||16)*0.5,'#ffe57f',32,220);
     entry.spent=true;p.bonds--;return true;
   }
   G.JujutsuGrowth={benefit,quantityBenefit,preview,legalOffers,bondState,applyBondCard,
