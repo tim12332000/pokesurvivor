@@ -106,8 +106,13 @@ G.HUD = (() => {
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     ctx.fillText(G.U.mmss(st.time), w / 2, portrait ? 145 + safeTop : 42);
     ctx.font = F(600, 10);
-    ctx.fillStyle = '#8fa3c4';
-    ctx.fillText(G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, portrait ? 161 + safeTop : 58, portrait ? w - 24 : w);
+    ctx.strokeStyle = 'rgba(0,0,0,0.82)';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    const subTxt = G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS';
+    ctx.strokeText(subTxt, w / 2, portrait ? 161 + safeTop : 58, portrait ? w - 24 : w);
+    ctx.fillStyle = '#dce7f7';
+    ctx.fillText(subTxt, w / 2, portrait ? 161 + safeTop : 58, portrait ? w - 24 : w);
 
     // ---------- clima (arriba a la derecha) ----------
     const wx = G.Weather.current;

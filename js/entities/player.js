@@ -90,7 +90,8 @@ G.Player = class Player {
   get spd() {
     const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (this.slowT > 0 ? 0.5 : 1);
     const w = G.Weather.speedFor(this.mon.types);
-    const slow = this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
+    const le = this.inLiquid ? G.World.liquidEffect(this.mon.types) : null;
+    const slow = le ? (le.speedBoost || le.slow || 1) : 1;
     return s * slow * w * (G.NarutoChidori?.activeFor(this)?.phase === 'charge' ? .8 : 1) * (G.NarutoTenten?.speedMultiplier(this) ?? 1) * (G.NarutoPain?.speedMultiplier(this) ?? 1);
   }
   get reduction() { return Math.min(0.8, this.dmgReduce + this.buffs.def.n * this.buffs.def.amount + (G.NarutoPain?.damageReductionBonus(this) ?? 0)); }
@@ -354,12 +355,23 @@ G.Player = class Player {
       if (le.dmg) {
         this.lavaTick -= dt;
         if (this.lavaTick <= 0) {
-          this.lavaTick = le.every; this.invuln = 0;
-          this.hurt(Math.max(le.flat, this.maxHp * le.dmg * 0.5));
-          G.FX.burst(this.x, this.y - 4, le.color, 5, 70);
+          this.lavaTick = le.every;
+          const raw = Math.max(le.flat, this.maxHp * le.dmg * 0.5);
+          if (le.nonLethal) {
+            const cap = Math.max(0, this.hp - 1);
+            if (cap >= 1) {
+              this.invuln = 0;
+              this.hurt(Math.min(raw, cap));
+              if (this.hp < 1) this.hp = 1;
+            }
+          } else {
+            this.invuln = 0;
+            this.hurt(raw);
+          }
+          G.FX.burst(this.x, this.y - 4, le.color, le.nonLethal ? 3 : 5, 70);
         }
-      } else if (this.walking && Math.random() < dt * 8) {
-        G.FX.burst(this.x, this.y, le.slide ? '#ffffff' : '#b3defa', 2, 40);
+      } else if (this.walking && Math.random() < dt * (le.splash ? 16 : 8)) {
+        G.FX.burst(this.x, this.y, le.slide ? '#ffffff' : (le.color || '#b3defa'), le.splash ? 3 : 2, le.splash ? 55 : 40);
       }
     }
 
