@@ -8,7 +8,7 @@
     toggle.append(checkbox,document.createTextNode('實驗：投擲出手銜接'));if(controls)document.querySelector('header')?.append(toggle);
     checkbox.onchange=()=>{const frame=document.querySelector('#game');frame.focus();frame.contentWindow.focus();};
     const valid=c=>c&&c.world===G.World&&(c.owner===G.Game.player||G.SelfClones?.isActor(c.owner))&&!c.owner.dead&&c.owner.hp>0;
-    const selected=p=>p.activeGroup().some(m=>m.id==='naruto-fuma-shuriken');
+    const selected=p=>p.activeGroup().some(m=>m.id==='naruto-fuma-shuriken')||!!p.moves?.some(m=>m.id==='naruto-fuma-shuriken'&&(m.passive||m.autoCast));
     const active=p=>{const c=casts.get(p);return !!(checkbox.checked&&valid(c)&&c.id==='naruto-fuma-shuriken'&&selected(p)&&clock-c.time<=c.duration+.14&&!G.NarutoChidori?.activeFor?.(p)&&!G.NarutoFireball?.activeFor?.(p));};
     const frames=[{rect:[100,97,29,50],anchor:[14.5,50],hand:[24,28]},{rect:[140,104,50,43],anchor:[25,43],hand:[47,13]},
       {rect:[196,107,50,40],anchor:[25,40],hand:[47,11]},{rect:[252,108,48,39],anchor:[24,39],hand:[45,14]}];
@@ -20,6 +20,7 @@
     G.VFX.draw=function(ctx,shape,...args){const c=casts.get(G.Game.player);if(drawingAir&&checkbox.checked&&valid(c)&&c.id==='naruto-fuma-shuriken'&&!c.released&&shape==='naruto-fuma-shuriken')return;return fx.call(this,ctx,shape,...args);};
     const render=G.Sprites.Animator.prototype.draw;
     G.Sprites.Animator.prototype.draw=function(ctx,x,y,opts={}){
+      if(G.SasukeArt)return render.apply(this,arguments);
       const p=G.Game.player?.anim===this?G.Game.player:G.SelfClones?.actors().find(a=>a.anim===this);if(!p||p.anim!==this||!active(p))return render.apply(this,arguments);
       const c=casts.get(p),f=pose(c),r=G.Naruto.records.get(30002),k=64*this.scale/44,side=Math.cos(c.aim)>=0?1:-1;
       if(!r.ready){void r.loaded;return render.apply(this,arguments);}
@@ -32,7 +33,7 @@
     // The real auto-cast loop calls a lexical skill function, not the exported API.
     G.Player.prototype.cast=function(move){
       recordCast(this,move);const result=playerCast.apply(this,arguments);
-      if(checkbox.checked&&(this===G.Game.player||G.SelfClones?.isActor(this))&&this.dex===30002&&move.id==='naruto-fuma-shuriken'){
+      if(!G.SasukeArt&&checkbox.checked&&(this===G.Game.player||G.SelfClones?.isActor(this))&&this.dex===30002&&move.id==='naruto-fuma-shuriken'){
         const timing=G.Sprites.animMeta(this.dex,'Attack'),seconds=timing.d.reduce((a,b)=>a+b,0)/60;
         this.anim.play('Attack',{speed:seconds/((move.charge||.2)+.14)});
       }

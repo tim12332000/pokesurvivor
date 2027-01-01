@@ -32,12 +32,11 @@
   };
   G.Player.prototype.update=function(dt) {
     if (states.has(this) && !activeFor(this)) clear(this);
-    if (!activeFor(this)) return playerUpdate.call(this,dt);
-    const frozen=this.frozen; this.frozen=true; this.svx=this.svy=0;
-    try { return playerUpdate.call(this,dt); } finally { this.frozen=frozen; }
+    return playerUpdate.call(this,dt);
   };
   const Animator=G.Sprites.Animator, draw=Animator.prototype.draw;
   Animator.prototype.draw=function(ctx,x,y,opts={}) {
+    if (G.SasukeArt) return draw.call(this,ctx,x,y,opts);
     const f=[...states.values()].find(f=>f.owner.anim===this), record=G.Naruto.records.get(30002);
     if (!valid(f) || f.owner.anim!==this || !record?.ready) return draw.call(this,ctx,x,y,opts);
     const side=Math.cos(f.aim)>=0 ? 1 : -1, k=64/44*this.scale;

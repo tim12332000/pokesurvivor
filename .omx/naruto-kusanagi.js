@@ -21,7 +21,7 @@
   const config = Object.freeze({ tick: .35, bladeHalfLength: 18, bladeRadius: 7, angularSpeed: 2.4 });
   const alive = owner => owner && !owner.dead && owner.hp > 0;
   const learned = owner => owner?.mon?.dex === 30002 && alive(owner) && owner.moves?.find(m => m.id === id);
-  const selected = owner => !!owner?.activeGroup().some(m => m.id === id);
+  const selected = owner => { const m = learned(owner); return !!(m && (m.passive || m.autoCast || owner.activeGroup().some(x => x.id === id))); };
   function clear(owner) { if (owner) states.delete(owner); else states.clear(); }
   function activate(owner) {
     if (!learned(owner) || !selected(owner) || !owners().includes(owner)) return false;
@@ -64,6 +64,7 @@
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     for (const owner of activeOwners) {
       const move = learned(owner); if (!move) continue;
+      if (selected(owner) && states.get(owner)?.world !== G.World) activate(owner);
       const state = states.get(owner); if (!state) continue;
       const steps = Math.max(1, Math.ceil(Math.min(dt, .35) / (1 / 60))), step = Math.min(dt, .35) / steps;
       for (let i = 0; i < steps; i++) {

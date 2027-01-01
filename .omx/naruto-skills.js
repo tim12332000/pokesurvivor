@@ -132,11 +132,11 @@
       ]
     }],
     [30002, 'sasuke', '千鳥', 'Chidori', '01_1296', {
-      mode: 'chidori-chain', icon:'chidori', type: 'electric', cd: 1.05, dmg: 44, charge: .3,
+      mode: 'chidori-chain', icon:'chidori', passive: true, autoCast: true, type: 'electric', cd: 1.05, dmg: 44, charge: .3,
       minCooldown: G.NarutoChidori.config.minCooldown,
       range: 170, radius: 170, width: 34, knock: 50,
       vis: { proj: 'bolt', melee: 'claw', pal: 'naruto-blue' },
-      desc:`基礎連續突進 ${G.NarutoChidori.config.counts.join('／')} 次，數量卡每張使追擊次數 ×1.25，累乘後取整；不能連續攻擊同一目標。第二擊起每擊傷害再 ×1.05，速度逐擊加快、最高 ×3；施放時固定鏡頭，僅追擊畫面附近目標，結束返回原位。突進可穿牆；突進、連擊間轉向與返回期間無敵，返回後無敵 0.3 秒，起手結印仍可受傷；再次施放間隔至少 ${G.NarutoChidori.config.minCooldown} 秒。`,
+      desc:`常駐自動施放（不占主動槽）。基礎連續突進 ${G.NarutoChidori.config.counts.join('／')} 次，數量卡每張使追擊次數 ×1.25，累乘後取整；不能連續攻擊同一目標。第二擊起每擊傷害再 ×1.05，速度逐擊加快、最高 ×3；施放時固定鏡頭，僅追擊畫面附近目標，結束返回原位。突進可穿牆；突進、連擊間轉向與返回期間無敵，返回後無敵 0.3 秒，起手結印仍可受傷；再次施放間隔至少 ${G.NarutoChidori.config.minCooldown} 秒。`,
       ups: G.NarutoChidori.config.counts.slice(1).map((count,index)=>({
         t: `基礎追擊次數 → ${count} 次；${['傷害 +20%','冷卻 -10%','攻擊範圍 +12%','傷害 +25%'][index]}`,
         m: [{dmg:1.2},{cd:.9},{radius:1.12,width:1.12,life:1.12,range:170*1.12},{dmg:1.25}][index]
@@ -320,12 +320,12 @@
       source_url:'https://naruto-official.com/en/news/01_1423'
     }],
     ['naruto-fireball', [30002, 30008], {
-      icon:'greatFireball', name: '火遁・豪火球之術', mode: 'shot', type: 'fire', cd: 2.3, dmg: 49, learnLevel:3,
+      icon:'greatFireball', name: '火遁・豪火球之術', mode: 'shot', passive: true, autoCast: true, type: 'fire', cd: 2.3, dmg: 49, learnLevel:3,
       speed: 300, life: 1.4, size: 52, range: 420, burn: .12,
       fireballAOE:true, fireballTick:.2,
       fireballGrowth: {startRatio:.2,endRatio:1.4,distance:300},
       vis: { proj: 'naruto-great-fireball', projScale: 1.6, trail: 'ember', pal: 'naruto-fireball' },
-      desc:'吐出逐漸變大的穿透火球，持續造成範圍傷害；同一敵人每 0.2 秒最多命中一次。遇牆停留燃燒，發射後 1.4 秒消散。',
+      desc:'常駐自動施放（不占主動槽），施放時可自由移動不卡頓。吐出逐漸變大的穿透火球，持續造成範圍傷害；同一敵人每 0.2 秒最多命中一次。遇牆停留燃燒，發射後 1.4 秒消散。',
       source_url: 'https://naruto-official.com/en/anime/naruto1/list/01_354',
       owner_sources: { 30008: 'https://naruto-official.com/en/news/01_2332' }
     }],
@@ -504,9 +504,9 @@
       source_url:'https://naruto-official.com/en/news/01_1316'
     }],
     ['naruto-kusanagi', [30002], {
-      icon:'kusanagi', name:'草薙劍・環繞', mode:'kusanagi-orbit', type:'steel', learnLevel:2,
+      icon:'kusanagi', name:'草薙劍・環繞', mode:'kusanagi-orbit', passive: true, autoCast: true, type:'steel', learnLevel:2,
       cd:1,dmg:28,radius:58,count:1,knock:8,
-      desc:'選用並施放後，飛行劍持續環繞攻擊，切招即消失。同一敵人每 0.35 秒最多命中一次；數量卡每張使劍數 ×1.25，累乘取整後，三勾玉再額外加一把劍。',
+      desc:'常駐自動環繞（不占主動槽），學會即持續召喚飛行草薙劍環繞攻擊。同一敵人每 0.35 秒最多命中一次；數量卡每張使劍數 ×1.25，累乘取整後，三勾玉再額外加一把劍。',
       ups:[{t:'環繞劍 +1 把',m:{count:1}},
         {t:'劍刃傷害 +30%、環繞範圍 +10%',m:{dmg:1.3,radius:1.1}},
         {t:'環繞劍再 +1 把',m:{count:1}},
@@ -514,11 +514,11 @@
       source_url:'https://naruto-official.com/en/news/01_1710'
     }],
     ['naruto-fuma-shuriken', [30002], {
-      icon:'fumaShuriken', name:'風魔手裏劍', mode:'shot', type:'steel', learnLevel:6,
+      icon:'fumaShuriken', name:'風魔手裏劍', mode:'shot', passive: true, autoCast: true, type:'steel', learnLevel:6,
       cd:1.6,dmg:34,speed:460,life:4,range:552,size:32,count:1,pierce:3,arc:.24,charge:.2,knock:24,
       fumaReturn:true,boom:.65,fumaCurve:130,
       vis:{proj:'naruto-fuma-shuriken',pal:'naruto-fuma-steel',projScale:.9},
-      desc:'旋轉鋼刃沿弧線出擊並返回，基礎去、回各最多命中四名敵人，每名每程一次；牆壁會擋下。數量卡每張使枚數 ×1.25，累乘後取整，穿透每張 +1；每枚造成完整傷害。',
+      desc:'常駐自動施放（不占主動槽）。旋轉鋼刃沿弧線出擊並返回，基礎去、回各最多命中四名敵人，每名每程一次；牆壁會擋下。數量卡每張使枚數 ×1.25，累乘後取整，穿透每張 +1；每枚造成完整傷害。',
       ups:[{t:'手裏劍 +1 枚、穿透 +1',m:{count:1,pierce:1}},
         {t:'手裏劍傷害 +20%',m:{dmg:1.2}},
         {t:'冷卻 -15%',m:{cd:.85}},
@@ -1118,7 +1118,7 @@
   guide.id = 'scr-naruto-skills';
   guide.className = 'scr dim hidden';
   guide.translate = true;
-  guide.innerHTML = '<div class="box"><div class="naruto-skill-heading"><h2>忍術圖鑑與來源</h2><button class="btn small ghost" id="naruto-skills-close">返回</button></div><p class="sub">角色與忍術參考官方動畫、角色資料與遊戲說明；傷害、冷卻、範圍、回復與自動連段皆為本跨界版改編，也包含角色後期能力。中文採常見譯名。鳴人 Lv.9 可學九尾查克拉外衣；佐助 Lv.1 可學草薙劍環繞、Lv.9 可學風魔手裏劍。草薙劍僅在選用並施放後環繞，切換別招立即消失。僅開放各角色的特色忍術。特色技能達學習等級時會優先出現一次；略過後仍可隨機抽到；角色招式池互不混用。控制、輔助與直線貫穿不等同全周範圍傷害。</p><div class="naruto-skill-entries"></div></div>';
+  guide.innerHTML = '<div class="box"><div class="naruto-skill-heading"><h2>忍術圖鑑與來源</h2><button class="btn small ghost" id="naruto-skills-close">返回</button></div><p class="sub">角色與忍術參考官方動畫、角色資料與遊戲說明；傷害、冷卻、範圍、回復與自動連段皆為本跨界版改編，也包含角色後期能力。中文採常見譯名。鳴人 Lv.9 可學九尾查克拉外衣；佐助所有忍術（千鳥、草薙劍環繞、豪火球、寫輪眼、風魔手裏劍）學會即自動常駐施放，不需手動切招。僅開放各角色的特色忍術。特色技能達學習等級時會優先出現一次；略過後仍可隨機抽到；角色招式池互不混用。控制、輔助與直線貫穿不等同全周範圍傷害。</p><div class="naruto-skill-entries"></div></div>';
   function activationLabel(move) {
     if (['naruto-shikamaru','naruto-gaara','naruto-tenten','naruto-pain','naruto-temari','naruto-lee-pursuit','naruto-kimimaro'].includes(move.id)) return '常駐普攻 · 不用選招 · 不占主動槽';
     if (move.id==='naruto-gates') return '自動開門 · 維持15秒（5+10） · 演出5秒後CD25秒 · 週期30秒 · 不占主動槽';
@@ -1205,7 +1205,7 @@
     const origAddMove = G.Player.prototype.addMove;
     G.Player.prototype.addMove = function (id, ...args) {
       const def = G.Moves.BY_ID[id];
-      if (def?.passive && (this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30001)) {
+      if (def?.passive && (this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30002 || this.mon?.dex === 30001)) {
         if (this.hasMove(id)) return false;
         this.moves.push(G.Moves.instance(id, 1));
         this.arrange();

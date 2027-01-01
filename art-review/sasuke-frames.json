@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "dex": 30002,
+  "slug": "sasuke",
+  "portrait": {
+    "source": ".omx/naruto/portraits/sasuke.png",
+    "sourceSha256": "be39c9210906c0ba4b42032d16232535475ef1ea306e596e522cfff9f5e71606",
+    "sha256": "04756a1626e8001a9cf20cc086e10ae7db3a75ea911b667d96fcc7632eedbf25",
+    "size": [
+      96,
+      112
+    ],
+    "anchor": [
+      48,
+      110
+    ]
+  },
+  "sheets": {
+    "body": {
+      "source": "sasuke/atlas-v1.png",
+      "bodyHeight": 90,
+      "sha256": "63e287240b7c06e487c60df3c20a77851b00456eb7f372274e27bb7205cfd003",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 46,
+          "visibleHeight": 90
+        },
+        "run1": {
+          "rect": [
+            200,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 62,
+          "visibleHeight": 87
+        },
+        "run2": {
+          "rect": [
+            400,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 54,
+          "visibleHeight": 88
+        },
+        "hurt": {
+          "rect": [
+            600,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 60,
+          "visibleHeight": 84
+        },
+        "frontIdle": {
+          "rect": [
+            800,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 40,
+          "visibleHeight": 91
+        },
+        "frontRun1": {
+          "rect": [
+            1000,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 48,
+          "visibleHeight": 91
+        },
+        "backIdle": {
+          "rect": [
+            0,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 41,
+          "visibleHeight": 90
+        },
+        "backRun1": {
+          "rect": [
+            200,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 51,
+          "visibleHeight": 87
+        },
+        "castThrow": {
+          "rect": [
+            400,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 86,
+          "visibleHeight": 87
+        },
+        "castFireball": {
+          "rect": [
+            600,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 80,
+          "visibleHeight": 88
+        },
+        "faint": {
+          "rect": [
+            800,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 91,
+          "visibleHeight": 45
+        },
+        "chidoriCharge1": {
+          "rect": [
+            1000,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 89,
+          "visibleHeight": 84
+        },
+        "chidoriCharge2": {
+          "rect": [
+            0,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 88,
+          "visibleHeight": 84
+        },
+        "chidoriRun1": {
+          "rect": [
+            200,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 88,
+          "visibleHeight": 84
+        },
+        "chidoriRun2": {
+          "rect": [
+            400,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 88,
+          "visibleHeight": 86
+        },
+        "chidoriStrike": {
+          "rect": [
+            600,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 92,
+          "visibleHeight": 85
+        },
+        "swordSlash": {
+          "rect": [
+            800,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 74,
+          "visibleHeight": 85
+        },
+        "castSeal": {
+          "rect": [
+            1000,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 46,
+          "visibleHeight": 88
+        }
+      }
+    }
+  }
+}

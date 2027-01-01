@@ -221,7 +221,7 @@ G.Player = class Player {
     const meta = G.Sprites.animMeta(this.dex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
     const cd = Math.max(0.12, m.cd * this.cdMul / (G.NarutoGates?.attackSpeedMultiplier(this) ?? 1));
-    this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
+    if (!(this.dex === 30002 && G.SasukeArt)) this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
     this.attackFace = 0.35;
   }
 
