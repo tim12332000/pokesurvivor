@@ -372,15 +372,16 @@ G.HUD = (() => {
       ctx.fillStyle = fused ? BOND : on ? col : 'rgba(180,200,230,.6)';
       ctx.textAlign = 'left';
       ctx.fillText(m.autoCast ? (G.I18n.lang==='en'?'AUTO':'自動') : displayPassive ? '∞' : String(i + 1), x + 3, y + 10);
-      if(m.autoCast||m.digiMode==='konan-paper-shield'||m.digiMode==='konan-thunder-shield'){
+      if(m.autoCast||m.digiMode==='konan-paper-shield'||m.digiMode==='konan-thunder-shield'||m.digiMode==='haku-ice-wall'){
         const st=G.RunInsights?.skillState(pl,m);
         ctx.font=F(800,9);ctx.textAlign='center';
         ctx.fillStyle=m.digiMode==='konan-thunder-shield'?'#7dd3fc':m.digiMode==='konan-paper-shield'
           ?(st?.ready===0?'#fca5a5':st?.thunder?'#7dd3fc':st?.ready<st?.total?'#bae6fd':'#ffffff')
+          :m.digiMode==='haku-ice-wall'?(st?.ready===0?'#fca5a5':st?.ready<st?.total?'#bae6fd':'#e0f2fe')
           :'#b9eaff';
         ctx.fillText(st?.label||(m.t>0?m.t.toFixed(1)+'s':G.I18n.lang==='en'?'READY':'就緒'),x+S/2,y-4,S+GAP-2);
-        if(m.digiMode==='konan-paper-shield'&&st&&st.total>0){
-          bar(ctx,x+6,y+S-13,S-12,2.5,st.ready/st.total,st.ready===0?'#fca5a5':st.thunder?'#38bdf8':'#f8fafc');
+        if((m.digiMode==='konan-paper-shield'||m.digiMode==='haku-ice-wall')&&st&&st.total>0){
+          bar(ctx,x+6,y+S-13,S-12,2.5,st.ready/st.total,st.ready===0?'#fca5a5':m.digiMode==='haku-ice-wall'?'#7dd3fc':st.thunder?'#38bdf8':'#f8fafc');
         }
       }
       if(autoPain){

@@ -1027,6 +1027,46 @@
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',r:'#dc2626',o:'#fb923c',y:'#fde047',g:'#22c55e',p:'#38bdf8'},outline:true,rows:chojiIcons[key]};
   }
+  const hakuSource='https://naruto.fandom.com/wiki/Haku';
+  const hakuUps=Array.from({length:4},(_,i)=>({t:'冰遁威力與寒霜碎冰傷害大幅提升',m:{dmg:[1.26,1.58/1.26,1.98/1.58,2.48/1.98][i]}}));
+  const hakuDesigns=[
+    ['naruto-haku','急所千本・連射','senbon',1,1.15,24,'【Lv.1 連發千本＋寒霜疊層】自動向附近敵人高速擲出 3～7 根銀藍千本（吃數量卡每張 +1 根、吃忍具連彈自動彈跳），命中疊加「寒霜」並微緩速；疊滿 3 層引爆「急所碎冰」範圍冰爆！'],
+    ['naruto-haku-suisho','單手結印・千殺水翔','suisho',2,6.4,58,'【Lv.2 單手結印凝水齊射】短暫結印懸浮 6～15 根結晶水針（吃數量卡每張 +2 根、吃忍具連彈自動彈跳），隨後穿透齊射敵群（穿透 2），命中寒霜目標額外造成 +25% 穿刺傷並快速疊層！'],
+    ['naruto-haku-ice-wall','冰遁・玄冰鏡盾','ice-wall',3,0,85,'【Lv.3 常駐環繞冰鏡護盾】召喚 2～5 面六邊玄冰棱鏡環繞護身（吃數量卡每張 +1 面），主動攔截敵方飛行子彈並反射高傷追蹤「鏡折冰針」；近身撞擊敵人則冰寒震退並進入充能！'],
+    ['naruto-haku-mist','霧隱之術・無聲寒域','mist',4,13.5,0,'【Lv.4 霧隱領域控場增益】每 13.5 秒展開高通透冰霧寒域持續 4.2 秒：域內敵人大幅緩速並每秒疊加寒霜（碎冰傷 +35%）；白身處霧內獲得移速 +16%～28% 與暴擊 +18%～38%！'],
+    ['naruto-haku-ice-spikes','冰遁・千本冰棘陣','ice-spikes',5,10.8,135,'【Lv.5 破土冰棘真實冰封】每 10.8 秒在密集敵群腳下破土召喚 3～7 座晶瑩冰棘柱（吃數量卡每張 +1 座），真實冰封普通小怪 0.9～1.35 秒（首領緩速），1.15 秒後冰柱爆裂二次群傷！'],
+    ['naruto-haku-mirrors','秘術・魔鏡冰晶','mirrors',6,27.5,950,'【Lv.6 終極秘術・環形鏡陣】展開 8～24 面高聳立體魔鏡冰晶環繞敵群（吃數量卡每張 +2 面），白戴上霧隱面具在鏡間進行 6～12 輪神速直線穿鏡斬擊並齊射交叉千本雨，壓軸全鏡碎裂大爆發並磁吸寶石！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of hakuDesigns){
+    const design={
+      name,mode:'haku-'+key,icon:id,type:key==='suisho'?'water':'ice',learnLevel,cd,dmg,
+      range:key==='suisho'?440:key==='mirrors'?420:key==='senbon'?410:360,
+      radius:key==='mirrors'?255:key==='mist'?210:key==='ice-spikes'?68:52,
+      passive:true,autoCast:key!=='ice-wall',
+      ups:hakuUps.map(u=>({...u,t:
+        key==='senbon'?'千本連發數量 +1、攻速與命中傷害提升（吃數量卡與忍具連彈）':
+        key==='suisho'?'千殺水翔凝水針數 +2、冷卻縮短並提升對寒霜目標的穿刺傷害':
+        key==='ice-wall'?'玄冰鏡盾面數與充能速度提升，強化攔彈反射冰針威力':
+        key==='mist'?'霧隱寒域範圍擴大、緩速幅度及白在霧內的移速／暴擊大幅提升':
+        key==='ice-spikes'?'千本冰棘柱數 +1、冰封時間與破土／碎裂雙段傷害大幅提升':
+        '魔鏡冰晶面數 +2、鏡間穿斬輪數與壓軸全鏡崩裂大爆發傷害大幅提升',
+        m:key==='mist'?{}:{...u.m}
+      })),
+      source_url:hakuSource,desc:desc+' 學會即生效，不占主動槽。'
+    };
+    kinds[design.mode]=key==='ice-wall'||key==='mist'?'buff':key==='ice-spikes'||key==='mirrors'?'aura':'projectile';
+    if(key==='senbon')profiles.push([30028,'haku',name,'Haku','01_1682',{...design,count:3}]);
+    else extra.push([id,[30028],design]);
+    const hakuIcons={
+      'senbon':['..........kk','........kkwk','......kkwwbk','....kkwwbbk.','..kkwwbbk...','.kwwbbk.....','kwbwk.......','kwwk........','.kk.........','............','............','............'],
+      'suisho':['.....kk...kk','....kbk..kbk','...kwwk.kwwk','..kbbbk.kbbk','.kbbwk.kbbwk','kbbwk.kbbwk.','kkwk..kkwk..','.kk....kk...','............','............','............','............'],
+      'ice-wall':['....kkkk....','..kkbbbbkk..','.kbwwwwwwbk.','kbwbkkkkbwbk','kbwbbwwbbwbk','kbwbbwwbbwbk','kbwbkkkkbwbk','.kbwwwwwwbk.','..kkbbbbkk..','....kkkk....','............','............'],
+      'mist':['.....k......','..k.kwk.k...','...kbwbk....','.k.kwwbk.k..','kbbwwwwwwbbk','...kbwwbk...','..kbwwwwbk..','...kbwwbk...','..k.kbbk.k..','.....kk.....','............','............'],
+      'ice-spikes':['.....kk.....','....kwwk....','..k.kbbk.k..','.kwkkbwkkwk.','.kbwkwwkbwk.','kbbbkwwkbbbk','kbbbkbwkbbbk','kwwwwwwwwwwk','.kkkkkkkkkk.','............','............','............'],
+      'mirrors':['..kkkkkkkk..','.kbbwwwwbbk.','kbwwbbbbwwbk','kbwbbwwbbwbk','kbwbwwwwbwbk','kbwbwwwwbwbk','kbwbbwwbbwbk','kbwwbbbbwwbk','.kbbwwwwbbk.','..kkkkkkkk..','............','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8'},outline:true,rows:hakuIcons[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
@@ -1205,7 +1245,7 @@
     const origAddMove = G.Player.prototype.addMove;
     G.Player.prototype.addMove = function (id, ...args) {
       const def = G.Moves.BY_ID[id];
-      if (def?.passive && (this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30002 || this.mon?.dex === 30001)) {
+      if (def?.passive && (this.mon?.dex === 30028 || this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30002 || this.mon?.dex === 30001)) {
         if (this.hasMove(id)) return false;
         this.moves.push(G.Moves.instance(id, 1));
         this.arrange();

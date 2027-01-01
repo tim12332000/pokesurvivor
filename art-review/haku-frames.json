@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "dex": 30028,
+  "slug": "haku",
+  "portrait": {
+    "source": ".omx/naruto/portraits/haku.png",
+    "sourceSha256": "2634485aa2291a428be43abc45cfe6541c75680c3da7de61b77d0855854304b8",
+    "sha256": "13bf513d247fc238e587830acf0a2dbf9e9af296fbad80597ee9752722caf66e",
+    "size": [
+      96,
+      112
+    ],
+    "anchor": [
+      48,
+      110
+    ]
+  },
+  "sheets": {
+    "body": {
+      "source": "haku/atlas-v1.png",
+      "bodyHeight": 90,
+      "sha256": "f93e78f89f0b54423df9ed4a465212e60801c990cd9b4e68dd35dda2cd32d9c6",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 48,
+          "visibleHeight": 90
+        },
+        "run1": {
+          "rect": [
+            200,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 61,
+          "visibleHeight": 86
+        },
+        "run2": {
+          "rect": [
+            400,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 59,
+          "visibleHeight": 87
+        },
+        "hurt": {
+          "rect": [
+            600,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 60,
+          "visibleHeight": 84
+        },
+        "frontIdle": {
+          "rect": [
+            800,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 40,
+          "visibleHeight": 94
+        },
+        "frontRun1": {
+          "rect": [
+            1000,
+            0,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 48,
+          "visibleHeight": 93
+        },
+        "backIdle": {
+          "rect": [
+            0,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 40,
+          "visibleHeight": 90
+        },
+        "backRun1": {
+          "rect": [
+            200,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 52,
+          "visibleHeight": 87
+        },
+        "castSenbon": {
+          "rect": [
+            400,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 78,
+          "visibleHeight": 87
+        },
+        "castSeal": {
+          "rect": [
+            600,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 48,
+          "visibleHeight": 87
+        },
+        "faint": {
+          "rect": [
+            800,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 96,
+          "visibleHeight": 44
+        },
+        "maskIdle": {
+          "rect": [
+            1000,
+            128,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 55,
+          "visibleHeight": 90
+        },
+        "maskDash1": {
+          "rect": [
+            0,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 67,
+          "visibleHeight": 83
+        },
+        "maskDash2": {
+          "rect": [
+            200,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 78,
+          "visibleHeight": 82
+        },
+        "castSuisho": {
+          "rect": [
+            400,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 65,
+          "visibleHeight": 90
+        },
+        "castMirrors": {
+          "rect": [
+            600,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 79,
+          "visibleHeight": 90
+        },
+        "castMist": {
+          "rect": [
+            800,
+            256,
+            200,
+            128
+          ],
+          "anchor": [
+            100,
+            120
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 43,
+          "visibleHeight": 90
+        }
+      }
+    },
+    "props": {
+      "source": "haku/props-v1.png",
+      "sha256": "f5a58f3d8fd457aa6a0e7c081000a8afce88ecf4ba9cb83245ede79e760fe1ba",
+      "frames": {
+        "senbon": {
+          "rect": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 17
+        },
+        "waterNeedle": {
+          "rect": [
+            128,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 30
+        },
+        "iceMirror": {
+          "rect": [
+            256,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 76,
+          "visibleHeight": 122
+        },
+        "iceMirrorShard": {
+          "rect": [
+            384,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 73,
+          "visibleHeight": 122
+        },
+        "iceShield": {
+          "rect": [
+            0,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 93,
+          "visibleHeight": 122
+        },
+        "iceSpike": {
+          "rect": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 116,
+          "visibleHeight": 122
+        },
+        "frostMark": {
+          "rect": [
+            256,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 104,
+          "visibleHeight": 122
+        },
+        "iceBurst": {
+          "rect": [
+            384,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 122
+        }
+      }
+    }
+  }
+}

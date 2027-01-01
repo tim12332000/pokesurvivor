@@ -1,8 +1,8 @@
 // Naruto crossover registration. Original sheet provenance lives in naruto/sources.json.
 (() => {
   // Public beta roster order: 14 free Naruto heroes first, 9 purchasable crossover heroes last.
-  const narutoFreeDexes=new Set([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027]);
-  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027,30013,30014,30015,30018,30019,30020,30021,30025,30026]);
+  const narutoFreeDexes=new Set([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027,30028]);
+  const availableDexes=Object.freeze([30001,30002,30006,30007,30009,30010,30011,30012,30016,30017,30022,30023,30024,30027,30028,30013,30014,30015,30018,30019,30020,30021,30025,30026]);
   const available=G.Catalog.isPlayable;
   const trialUnlocked=new Set();
   const fmtCoins=n=>Number(n||0).toLocaleString('en-US');
@@ -36,7 +36,8 @@
     ['konan','Konan','小南','曉・式紙天使',['flying','fire'],5,142,128],
     ['newton','Isaac Newton','牛頓','經典物理・萬有引力',['psychic','fire'],5,152,126],
     ['einstein','Albert Einstein','愛因斯坦','現代物理・相對論',['psychic','electric'],5,118,118],
-    ['choji','Choji Akimichi','秋道丁次','第十班・倍化蝶化',['fighting','fire'],5,230,120]
+    ['choji','Choji Akimichi','秋道丁次','第十班・倍化蝶化',['fighting','fire'],5,230,120],
+    ['haku','Haku','白','霧隱村・冰遁血繼',['ice','water'],5,138,134]
   ];
   const records = new Map(), dictionary = {};
   for (const [index,[slug,name,chinese,team,types,rarity,hp,spd]] of roster.entries()) {
@@ -46,12 +47,12 @@
     const starter={dex,start,traits:['valiente','leal']};
     G.STARTERS.push(starter);G.STARTER_BY[dex]=starter;
     // Temari has her own on-demand atlas; no legacy pixel sheet is required.
-    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
-    const pixel=(slug.startsWith('jjk-')||['naruto','sasuke','pain','temari','kimimaro','deidara','neji','konan','newton','einstein','choji'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='sasuke'?'?v=sasuke20270101v2':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':slug==='choji'?'?v=choji20261226v13':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
+    const basePixel=(slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji','haku'].includes(slug))?{frames:{down:[[0,0,32,36]]},animations:{},mirror:[]}:window.PS_NARUTO_SPRITES[slug==='lee'?'rock-lee':slug];
+    const pixel=(slug.startsWith('jjk-')||['naruto','sasuke','pain','temari','kimimaro','deidara','neji','konan','newton','einstein','choji','haku'].includes(slug))?{...basePixel,preview:{source:'.omx/naruto/portraits/'+slug+'.png'+(slug==='kimimaro'?'?v=full-body-1':slug==='naruto'?'?v=naruto20261222v4':slug==='sasuke'?'?v=sasuke20270101v2':slug==='neji'?'?v=neji20261220v5':slug==='konan'?'?v=konan20261219v2':slug==='newton'?'?v=newton20261223v1':slug==='einstein'?'?v=einstein20261223v1':slug==='choji'?'?v=choji20261226v13':slug==='haku'?'?v=haku20270101v2':''),w:96,h:112,ax:48,ay:110}}:basePixel,image=new Image();
     const geometry={w:32,h:36,ax:16,ay:36,n:1,r:1,d:[24]};
     G.SPRITE_META[dex]={s:1,sh:false,a:Object.fromEntries(G.Sprites.ANIMS.map(anim=>{
       const action=pixel.animations?.[anim];
-      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji'].includes(slug);
+      const authored=slug.startsWith('jjk-')||['naruto','temari','kimimaro','madara','shikamaru','freeze','firzen','julian','firen','deidara','neji','konan','newton','einstein','choji','haku'].includes(slug);
       const count=slug==='kimimaro'?({Idle:2,Walk:3,Hurt:2,Faint:2}[anim]||4):authored?4:anim==='Walk'?4:action?Math.max(...Object.values(action.frames).map(frames=>frames.length)):1;
       const duration=slug==='kimimaro'?({Idle:12,Walk:7,Hurt:6,Faint:9}[anim]||6):authored?(anim==='Idle'?12:anim==='Faint'?9:6):anim==='Walk'?8:action?(action.duration||7):24;
       return [anim,{...geometry,n:count,d:action?.durations||Array(count).fill(duration)}];
@@ -70,6 +71,7 @@
       if(slug==='newton')return G.NewtonArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='einstein')return G.EinsteinArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='choji')return G.ChojiArt.load().then(()=>{record.ready=true;return true;});
+      if(slug==='haku')return G.HakuArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='shikamaru')return G.ShikamaruArt.load().then(()=>{record.ready=true;return true;});
       if(slug==='madara')return G.MadaraArt.ready.then(()=>{record.ready=true;return true;});
       if(slug.startsWith('jjk-'))return G.JujutsuArt.load(dex).then(()=>{record.ready=true;return true;});
@@ -239,6 +241,17 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=state==='walk'?(cs?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         G.ChojiArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,flash:opts.flash,alpha:opts.alpha??1});return;
+      }
+      if(this.dex===30028&&!ui){
+        if(!record.ready){void record.loaded;return;}
+        const actor=G.Game.player?.anim===this?G.Game.player:[...(G.SelfClones?.actors?.()||[]),...(G.Coop?.puppets?.()||[])].find(a=>a.anim===this);
+        const hs=actor?G.NarutoHaku?.stateFor?.(actor):null;
+        const pose=actor?G.NarutoHaku?.activeFor?.(actor):null;
+        const mask=!!(actor&&G.NarutoHaku?.isMaskActive?.(actor));
+        const walking=!!(actor?.walking||this.cur==='Walk'||hs?.moving);
+        const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
+        const sampleTime=(mask||state==='walk')?(hs?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
+        G.HakuArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,mask,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){
         if(!record.ready){void record.loaded;return;}
@@ -475,7 +488,8 @@
     30016:['穢土斑・須佐軍團','開局兩名常駐木分身，升階擴軍、全軍披上須佐；本體蓄勢展開完全體，雙隕石壓境。'],
     30015:['巨幅裂面・反擊連鎖','連續碎面與巨型裂區壓制敵潮，真反射接獨立反擊；十二級可學裂面殘響。'],
     30022:['漫步蜘蛛・蹦跳小兔・騎鳥核爆','無手丟技！Lv.1 召小蜘蛛漫步撞怪爆、Lv.2 召蹦跳小兔隨機三跳自爆、Lv.3 召外圍白鳥繞飛空投炸彈；中後期解鎖 30 秒純白黏土分身、騎巨型白鳥沿路留雷、藝術昇華追加連爆，壓軸 C3 十八番核爆清場！'],
-    30023:['柔拳封穴・火雷回天・六十四掌','疾風傳日向天才上忍！近身柔拳連打疊加經絡封穴、八卦空掌近距三連擊移動不中斷，坐擁八卦掌回天與接彈固定齊反機制、常駐白眼 360° 透視破防與六十四掌（Lv.5 進化一百二十八掌）；後期更解鎖回天膨脹、回天延續、火雷回天與感應護體的自動回天系統！']
+    30023:['柔拳封穴・火雷回天・六十四掌','疾風傳日向天才上忍！近身柔拳連打疊加經絡封穴、八卦空掌近距三連擊移動不中斷，坐擁八卦掌回天與接彈固定齊反機制、常駐白眼 360° 透視破防與六十四掌（Lv.5 進化一百二十八掌）；後期更解鎖回天膨脹、回天延續、火雷回天與感應護體的自動回天系統！'],
+    30028:['冰遁血繼・魔鏡冰晶','波之國篇霧隱村追忍・水無月白！全員全自動冰遁連招：急所千本疊寒霜引爆碎冰、單手結印千殺水翔穿刺齊射、玄冰鏡盾攔彈反射、霧隱寒域緩速增爆、千本冰棘凍封敵群，壓軸「秘術・魔鏡冰晶」展開環形冰鏡陣高速穿鏡斬擊並以碎鏡總爆吸滿寶石！']
   };
   const learning=document.createElement('div');learning.className='launch-kit';learning.hidden=true;
   learning.setAttribute('aria-label','特色技能學習進程');detail.querySelector('.launch-description').after(learning);
@@ -523,7 +537,8 @@
     'naruto-pain':'黑棒連射','naruto-pain-gravity':'神羅天征','naruto-pain-missiles':'修羅飛彈','naruto-pain-absorb':'封術吸印','naruto-pain-summon':'畜生通靈','naruto-pain-soul':'魂魄牽引','naruto-pain-repair':'閻王修復','naruto-pain-planet':'地爆天星',
     'naruto-temari':'鐮鼬之術','naruto-temari-three-stars':'三星扇','naruto-temari-roaming':'小龍捲','naruto-temari-great-scythe':'大鐮鼬','naruto-temari-blade-dance':'斬斬舞','naruto-temari-typhoon':'颱風迴旋','naruto-temari-reflect':'返風壁',
     'naruto-kimimaro':'柳之舞','naruto-kimimaro-camellia':'椿之舞','naruto-kimimaro-bullets':'十指穿彈','naruto-kimimaro-curse':'地之咒印','naruto-kimimaro-larch':'唐松之舞','naruto-kimimaro-vine':'鐵線花・蔓','naruto-kimimaro-flower':'鐵線花・花','naruto-kimimaro-lily':'鬼百合','naruto-kimimaro-bracken':'早蕨之舞',
-    'naruto-shikamaru':'影模仿','naruto-shikamaru-sewing':'影縫','naruto-shikamaru-decoy':'留影誘敵','naruto-shikamaru-orbs':t('影子黑球'),'naruto-shikamaru-trap':'起爆札','naruto-shikamaru-tactics':'影術精修','naruto-shikamaru-strangle':'影首縛','naruto-shikamaru-mass':'大捕縛','naruto-shikamaru-black-hole':t('影蝕黑洞')
+    'naruto-shikamaru':'影模仿','naruto-shikamaru-sewing':'影縫','naruto-shikamaru-decoy':'留影誘敵','naruto-shikamaru-orbs':t('影子黑球'),'naruto-shikamaru-trap':'起爆札','naruto-shikamaru-tactics':'影術精修','naruto-shikamaru-strangle':'影首縛','naruto-shikamaru-mass':'大捕縛','naruto-shikamaru-black-hole':t('影蝕黑洞'),
+    'naruto-haku':'急所千本','naruto-haku-suisho':'千殺水翔','naruto-haku-ice-wall':'玄冰鏡盾','naruto-haku-mist':'霧隱寒域','naruto-haku-ice-spikes':'千本冰棘','naruto-haku-mirrors':'魔鏡冰晶'
   };
   const catalogKitFor=dex=>{
     const sig=G.NarutoSkillCatalog?.byDex?.get(dex);
@@ -537,7 +552,7 @@
   let learningDex;
   let previewDex;
   let unlockTimer;
-  const identities={30001:'影分身・螺旋丸',30002:'千鳥・豪火球',30007:'砂術・砂縛柩・砂瀑大葬',30006:'體術・木葉旋風・蓮華',30009:'忍具連投・雙昇龍',30010:'六道協戰・神羅天征・地爆天星',30011:'風遁・大鐮鼬・斬斬舞'};
+  const identities={30001:'影分身・螺旋丸',30002:'千鳥・豪火球',30007:'砂術・砂縛柩・砂瀑大葬',30006:'體術・木葉旋風・蓮華',30009:'忍具連投・雙昇龍',30010:'六道協戰・神羅天征・地爆天星',30011:'風遁・大鐮鼬・斬斬舞',30028:'冰遁・千殺水翔・魔鏡冰晶'};
   const syncQuickPick=()=>{
     const selected=+G.DB.save.partner;
     if(inspectDex!=null&&isUnlocked(inspectDex))inspectDex=null;
