@@ -288,6 +288,10 @@
         newCore: 120,
         upCore: 92,
         'stat:quantity': 98,
+        'stat:shadowMulticast': 94,
+        'stat:lightningResonance': 90,
+        'stat:anbuExecute': 86,
+        'stat:substitutionJutsu': 82,
         'stat:cd': 82,
         'stat:atk': 78,
         'stat:maxHealthPercent': 60,
@@ -945,6 +949,8 @@
       }
       if (key === 'stat:heal') {
         score += (hpRatio < 0.45 ? 65 : hpRatio < 0.7 ? 24 : -20) + plan.survBonus;
+      } else if (key === 'stat:substitutionJutsu') {
+        score += (hpRatio < 0.6 ? 24 : 0) + plan.survBonus;
       } else if (key === 'stat:maxHealthPercent') {
         score += (hpRatio < 0.55 ? 26 : 0) + plan.survBonus;
       }

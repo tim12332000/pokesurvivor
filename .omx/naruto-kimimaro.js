@@ -339,6 +339,7 @@
       .filter(e=>alive(e)&&!e.friendly&&!seen?.has(e)&&distance2(e,from)<=b.chainRadius*b.chainRadius&&clearPath(b.x,b.y,e.x,e.y))
       .sort((a,c)=>distance2(a,from)-distance2(c,from))[0];
     if(!next)return false;
+    G.NinjaToolBounce?.recordBounce?.(b.x,b.y,next.x,next.y,'#e2e8f0');
     b.chainTrail.push({x:b.x,y:b.y});if(b.chainTrail.length>8)b.chainTrail.shift();
     b.chainFlash={x:b.x,y:b.y,time:b.age};
     b.remainingChains--;b.chainHops++;b.chainTarget=next;

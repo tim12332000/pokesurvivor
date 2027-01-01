@@ -129,6 +129,29 @@
     else if(id==='maxHealthPercent'){before=p.maxHp;after=before*1.1;label='最大生命';}
     else if(id==='selfClone'){before=G.SelfClones?.actors().filter(a=>a.sourceOwner===p).length||0;after=before+1;label='自身分身（非數量卡）';}
     else if(id==='giant'){before=p.anim?.scale||1;after=before*1.25;label='體積（另有生命、移速及攻速取捨）';}
+    else if(id==='substitutionJutsu'){
+      const n=Math.max(0,Math.floor(p.substitutionPicks||0)),cds=G.TriggerCards?.config.subCd||[24,18,13,9];
+      if(n>=4)return {id,eligible:false,before:cds[3],after:cds[3],text:'已達上限（冷卻 9 秒）'};
+      return {id,eligible:true,before:n>0?cds[n-1]:0,after:cds[n],text:n===0?`替身冷卻 啟用（${cds[0]} 秒）`:`替身冷卻 ${cds[n-1]}→${cds[n]} 秒`};
+    }
+    else if(id==='anbuExecute'){
+      const n=Math.max(0,Math.floor(p.anbuExecutePicks||0));
+      if(n>=4)return {id,eligible:false,before:32,after:32,text:'已達上限（一般敵人 32%）'};
+      const b=n>0?8+6*n:0,a=8+6*(n+1);
+      return {id,eligible:true,before:b,after:a,text:`斬殺線（小怪） ${b}%→${a}%`};
+    }
+    else if(id==='lightningResonance'){
+      const n=Math.max(0,Math.floor(p.lightningResonancePicks||0)),reqs=G.TriggerCards?.config.lightningHits||[6,5,4,3,3];
+      if(n>=5)return {id,eligible:false,before:7,after:7,text:'已達上限（7 跳／門檻 3 擊）'};
+      const b=n>0?2+n:0,a=2+(n+1),req=reqs[n];
+      return {id,eligible:true,before:b,after:a,text:`落雷彈跳目標 ${b}→${a}（門檻 ${req} 擊）`};
+    }
+    else if(id==='shadowMulticast'){
+      const n=Math.max(0,Math.floor(p.shadowMulticastPicks||0));
+      if(n>=4)return {id,eligible:false,before:72,after:72,text:'已達上限（72%）'};
+      const b=n*18,a=(n+1)*18;
+      return {id,eligible:true,before:b,after:a,text:`影連印機率 ${b}%→${a}%`};
+    }
     else return {id,eligible:true,text:''};
     const eligible=Number.isFinite(before)&&Number.isFinite(after)&&after>before;
     // CD benefits are a reduction, not an increase.

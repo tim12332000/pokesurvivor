@@ -764,6 +764,7 @@
             b.bouncesLeft--;
             const spd = Math.hypot(b.vx, b.vy) || 300;
             const na = Math.atan2(next.y - e.y, next.x - e.x);
+            G.NinjaToolBounce?.recordBounce?.(e.x, e.y, next.x, next.y, '#67e8f9');
             b.x = e.x; b.y = e.y;
             b.vx = Math.cos(na) * spd; b.vy = Math.sin(na) * spd;
             b.angle = na; b.age = Math.min(b.age, b.maxAge * 0.45);
