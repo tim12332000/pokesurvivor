@@ -237,12 +237,12 @@ HTML = r'''<!doctype html>
       </table>
     </div>
     <div class="formulas">
-      <div>普通怪血量：<code>tier.hp × (1 + t/78) × hpK(t) × scaleHp(n)</code></div>
-      <div><code>hpK(t) = 2.8 + min(2.2, t/160)</code>（5:52 達 5.0× 封頂）</div>
-      <div>普通怪傷害：<code>tier.dmg × (1 + t/340) × 2.15</code>（滿場菁英 <code>×1.25</code>）</div>
+      <div>普通怪血量：<code>tier.hp × (1 + t/78) × 1.28^max(0,(t-360)/60) × hpK(t) × scaleHp(n)</code></div>
+      <div><code>hpK(t) = 2.8 + min(2.2, t/160)</code>（5:52 達 5.0× 封頂，6:00 起接柔和指數）</div>
+      <div>普通怪傷害：<code>tier.dmg × (1 + t/340) × 1.12^max(0,(t-360)/60) × 2.15</code>（菁英 <code>×1.25</code>）</div>
       <div>移速倍率：<code>1 + min(0.35, t/1000)</code>（<strong>5:50</strong> 達 1.35× 封頂）</div>
       <div>刷怪速率：<code>(1.75 + 0.036t + 0.58×(t/60)^1.6) × 0.24 × scaleRate(n)</code></div>
-      <div>主線首領：<code>slot.hp × 1.35 × (1 + t/480) × scaleHp(n) × (n&gt;1 ? 1.4 : 1)</code></div>
+      <div>主線首領：<code>slot.hp × 1.35 × (1 + t/480) × 1.22^lateMin × scaleHp(n) × (n&gt;1 ? 1.4 : 1)</code></div>
       <div>裂隙傳說：<code>(3000 + 11t) × scaleHp(n) × (n&gt;1 ? 1.4 : 1)</code>（0:50–10:30）</div>
       <div>場地／經驗：<code>STAGE_INTERVAL = 60s</code>（10 幕）、<code>XP_K = 5.8</code></div>
     </div>
@@ -280,14 +280,15 @@ HTML = r'''<!doctype html>
   const scaleHp = n => 1 + 0.3 * Math.max(0, n - 1);
   const scaleRate = n => 1 + 0.75 * Math.max(0, n - 1);
   const hpK = t => 2.8 + Math.min(2.2, t / 160);
-  const mobHpScale = (t, n) => (1 + t / 78) * hpK(t) * scaleHp(n);
-  const mobDmgScale = t => (1 + t / 340) * DMG_K;
+  const lateMin = t => Math.max(0, (t - 360) / 60);
+  const mobHpScale = (t, n) => (1 + t / 78) * Math.pow(1.28, lateMin(t)) * hpK(t) * scaleHp(n);
+  const mobDmgScale = t => (1 + t / 340) * Math.pow(1.12, lateMin(t)) * DMG_K;
   const mobSpdScale = t => 1 + Math.min(0.35, t / 1000);
   const spawnRate = (t, n) => (1.75 + t * 0.036 + Math.pow(t / 60, 1.6) * 0.58) * DENSITY * scaleRate(n);
   const surgeCount = (t, n) => Math.min(CAP, Math.round((14 + Math.floor(t / 16)) * scaleRate(n) * 0.4));
   const bossStats = (slot, n) => ({
-    hp: Math.round(slot.hp * 1.35 * (1 + slot.at / 480) * scaleHp(n) * (n > 1 ? 1.4 : 1)),
-    dmg: slot.dmg * 1.2 * (1 + slot.at / 480),
+    hp: Math.round(slot.hp * 1.35 * (1 + slot.at / 480) * Math.pow(1.22, lateMin(slot.at)) * scaleHp(n) * (n > 1 ? 1.4 : 1)),
+    dmg: slot.dmg * 1.2 * (1 + slot.at / 480) * Math.pow(1.10, lateMin(slot.at)),
   });
   const riftStats = (t, n) => ({
     hp: Math.round((3000 + t * 11) * scaleHp(n) * (n > 1 ? 1.4 : 1)),
@@ -644,16 +645,16 @@ HTML = r'''<!doctype html>
     const s10 = sampleAt(600, players);
     document.getElementById('insights').innerHTML = `
       <div class="ins warn">
-        <strong>① 緊湊爬坡核心（3:00 – 6:00）：</strong>
-        T4→T5→T6 在 3:00–6:00 連續登場，同時 <code>hpK</code> 於 <strong>5:52</strong> 達 5.0× 封頂、移速於 <strong>5:50</strong> 達 1.35× 封頂；普通怪均血從 2:00 的 ${fmtNum(s2.avgHp)} 穩步爬升至 6:00 的 ${fmtNum(s6.avgHp)}（<strong>${(s6.avgHp / s2.avgHp).toFixed(1)}×</strong>）。
+        <strong>① 兩段式爬坡（前 6 分跳階＋後段柔和指數）：</strong>
+        前 6 分維持原節奏不變；<strong>6:00 起</strong>新增柔和指數乘區（普通怪 HP <code>×1.28^分</code> / 傷 <code>×1.12^分</code>、首領 HP <code>×1.22^分</code> / 傷 <code>×1.10^分</code>），讓 6:00 → 10:00 均血由 ${fmtNum(s6.avgHp)} 爬升至 ${fmtNum(s10.avgHp)}（<strong>${(s10.avgHp / s6.avgHp).toFixed(1)}×</strong>），消除斷崖軟掉感。
       </div>
       <div class="ins boss">
         <strong>② 每 2 分鐘一王，10:00 完整通關：</strong>
         5 大主線首領分布於 <strong>2:00 / 4:00 / 6:00 / 8:00 / 10:00</strong>，血量由 ${fmtNum(bossStats(BOSS_SLOTS[0], players).hp)} 推進至 ${fmtNum(bossStats(BOSS_SLOTS[4], players).hp)}，且 <code>STAGE_INTERVAL = 60s</code> 剛好在 10 分鐘走完 10 大忍界場地。
       </div>
       <div class="ins">
-        <strong>③ 已修正 T6 權重回落 bug：</strong>
-        過去 T6 解鎖超過 260 秒會被降權導致平均血量倒退。現在 <code>bagAt(t)</code> 永遠保留最高階 T6 為權重 10，因此 6:00 → 12:00 難度曲線完全單調上升（10:00 清場門檻 ${fmtNum(s10.reqDps)}/s）。
+        <strong>③ 已修正 T6 權重回落＋指數接棒：</strong>
+        <code>bagAt(t)</code> 永遠保留最高階 T6 為權重 10，搭配 6:00 後柔和指數接棒，6:00 → 12:00 難度曲線完全順暢攀升（10:00 清場門檻 ${fmtNum(s10.reqDps)}/s）。
       </div>
       <div class="ins end">
         <strong>④ 經驗加速與 12:00 審判收尾：</strong>

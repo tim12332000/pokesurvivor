@@ -186,14 +186,26 @@ G.Enemies = (() => {
   // (El "tiempo extra" del minuto 60 se quitó al llegar la Sentencia de Arceus,
   //  que acaba todas las partidas en el minuto 30: ver systems/judgment.js.)
   function scale(t) {
-    return { hp: 1 + t / 78, dmg: 1 + t / 340, spd: 1 + Math.min(0.35, t / 1000) };
+    const lateMin = Math.max(0, (t - 360) / 60);
+    return {
+      hp: (1 + t / 78) * Math.pow(1.28, lateMin),
+      dmg: (1 + t / 340) * Math.pow(1.12, lateMin),
+      spd: 1 + Math.min(0.35, t / 1000)
+    };
   }
 
   /**
-   * Los jefes ya traen su vida base creciente (820 ... 14.000), así que
-   * escalan mucho más suave en el ritmo de 10 minutos.
+   * Los jefes ya traen su vida base creciente (680 ... 14.000), y tras el
+   * minuto 6 suman una curva exponencial suave para acompañar el scaling tardío.
    */
-  function bossScale(t) { return { hp: 1 + t / 480, dmg: 1 + t / 480, spd: 1 }; }
+  function bossScale(t) {
+    const lateMin = Math.max(0, (t - 360) / 60);
+    return {
+      hp: (1 + t / 480) * Math.pow(1.22, lateMin),
+      dmg: (1 + t / 480) * Math.pow(1.10, lateMin),
+      spd: 1
+    };
+  }
 
   /** Tramo que toca en el segundo `t`. */
   function tierAt(t) { let ti = 0; TIERS.forEach((tr, i) => { if (t >= tr.from) ti = i; }); return ti; }
