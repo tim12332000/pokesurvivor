@@ -329,6 +329,92 @@ def main():
         assert no_tp_check['afterBackDist'] == 0 and no_tp_check['afterDemonDist'] == 0, no_tp_check
         report['noForcedMove'] = no_tp_check
 
+        # Verify new upgrade card: 忍刀連擊 (ninjaBladeDouble) — 2nd reverse cleave, no CD reset, no infinite chain
+        double_check = fr.evaluate("""() => {
+            const p = G.Game.player;
+            const card = G.LevelUp.STATS.find(x => x.id === 'ninjaBladeDouble');
+            const hasIcon = !!G.Icons?.UI?.ninjaBladeDouble;
+            const eligSelf = !!card?.eligible?.(p);
+            const eligOther = !!card?.eligible?.({ dex: 30001, mon: { dex: 30001 }, moves: [] });
+            G.Combat.clearFields(p);
+            G.EnemyMgr.clear();
+            const mob = new G.Enemy({ dex: 19, name: 'Mob', behavior: 'chase', hp: 1200, spd: 0, dmg: 1, xp: 0 }, p.x + 85, p.y, { hp: 1, dmg: 1, spd: 1 });
+            mob.hp = mob.maxHp = 1200; mob.r = 12; mob.xp = 0;
+            G.EnemyMgr.add(mob);
+            G.EnemyMgr.update(0.001, [p]);
+            G.Combat.tick(0.02, p, 6.2);
+            const s = G.NarutoZabuza.stateFor(p);
+            p.ninjaBladeDoublePicks = 1;
+            G.NarutoZabuza.setForceDoubleCleave(true);
+            s.cds.cleave = 0; s.cds.mist = 99; s.cds.prison = 99; s.cds.dragon = 99; s.cds.waterfall = 99;
+            G.Combat.tick(0.02, p, 6.22);
+            const hpAfter1 = mob.hp;
+            const cdAfter1 = s.cds.cleave;
+            const queuedAfter1 = s.pendingDoubleCleaves.length;
+            // Advance 0.32s so the 0.26s follow-up reverse cleave fires cleanly
+            for (let k = 0; k < 8; k++) G.Combat.tick(0.04, p, 6.26 + k * 0.04);
+            const hpAfter2 = mob.hp;
+            const cdAfter2 = s.cds.cleave;
+            const hasReverseSlash = s.slashes.some(sl => sl.reverse && sl.comboHit === 2);
+            const res = {
+                hasCard: !!card,
+                hasIcon,
+                eligSelf,
+                eligOther,
+                queuedAfter1,
+                pendingAfter2: s.pendingDoubleCleaves.length,
+                doubleCleaves: s.telemetry.doubleCleaves,
+                cleaveCasts: s.telemetry.cleaveCasts,
+                hpAfter1,
+                hpAfter2,
+                cdAfter1,
+                cdAfter2,
+                hasReverseSlash,
+            };
+            G.NarutoZabuza.setForceDoubleCleave(null);
+            p.ninjaBladeDoublePicks = 0;
+            return res;
+        }""")
+        assert double_check['hasCard'] and double_check['hasIcon'] and double_check['eligSelf'] and not double_check['eligOther'], double_check
+        assert double_check['queuedAfter1'] == 1 and double_check['pendingAfter2'] == 0, double_check
+        assert double_check['doubleCleaves'] == 1 and double_check['cleaveCasts'] == 2, double_check
+        assert double_check['hasReverseSlash'] and double_check['hpAfter2'] < double_check['hpAfter1'] < 1200, double_check
+        assert double_check['cdAfter2'] < double_check['cdAfter1'], double_check
+        report['doubleCleave'] = double_check
+
+        # Verify occasional Hidden Mist confusion (mobs lose target & show '?'; bosses unaffected)
+        mist_check = fr.evaluate("""() => {
+            const p = G.Game.player;
+            G.Combat.clearFields(p);
+            G.EnemyMgr.clear();
+            const mob = new G.Enemy({ dex: 19, name: 'Mob', behavior: 'chase', hp: 1200, spd: 40, dmg: 1, xp: 0 }, p.x + 80, p.y, { hp: 1, dmg: 1, spd: 1 });
+            mob.hp = mob.maxHp = 1200; mob.r = 12; mob.xp = 0;
+            const boss = new G.Enemy({ dex: 19, name: 'Boss', behavior: 'chase', hp: 2000, spd: 40, dmg: 1, xp: 0 }, p.x + 90, p.y + 10, { hp: 1, dmg: 1, spd: 1 });
+            boss.hp = boss.maxHp = 2000; boss.boss = true; boss.r = 18; boss.xp = 0;
+            G.EnemyMgr.add(mob);
+            G.EnemyMgr.add(boss);
+            G.EnemyMgr.update(0.001, [p]);
+            G.Combat.tick(0.02, p, 6.7);
+            const s = G.NarutoZabuza.stateFor(p);
+            s.cds.cleave = 99; s.cds.prison = 99; s.cds.dragon = 99; s.cds.waterfall = 99;
+            s.cds.mist = 0;
+            G.Combat.tick(0.02, p, 6.72);
+            const mobTarget = G.NarutoZabuza.targetForEnemies(mob, p);
+            const bossTarget = G.NarutoZabuza.targetForEnemies(boss, p);
+            return {
+                mistCount: s.mists.length,
+                mistCdAfterCast: s.cds.mist,
+                mobPhantom: !!mobTarget?.mistPhantom,
+                mobConfused: !!G.NarutoZabuza.isConfused(mob),
+                bossUnaffected: bossTarget === p,
+                bossNotConfused: !G.NarutoZabuza.isConfused(boss),
+            };
+        }""")
+        assert mist_check['mistCount'] == 1 and mist_check['mistCdAfterCast'] >= 13, mist_check
+        assert mist_check['mobPhantom'] and mist_check['mobConfused'], mist_check
+        assert mist_check['bossUnaffected'] and mist_check['bossNotConfused'], mist_check
+        report['mistConfusion'] = mist_check
+
         # Screenshot #3: Demon of the Hidden Mist Awakening + 2.5D Crimson Execute Line
         demon_check = fr.evaluate("""() => {
             const p = G.Game.player;

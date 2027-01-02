@@ -152,6 +152,12 @@
       const b=n*18,a=(n+1)*18;
       return {id,eligible:true,before:b,after:a,text:`影連印機率 ${b}%→${a}%`};
     }
+    else if(id==='ninjaBladeDouble'){
+      const n=Math.max(0,Math.floor(p.ninjaBladeDoublePicks||0)),ch=[22,42,62,80];
+      if(n>=4)return {id,eligible:false,before:80,after:80,text:'已達上限（80%）'};
+      const b=n>0?ch[n-1]:0,a=ch[n];
+      return {id,eligible:true,before:b,after:a,text:`連擊觸發機率 ${b}%→${a}%`};
+    }
     else return {id,eligible:true,text:''};
     const eligible=Number.isFinite(before)&&Number.isFinite(after)&&after>before;
     // CD benefits are a reduction, not an increase.

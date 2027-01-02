@@ -314,6 +314,7 @@
       // Stationary phantoms change AI aim without joining the party or blocking shots.
       let decoyTarget = G.LF2Julian?.targetForEnemies?.(this, pl) || pl;
       decoyTarget = G.NarutoShikamaruDecoy?.targetForEnemies?.(this, decoyTarget) || decoyTarget;
+      decoyTarget = G.NarutoZabuza?.targetForEnemies?.(this, decoyTarget) || decoyTarget;
       this._lf2MirrorTarget = G.LF2Julian?.isDecoy?.(decoyTarget) ? decoyTarget : null;
       this._shikamaruDecoyTarget = G.NarutoShikamaruDecoy?.isDecoy?.(decoyTarget) ? decoyTarget : null;
       pl = decoyTarget;
