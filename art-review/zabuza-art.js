@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const BASE = 'art-review/';
-  const META_URL = BASE + 'zabuza-frames.json?v=zabuza20270102v10';
+  const META_URL = BASE + 'zabuza-frames.json?v=zabuza20270102v11';
   const WALK_CYCLE = ['run1', 'idle', 'run2', 'idle'];
   const FRONT_WALK = ['frontIdle', 'frontRun1'];
   const BACK_WALK = ['backIdle', 'backRun1'];
@@ -174,19 +174,117 @@
 
   // Hand/grip poses (relative to anchor at targetH = 64px) for blade-free atlas-v3.png + 2.5x Kubikiribōchō.
   const CARRY_POSE = {
-    idle:         { gx: 15, gy: -24, ang: -2.90, layer: 'behind', flipBlade: true  },
-    run1:         { gx: 2,  gy: -20, ang: 2.74,  layer: 'behind', flipBlade: false },
-    run2:         { gx: 2,  gy: -20, ang: 2.74,  layer: 'behind', flipBlade: false },
-    frontIdle:    { gx: 14, gy: -6,  ang: -1.57, layer: 'behind', flipBlade: false },
-    frontRun1:    { gx: 7,  gy: -19, ang: -0.95, layer: 'front',  flipBlade: false },
+    idle:         { gx: 15, gy: -24, ang: -2.80, layer: 'behind', flipBlade: true  },
+    run1:         { gx: 3,  gy: -22, ang: 2.86,  layer: 'behind', flipBlade: false },
+    run2:         { gx: 3,  gy: -22, ang: 2.86,  layer: 'behind', flipBlade: false },
+    frontIdle:    { gx: -8, gy: -12, ang: -0.78, layer: 'behind', flipBlade: false }, // classic diagonal shoulder carry!
+    frontRun1:    { gx: 7,  gy: -19, ang: -0.72, layer: 'behind', flipBlade: false },
     backIdle:     { gx: 15, gy: -38, ang: 2.34,  layer: 'front',  flipBlade: false },
     backRun1:     { gx: 15, gy: -38, ang: 2.34,  layer: 'front',  flipBlade: false },
     cleaveWindup: { gx: 11, gy: -26, ang: -2.42, layer: 'behind', flipBlade: true  },
-    cleaveSwing:  { gx: 7,  gy: -18, ang: -0.42, layer: 'front',  flipBlade: false },
-    mistDash:     { gx: 0,  gy: -17, ang: 2.80,  layer: 'behind', flipBlade: false },
-    hurt:         { gx: 7,  gy: -20, ang: -1.05, layer: 'behind', flipBlade: false },
-    demonForm:    { gx: 8,  gy: -14, ang: -0.95, layer: 'behind', flipBlade: false },
+    cleaveSwing:  { gx: 7,  gy: -18, ang: -0.35, layer: 'behind', flipBlade: false },
+    mistDash:     { gx: 0,  gy: -18, ang: 2.84,  layer: 'behind', flipBlade: false },
+    hurt:         { gx: 7,  gy: -20, ang: -0.88, layer: 'behind', flipBlade: false },
+    demonForm:    { gx: -6, gy: -14, ang: -0.78, layer: 'behind', flipBlade: false }, // diagonal crimson carry!
   };
+
+  /**
+   * Draw a crisp hollow cel-shaded anime slash smear on a 2.5D horizontal plane (`scaleY = isoY`).
+   * Keeps the center completely hollow so Zabuza's face and body are NEVER obscured by a muddy blob.
+   */
+  function drawAnimeSlashSmear(ctx, cx, cy, innerR, outerR, tipAng, trailSpan, style, alpha, isoY = 0.46) {
+    if (alpha <= 0.02 || trailSpan <= 0.05) return;
+    const isDemon = style === 'demon';
+    const isBlood = style === 'blood';
+    const colOuter = isDemon ? '#be123c' : isBlood ? '#991b1b' : '#475569';
+    const colMid   = isDemon ? '#ff4d6d' : isBlood ? '#ef4444' : '#cbd5e1';
+    const colCore  = isDemon ? '#fff1f2' : isBlood ? '#fecaca' : '#f8fafc';
+    const steps = 28;
+
+    const buildCrescent = (rInScale, rOutScale, spanMul) => {
+      const sp = trailSpan * spanMul;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        const a = tipAng - sp * f;
+        // Razor leading edge tapering down to a needle tail
+        const rOut = outerR * (rOutScale - f * 0.06);
+        const px = Math.cos(a) * rOut;
+        const py = Math.sin(a) * rOut;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const f = i / steps;
+        const a = tipAng - sp * f;
+        const widthRatio = Math.pow(1 - f, 0.72);
+        const rOut = outerR * (rOutScale - f * 0.06);
+        const rIn = rOut - (outerR - innerR) * rInScale * widthRatio;
+        ctx.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+      }
+      ctx.closePath();
+    };
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, isoY);
+
+    // 1. Outer wind/mist crescent
+    ctx.globalAlpha = alpha * 0.44;
+    ctx.fillStyle = colOuter;
+    buildCrescent(1.06, 1.04, 1.0);
+    ctx.fill();
+
+    // 2. Sharp mid cel-shaded blade ribbon
+    ctx.globalAlpha = alpha * 0.78;
+    ctx.fillStyle = colMid;
+    buildCrescent(0.68, 1.01, 0.86);
+    ctx.fill();
+
+    // 3. Hot leading-edge steel/crimson glint crescent
+    ctx.globalAlpha = alpha * 0.94;
+    ctx.fillStyle = colCore;
+    buildCrescent(0.28, 1.0, 0.62);
+    ctx.fill();
+
+    // 4. Crisp white outer speedline arc + thin inner wind line
+    ctx.globalAlpha = alpha * 0.92;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR * 1.02, tipAng - trailSpan * 0.64, tipAng + 0.04);
+    ctx.stroke();
+
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.strokeStyle = isDemon ? '#fda4af' : '#e2e8f0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR + (outerR - innerR) * 0.22, tipAng - trailSpan * 0.92, tipAng - trailSpan * 0.14);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawWindupGlint(ctx, x, y, size, alpha) {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 1.35);
+    ctx.lineTo(size * 0.22, -size * 0.22);
+    ctx.lineTo(size * 1.35, 0);
+    ctx.lineTo(size * 0.22, size * 0.22);
+    ctx.lineTo(0, size * 1.35);
+    ctx.lineTo(-size * 0.22, size * 0.22);
+    ctx.lineTo(-size * 1.35, 0);
+    ctx.lineTo(-size * 0.22, -size * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   function drawCarryBlade(ctx, key, x, y, bobY, targetH, flip, opts = {}) {
     const pose = CARRY_POSE[key] || CARRY_POSE.idle;
@@ -257,56 +355,78 @@
     const bobY = isWalk ? -Math.abs(Math.sin(time * 11)) * 2.5 : 0;
     const drawImg = opts.flash ? whiteImage(images.body) : images.body;
 
-    // Unified body + 2.5x Kubikiribōchō spinning cleave (NEVER separates blade from Zabuza!)
+    // Unified 2.5D horizontal heavy cleave (3-phase anime timing + hollow razor smear + ZERO face overlap!)
     if (opts.swing && !faintTilt && !opts.flash) {
       const sw = opts.swing;
       const p = Math.max(0, Math.min(1, Number(sw.progress) || 0));
-      const ease = 1 - Math.pow(1 - p, 2.1);
-      const spinSpan = sw.spinFull ? Math.PI * 2.0 : Math.max(Math.PI * 1.65, Number(sw.arcRad) || Math.PI * 1.65);
-      const ang = (Number(sw.aim) || 0) - spinSpan * 0.5 + spinSpan * ease;
+      const aim = Number(sw.aim) || 0;
+      const spinSpan = sw.spinFull ? Math.PI * 2.0 : Math.max(Math.PI * 1.38, Math.min(Math.PI * 1.9, Number(sw.arcRad) || Math.PI * 1.55));
+      const baseStart = aim - spinSpan * 0.5;
+      const baseEnd = aim + spinSpan * 0.5;
       const k = targetH / 64;
-      const sinA = Math.sin(ang);
-      const cosA = Math.cos(ang);
+      const SWEEP_ISO = 0.46; // authentic 2.5D horizontal slash plane
+      const planeY = opts.y + bobY - 18 * k; // waist-height pivot so blade NEVER covers Zabuza's face!
       const bladeLen = Math.max(targetH * 2.5, Math.min(340, (Number(sw.radius) || 122) * 1.25));
-      const bladeKey = (isDemon || sw.demon || Math.max(bloodTier, sw.tier || 0) >= 2) ? 'kubikiriBlood' : 'kubikiri';
-      const handX = opts.x + cosA * 8 * k;
-      const handY = opts.y + bobY - 20 * k + sinA * 5 * k;
-      const fadeA = alpha * Math.min(1, (1 - p) * 2.4 + 0.55);
+      const tier = Math.max(bloodTier, sw.tier || 0);
+      const demonMode = !!(isDemon || sw.demon);
+      const bladeKey = (demonMode || tier >= 2) ? 'kubikiriBlood' : 'kubikiri';
+      const smearStyle = demonMode ? 'demon' : tier >= 2 ? 'blood' : 'normal';
 
-      // 4-way spinning body pose following the swinging blade!
-      let spinKey = isDemon || sw.demon ? 'demonForm' : 'cleaveSwing';
-      let spinFlip = cosA < 0;
-      if (!(isDemon || sw.demon)) {
-        if (sinA < -0.62) { spinKey = 'backIdle'; spinFlip = false; }
-        else if (sinA > 0.62) { spinKey = 'frontRun1'; spinFlip = cosA < 0; }
+      // 3-phase 30kg heavy blade timing: 0..0.16 windup -> 0.16..0.64 explosive whip -> 0.64..1.00 follow-through
+      let ang = baseStart;
+      let smearAlpha = 0;
+      let trailSpan = 0;
+      let glintAlpha = 0;
+      let spinKey = demonMode ? 'demonForm' : 'cleaveSwing';
+      let spinFlip = Math.cos(aim) < 0;
+
+      if (p < 0.16) {
+        const u = p / 0.16;
+        ang = baseStart - 0.24 * Math.sin(u * Math.PI * 0.5);
+        spinKey = demonMode ? 'demonForm' : 'cleaveWindup';
+        spinFlip = Math.cos(ang) > 0; // face away from coiled blade
+        if (p > 0.06) glintAlpha = Math.sin(((p - 0.06) / 0.10) * Math.PI) * 0.95;
+      } else if (p < 0.64) {
+        const t = (p - 0.16) / 0.48;
+        const ease = 1 - Math.pow(1 - t, 3.2);
+        ang = baseStart + spinSpan * ease;
+        trailSpan = Math.min(2.25, spinSpan * (0.24 + 0.56 * Math.sin(t * Math.PI * 0.85)));
+        smearAlpha = alpha * Math.min(1, t * 5.0) * (1 - Math.max(0, t - 0.72) * 0.8);
+        if (!demonMode) {
+          if (Math.sin(ang) < -0.78) { spinKey = 'backIdle'; spinFlip = false; }
+          else { spinKey = 'cleaveSwing'; spinFlip = Math.cos(ang) < 0; }
+        } else {
+          spinFlip = Math.cos(ang) < 0;
+        }
+      } else {
+        const u = (p - 0.64) / 0.36;
+        ang = baseEnd + 0.06 * Math.sin(u * Math.PI); // heavy 30kg settle recoil
+        trailSpan = Math.min(2.25, spinSpan * 0.48) * (1 - u * 0.45);
+        smearAlpha = alpha * (1 - u) * 0.72;
+        spinKey = demonMode ? 'demonForm' : 'cleaveSwing';
+        spinFlip = Math.cos(ang) < 0;
       }
+
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+      const handX = opts.x + cosA * 10 * k;
+      const handY = planeY + sinA * 10 * k * SWEEP_ISO;
       const sfr = sheet.frames[spinKey] || fr;
       const [ssx, ssy, ssw, ssh] = sfr.rect;
       const [sax, say] = sfr.anchor;
       const sScale = targetH / (sfr.bodyHeight || sheet.bodyHeight || 90);
 
-      // 2.5D grounded rotating blade shadow directly beneath Zabuza
-      drawBlade(ctx, 'kubikiri', opts.x + cosA * 6 * k, opts.y + 3, bladeLen, ang, {
+      // Grounded 2.5D blade shadow directly on floor ellipse
+      drawBlade(ctx, 'kubikiri', opts.x + cosA * 8 * k, opts.y + 3, bladeLen, ang, {
         shadow: true,
-        scaleY: 0.58,
-        alpha: 0.25 * fadeA,
+        scaleY: SWEEP_ISO,
+        alpha: 0.22 * alpha,
       });
 
-      const drawSpinArc = () => {
-        const ax = opts.x + cosA * Math.min(bladeLen * 0.56, 115 * k);
-        const ay = opts.y + bobY - 16 * k + sinA * Math.min(bladeLen * 0.56, 115 * k) * 0.58;
-        drawProp(ctx, 'crimsonArc', ax, ay, {
-          size: Math.min(310, bladeLen * 1.15),
-          rotation: ang + 0.52,
-          scaleY: 0.72,
-          alpha: fadeA * ((isDemon || sw.demon) ? 0.85 : ((sw.tier || bloodTier) >= 1 ? 0.72 : 0.42)),
-        });
-      };
-
-      const behindBody = sinA < 0;
+      const behindBody = sinA < 0.08;
       if (behindBody) {
-        drawSpinArc();
-        drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { alpha });
+        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO);
+        drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { scaleY: SWEEP_ISO, alpha });
       }
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -316,8 +436,12 @@
       ctx.drawImage(drawImg, ssx, ssy, ssw, ssh, -sax * sScale, -say * sScale, ssw * sScale, ssh * sScale);
       ctx.restore();
       if (!behindBody) {
-        drawSpinArc();
-        drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { alpha });
+        drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { scaleY: SWEEP_ISO, alpha });
+        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO);
+      }
+
+      if (glintAlpha > 0.02) {
+        drawWindupGlint(ctx, handX + cosA * bladeLen * 0.68, handY + sinA * bladeLen * 0.68 * SWEEP_ISO, 10 * k, glintAlpha);
       }
       return true;
     }
