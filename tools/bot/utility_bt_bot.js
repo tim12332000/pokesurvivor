@@ -288,6 +288,7 @@
         newCore: 120,
         upCore: 92,
         'stat:quantity': 98,
+        'stat:ninjaBladeDouble': 96,
         'stat:shadowMulticast': 94,
         'stat:lightningResonance': 90,
         'stat:anbuExecute': 86,

@@ -128,7 +128,7 @@
     else if(id==='percentHealthDamage'){before=p.percentHealthDamage||0;after=before+.01;label='生命剝奪比例';}
     else if(id==='maxHealthPercent'){before=p.maxHp;after=before*1.1;label='最大生命';}
     else if(id==='selfClone'){before=G.SelfClones?.actors().filter(a=>a.sourceOwner===p).length||0;after=before+1;label='自身分身（非數量卡）';}
-    else if(id==='giant'){const prev=G.Giant?.scaleFor?G.Giant.scaleFor(p.giantPicks||0):1+.2*Math.max(0,p.giantPicks||0),next=G.Giant?.scaleFor?G.Giant.scaleFor((p.giantPicks||0)+1):1+.2*(Math.max(0,p.giantPicks||0)+1);before=p.anim?.scale||1;after=before*(next/prev);label='體積（另有生命、移速及攻速取捨）';}
+    else if(id==='giant'){before=p.anim?.scale||1;after=before*1.25;label='體積（另有生命、移速及攻速取捨）';}
     else if(id==='substitutionJutsu'){
       const n=Math.max(0,Math.floor(p.substitutionPicks||0)),cds=G.TriggerCards?.config.subCd||[24,18,13,9];
       if(n>=4)return {id,eligible:false,before:cds[3],after:cds[3],text:'已達上限（冷卻 9 秒）'};
