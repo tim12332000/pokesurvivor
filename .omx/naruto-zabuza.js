@@ -508,10 +508,11 @@
       radius,
       arcRad,
       age: 0,
-      life: s.demon ? 0.32 : 0.26,
+      life: s.demon ? 0.38 : 0.34,
       demon: !!s.demon,
       tier: s.bloodTier,
       primary: isPrimary,
+      spinFull: !!(s.demon || arcRad >= Math.PI * 1.45),
     });
     if (s.slashes.length > 10) s.slashes.shift();
 
@@ -1235,36 +1236,31 @@
         ctx.restore();
       }
 
-      // 2. 2.5D Ground Slash Arc Shadows & Blade Shadow
+      // 2. 2.5D Ground Slash Range Arc (locked to Zabuza's REAL-TIME position — blade itself is unified inside ZabuzaArt.draw!)
       for (const sl of s.slashes) {
         const t = sl.age / sl.life;
         const alpha = Math.max(0, 1 - t);
-        const swingAng = sl.aim - sl.arcRad * 0.48 + sl.arcRad * 0.96 * t;
+        const ox = s.owner ? s.owner.x : sl.x;
+        const oy = s.owner ? s.owner.y : sl.y;
+        const span = sl.spinFull ? Math.PI * 2.0 : Math.max(Math.PI * 1.65, sl.arcRad);
         ctx.save();
-        ctx.translate(sl.x, sl.y);
+        ctx.translate(ox, oy);
         ctx.scale(1, ISO_Y);
         ctx.rotate(sl.aim);
-        ctx.globalAlpha = alpha * (sl.primary ? 0.46 : 0.30);
+        ctx.globalAlpha = alpha * (sl.primary ? 0.36 : 0.22);
         ctx.strokeStyle = sl.demon ? '#7f1d1d' : '#0f172a';
         ctx.lineWidth = (sl.demon ? 28 : (18 + sl.tier * 3)) * (1 - t * 0.35);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(0, 0, sl.radius * (0.86 + t * 0.14), -sl.arcRad * 0.5, sl.arcRad * 0.5);
+        ctx.arc(0, 0, sl.radius * (0.86 + t * 0.14), -span * 0.5, span * 0.5);
         ctx.stroke();
-        ctx.globalAlpha = alpha * (sl.primary ? 0.42 : 0.26);
+        ctx.globalAlpha = alpha * (sl.primary ? 0.44 : 0.28);
         ctx.strokeStyle = sl.demon ? '#ff2e55' : (sl.tier >= 2 ? '#ef4444' : '#e2e8f0');
         ctx.lineWidth = (sl.demon ? 16 : (9 + sl.tier * 2)) * (1 - t * 0.4);
         ctx.beginPath();
-        ctx.arc(0, 0, sl.radius * (0.88 + t * 0.12), -sl.arcRad * 0.46, sl.arcRad * 0.46);
+        ctx.arc(0, 0, sl.radius * (0.88 + t * 0.12), -span * 0.48, span * 0.48);
         ctx.stroke();
         ctx.restore();
-
-        // Ground shadow directly beneath the 30kg giant blade
-        G.ZabuzaArt?.drawBlade?.(ctx, 'kubikiri', sl.x, sl.y + 4, Math.min(340, sl.radius * 1.18), swingAng, {
-          shadow: true,
-          scaleY: ISO_Y,
-          alpha: alpha * 0.28,
-        });
       }
 
       // 3. 2.5D Water Prison Ground Shadows, Ripples & Ready-to-Shatter Ellipses
@@ -1427,27 +1423,7 @@
         ctx.restore();
       }
 
-      // 3. Colossal 2.5D Tilted Kubikiribōchō Blade & Sweeping Crimson Arc Wave
-      for (const sl of s.slashes) {
-        const t = sl.age / sl.life;
-        const a = Math.max(0, 1 - t);
-        const swingAng = sl.aim - sl.arcRad * 0.48 + sl.arcRad * 0.96 * t;
-        const bladeKey = (sl.demon || sl.tier >= 2) ? 'kubikiriBlood' : 'kubikiri';
-        const bladeLen = Math.min(340, sl.radius * 1.18);
-        const handX = sl.x + Math.cos(swingAng) * 10;
-        const handY = sl.y - 18 + Math.sin(swingAng) * 6;
-        const arcX = sl.x + Math.cos(swingAng) * sl.radius * 0.56;
-        const arcY = sl.y - 16 + Math.sin(swingAng) * sl.radius * 0.56 * ISO_Y;
-        G.ZabuzaArt?.drawProp?.(ctx, 'crimsonArc', arcX, arcY, {
-          size: Math.min(290, sl.radius * 1.25),
-          rotation: swingAng + 0.52,
-          scaleY: 0.76,
-          alpha: a * (sl.demon ? 0.90 : (sl.tier >= 1 ? 0.76 : 0.44)),
-        });
-        G.ZabuzaArt?.drawBlade?.(ctx, bladeKey, handX, handY, bladeLen, swingAng, {
-          alpha: Math.min(1, a * 1.15),
-        });
-      }
+      // 3. (Kubikiribōchō blade + spin arc are now drawn unified with Zabuza's body inside G.ZabuzaArt.draw!)
 
       // 4. 2.5D Multi-Segment Leaping Water Dragon (dark navy silhouette, foam scales, whiskers & roaring jaw)
       for (const dr of s.dragons) {
