@@ -415,6 +415,32 @@ def main():
         assert mist_check['bossUnaffected'] and mist_check['bossNotConfused'], mist_check
         report['mistConfusion'] = mist_check
 
+        # Screenshot #5: Drifting organic 2.5D Hidden Mist with confused mobs showing '?'
+        fr.evaluate("""() => {
+            const p = G.Game.player;
+            G.Combat.clearFields(p);
+            G.EnemyMgr.clear();
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2 + 0.35;
+                const d = 78 + (i % 2) * 34;
+                const e = new G.Enemy({ dex: 19, name: 'Mob', behavior: 'chase', hp: 1200, spd: 20, dmg: 1, xp: 0 }, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.65, { hp: 1, dmg: 1, spd: 1 });
+                e.hp = e.maxHp = 1200; e.r = 12; e.xp = 0;
+                G.EnemyMgr.add(e);
+            }
+            G.EnemyMgr.update(0.001, [p]);
+            G.Combat.tick(0.02, p, 6.80);
+            const s = G.NarutoZabuza.stateFor(p);
+            s.cds.cleave = 99; s.cds.prison = 99; s.cds.dragon = 99; s.cds.waterfall = 99;
+            s.cds.mist = 0;
+            G.Combat.tick(0.02, p, 6.82);
+            for (let k = 0; k < 13; k++) {
+                G.Combat.tick(0.05, p, 6.87 + k * 0.05);
+                for (const e of G.EnemyMgr.all()) G.NarutoZabuza.targetForEnemies(e, p);
+            }
+        }""")
+        page.wait_for_timeout(55)
+        page.screenshot(path=str(OUT_DIR / '05-mobile-drifting-mist.png'))
+
         # Screenshot #3: Demon of the Hidden Mist Awakening + 2.5D Crimson Execute Line
         demon_check = fr.evaluate("""() => {
             const p = G.Game.player;
