@@ -1,8 +1,8 @@
 {
-  "version": "v2027.01.02-0a1fbe36",
-  "sourceCommit": "11f23ce7a4850c94c9295240af41eb4ebd91aef2",
+  "version": "v2027.01.02-a13088fd",
+  "sourceCommit": "1f1142029cd8ab2d64ae8a84eb37ba23cf20ba8e",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "d874ae1b3b02103ea4c9c96f86b8bf42b2ee2cfe",
+  "previousStaticCommit": "aa74b7e2be6928f1504a60cc3a52c5dd90887110",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "f587bde3263fd1c74c45438c1c827f602a090ed3e897f9e1fbd49e20ead0a5ab",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "9c02ad95f1d2cb822df160cf3898912f7ce02001f3816655a20ff0a1049be79e",
+    ".omx/digimon.html": "82025f65fd46f060df1fe30f8c6f3594e29f7636ddf51a4fc3be001bd98d83e7",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -81,7 +81,7 @@
     ".omx/naruto-shikamaru-orbs.js": "770ca70857486270591e09a69530e38b1e3f94afaba0c547efc826eae168b205",
     ".omx/naruto-shikamaru.js": "bd1151387eb45dcc8ca55d6a48c53eb03b8f9c4e58d3048fefbc02c555c5e69a",
     ".omx/naruto-skills-en.js": "ecb8a09f496db0c122260f9934d9380422843e6fb3d4ecba6ba252d13d184fe0",
-    ".omx/naruto-skills.js": "61f1891a0ccb3fc4d1bfa02077aa0e3e0d5c4d28c901185bcdfb9ed90296917c",
+    ".omx/naruto-skills.js": "ea5e329a84e89f4ae55605733e8f2730b48022add5017efb237962e3b0940fa7",
     ".omx/naruto-stages.js": "70c518129c6acf4468f0ab5451643517338818d288e4b5fc9f16cc00f8c87de5",
     ".omx/naruto-summoning.js": "a679aca6f2c73b85c3d799774036a872aba557c93706a0cbe613a4681ab676fe",
     ".omx/naruto-support.js": "cf3754461200d5540097c65aa0a920dd229e4335bf42aca9fa3a4bd47bb94ed9",
@@ -89,7 +89,7 @@
     ".omx/naruto-temari.js": "666f2d3211b83e6c4563f0ade90492abd38c310731d15a4de4cd160b5ca72c4f",
     ".omx/naruto-tenten.js": "ced5cf0e57e4023991c57aabb3128298b9e6d3a7461d5b571029000c131337bf",
     ".omx/naruto-training.js": "8db03a622bbc00b3de33e1a081db7d5c5040021b648a8901f03f0d313e9cc7a0",
-    ".omx/naruto-zabuza.js": "d08de49bdb10d29e9cfbe594c0fb7d543b54b65f4d990d44c21f3a64cb620727",
+    ".omx/naruto-zabuza.js": "38582112a72291a7a70293abb95cfc9694c42b05027b49be0b00da771165bbc5",
     ".omx/naruto.js": "43b88e3b51fd8a67578cfe5191dfd8236c4a388477f852bafe3514508099188a",
     ".omx/naruto/sprites-data.js": "ebae4ad86450ba82cd055d0129a45ec54a2cf1f6d1ca465dd2d5495c08e8034c",
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
@@ -215,6 +215,6 @@
     "js/world/tiles.js": "773fa864e82b06a3978151023de7131669f7884e8047735991b9af5efac660a1",
     "js/world/world.js": "c2752236e3889eb2ff66816a37c395f60ec01904cde97865250d2c05760825ed",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "56b21a7453fbae2ef4c28791484fc05cf47493945c38ada5baf1c978336c65e7"
+    "version.json": "be82ecf941ff65b7628244d412f33517e26a5e85fdeabbae92d9ae8d7c27ffb6"
   }
 }

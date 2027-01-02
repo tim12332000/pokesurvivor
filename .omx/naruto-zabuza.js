@@ -234,12 +234,12 @@
     if (mode === 'zabuza-cleave') {
       const baseRadius = [122, 134, 146, 158, 172][i];
       const arcDeg = [160, 178, 195, 212, 232][i];
-      const baseCd = [1.28, 1.18, 1.10, 1.02, 0.94][i];
+      const baseCd = [2.56, 2.36, 2.20, 2.04, 1.88][i];
       const baseDmg = [60, 74, 92, 112, 136][i];
       const arcs = clamp(1 + (q >= 1 ? 1 : 0) + (q >= 3 ? 1 : 0), 1, 3);
       const secWidthMul = q >= 2 ? 1 + Math.min(0.45, (q - 1) * 0.12) : 0.85;
       const radius = Math.round(baseRadius * (1 + fb.radius) * (demon ? 1.55 : 1));
-      const cd = Math.max(0.38, baseCd * clamp(owner?.cdMul ?? 1, 0.35, 1.5) * (1 - mistBonus) * (1 - fb.speed) * (demon ? 0.65 : 1));
+      const cd = Math.max(0.76, baseCd * clamp(owner?.cdMul ?? 1, 0.35, 1.5) * (1 - mistBonus) * (1 - fb.speed) * (demon ? 0.65 : 1));
       const dmg = Math.round(baseDmg * (demon ? 1.32 : 1));
       return {
         baseRadius, radius, arcDeg, arcRad: (arcDeg * Math.PI) / 180, cd, dmg, arcs, secWidthMul, knock: 85,
