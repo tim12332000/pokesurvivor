@@ -1067,6 +1067,46 @@
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f0f9ff',b:'#38bdf8'},outline:true,rows:hakuIcons[key]};
   }
+  const zabuzaSource='https://naruto.fandom.com/wiki/Zabuza_Momochi';
+  const zabuzaUps=Array.from({length:4},(_,i)=>({t:'巨劍威力與水遁規模提升',m:{dmg:[1.22,1.48/1.22,1.80/1.48,2.18/1.80][i]}}));
+  const zabuzaDesigns=[
+    ['naruto-zabuza','斬首大刀・斷頭格擋','cleave',1,1.28,60,'【Lv.1 原作斬首大刀體術＋飲血鍛刃】零投射物！揮舞 30kg 巨型斬首大刀 2.5D 橫掃（附地面巨刃陰影與抬升刀弧），揮刀瞬間實體劈碎弧內敵方飛彈（格擋 +6 血鐵）！命中掛上裂鐵移動流血並吸收血液修復刀身（三階血鐵鍛刃：最高刀長 +58%、揮速 +35%、三階重斬飲血回血）。數量卡追加反手雙向大輪斬！'],
+    ['naruto-zabuza-mist','霧隱・無聲殺人術','mist',2,11.2,135,'【Lv.2 霧隱之術＋無聲殺人術】展開低遮蔽 2.5D 橢圓分層濃霧（alpha≤0.20）封鎖視野、大幅減速並延緩遠程射擊；在霧內走位與斬擊疊加「無聲」（最高 -38% 斬擊冷卻、+18% 移速），步行蓄滿從敵人死角背後發動無聲背刺重劈！'],
+    ['naruto-zabuza-prison','水分身・水牢破斬','prison',3,9.6,160,'【Lv.3 水分身＋水牢之術連動】忠實解決「水牢須結印無法移動」的原作限制——召喚半透明藍色「水分身」留守結印維持 2.5D 懸浮水牢球（小怪真定身不傷人、首領緩速 +30% 易傷），讓本體自由移動並親手用大刀劈破水牢引爆 180% 震爆＋水分身爆散＋+45 血鐵！數量卡增加同時水分身與水牢球數（1→2→3）。'],
+    ['naruto-zabuza-dragon','水遁・水龍彈之術','dragon',4,8.6,145,'【Lv.4 2.5D 躍空巨龍・非小彈幕】從 2.5D 泡沫漩渦沖天而起的單條多節立體水龍，帶真實高度弧線與貼地縮放陰影，高壓貫穿壓制並擊退敵線，墜落時引爆高聳 2.5D 立體水柱！數量卡追加雙龍交錯盤旋衝擊。'],
+    ['naruto-zabuza-waterfall','水遁・大瀑布之術','waterfall',5,10.2,120,'【Lv.5 2.5D 立體海嘯推進牆】捲浪白色浪冠與垂直藍水幕橫推戰場，將散落敵群實體推擠聚攏成排送入斬首大刀射程；撞牆或推進水牢內觸發額外水壓碎擊傷害！數量卡加寬浪牆並追加次波湧浪。'],
+    ['naruto-zabuza-demon','霧隱鬼人・修羅一文字','demon',6,14.5,235,'【Lv.6 資源驅動鬼人覺醒】血鐵蓄滿 100 自動覺醒 5.4～6.8 秒「霧隱鬼人」（背後浮現血紅鬼氣、刀身全面赤化、斬擊範圍 +55%、攻速 +35%、傷害 +32%，擊殺延長最高 +2s），收尾斬出 2.5D 傾斜血線「修羅一文字」處決殘敵並磁吸經驗！']
+  ];
+  for(const [id,name,key,learnLevel,cd,dmg,desc] of zabuzaDesigns){
+    const design={
+      name,mode:'zabuza-'+key,icon:id,type:key==='mist'||key==='prison'||key==='dragon'||key==='waterfall'?'water':'dark',learnLevel,cd,dmg,
+      range:key==='demon'?380:key==='waterfall'?380:key==='dragon'?380:key==='mist'?240:key==='prison'?340:160,
+      radius:key==='mist'?220:key==='waterfall'?220:key==='dragon'?105:key==='prison'?90:key==='cleave'?134:60,
+      passive:true,autoCast:key!=='demon',
+      ups:zabuzaUps.map(u=>({...u,t:
+        key==='cleave'?'斷頭橫斬基礎半徑擴大、弧角更寬、冷卻更短，格擋血鐵與裂鐵流血傷害提升':
+        key==='mist'?'2.5D 霧區更大更久、減速干擾更強並強化無聲背刺斬威力':
+        key==='prison'?'水分身＋水牢半徑擴大、破牢震爆與分身爆散傷害大幅提升（數量+1 增加水牢組數）':
+        key==='dragon'?'2.5D 躍空水龍傷害、高壓擊退與墜落水柱爆發大幅提升（數量+1 追加雙龍）':
+        key==='waterfall'?'大瀑布海嘯浪牆更寬更遠、推擠傷害與撞牆／合流碎擊提升（數量+1 追加次波）':
+        '鬼人覺醒持續更久、冷卻更短且壓軸修羅一文字處決線更寬更痛',
+        m:{...u.m}
+      })),
+      source_url:zabuzaSource,desc:desc+' 學會即生效，不占主動槽、不吃忍具連彈。'
+    };
+    kinds[design.mode]=key==='mist'?'buff':key==='prison'||key==='demon'?'aura':'melee';
+    if(key==='cleave')profiles.push([30029,'zabuza',name,'Zabuza Momochi','01_1682',{...design,count:1}]);
+    else extra.push([id,[30029],design]);
+    const zabuzaIcons={
+      'cleave':['.........kkk','.......kkssw','.....kkssswk','...kkssksswk','..ksswkksswk','.kssww.kkswk','..kkkk..kkwk','...kk....kk.','..kk........','.kk.........','kk..........','............'],
+      'mist':['.....k......','..k.kwk.k...','...kwswk....','.k.kwwsk.k..','ksswwwwwwssk','...kswwsk...','..kswwwwsk..','...kswwsk...','..k.kssk.k..','.....kk.....','............','............'],
+      'prison':['...kkkkkk...','..kbbwwbbk..','.kbwwbbwwbk.','kbwbbwwbbwbk','kbwbwwwwbwbk','kbwbbwwbbwbk','kbwwbbbbwwbk','.kbbwwwwbbk.','..kbbbbbbk..','...kkkkkk...','............','............'],
+      'dragon':['...kk..kk...','..kbbkkwwk..','.kbwwbbbwbk.','kbbwbbwbbwwk','kbwbwwbbkbbk','.kbbbwbbk...','..kkbwwbk...','.kbbwbwk....','kbbwwbk.....','.kbbbk......','..kkk.......','............'],
+      'waterfall':['..kkkkkkk...','.kwwwwwwbk..','kwwbbbbwwbk.','kbbwbbwwbbk.','kbbwbbbwbbk.','kbbwwbbwbbk.','kbbwbbbwbbk.','kwwwbbbwwwk.','kbbwwwwwbbk.','.kkkkkkkkk..','............','............'],
+      'demon':['.kk......kk.','krrk....krrk','kprrk..krrpk','kppkkkkkkppk','kppwrrrrwppk','kppkrrrrkppk','.kppwwwwppk.','..kppkkppk..','.kppk..kppk.','..kk....kk..','............','............']
+    };
+    G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',s:'#94a3b8',b:'#0ea5e9',r:'#ef4444',p:'#4c1d95'},outline:true,rows:zabuzaIcons[key]};
+  }
   const definitions = new Map(), byDex = new Map(), references = new Map();
   const extraPools = new Map();
 
@@ -1245,7 +1285,7 @@
     const origAddMove = G.Player.prototype.addMove;
     G.Player.prototype.addMove = function (id, ...args) {
       const def = G.Moves.BY_ID[id];
-      if (def?.passive && (this.mon?.dex === 30028 || this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30002 || this.mon?.dex === 30001)) {
+      if (def?.passive && (this.mon?.dex === 30029 || this.mon?.dex === 30028 || this.mon?.dex === 30027 || this.mon?.dex === 30026 || this.mon?.dex === 30025 || this.mon?.dex === 30024 || this.mon?.dex === 30023 || this.mon?.dex === 30022 || this.mon?.dex === 30002 || this.mon?.dex === 30001)) {
         if (this.hasMove(id)) return false;
         this.moves.push(G.Moves.instance(id, 1));
         this.arrange();
