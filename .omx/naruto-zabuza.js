@@ -2320,7 +2320,7 @@
       title: '忍刀連擊',
       max: 4,
       eligible: pl => !!pl && (pl.dex === DEX || pl.mon?.dex === DEX || !!pl.moves?.some(m => m.id === 'naruto-zabuza')),
-      desc: '揮舞斬首大刀時有 22%／42%／62%／80% 機率觸發「忍刀連擊」，0.26 秒後反手追加第 2 段重斬（完整 2.5D 反方向大弧斬擊＋格擋飛彈＋破牢＋裂鐵流血，不重置冷卻、不無限連鎖）。',
+      desc: '揮刀有 22%／42%／62%／80% 機率自動追加反手第 2 斬（不重置冷卻）。',
       apply: owner => {
         owner.ninjaBladeDoublePicks = Math.min(4, Math.floor(owner.ninjaBladeDoublePicks || 0) + 1);
       },
