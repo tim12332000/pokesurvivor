@@ -1,8 +1,8 @@
 {
-  "version": "v2027.01.02-f5840d8a",
-  "sourceCommit": "a3634cf46671caa25bb0d51aff22b08810f5599f",
+  "version": "v2027.01.02-e61a66c1",
+  "sourceCommit": "43304926b81fc345ee260232d4889607c45d588a",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "26ec3f9802b8efb74463b847cfad0aa97596de85",
+  "previousStaticCommit": "794a469a07791451b911b953fed93f389436612d",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "f587bde3263fd1c74c45438c1c827f602a090ed3e897f9e1fbd49e20ead0a5ab",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "8131900fa0774ca9374d8727e0319b1e7f71a3117637baa6a6370da6e5bf9ef9",
+    ".omx/digimon.html": "33b1dfeedcde3252ff7b123ee4139c710f754b4b9c735f6215f5ce30d38c1e63",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -89,7 +89,7 @@
     ".omx/naruto-temari.js": "666f2d3211b83e6c4563f0ade90492abd38c310731d15a4de4cd160b5ca72c4f",
     ".omx/naruto-tenten.js": "ced5cf0e57e4023991c57aabb3128298b9e6d3a7461d5b571029000c131337bf",
     ".omx/naruto-training.js": "8db03a622bbc00b3de33e1a081db7d5c5040021b648a8901f03f0d313e9cc7a0",
-    ".omx/naruto-zabuza.js": "1523bc83cf84909a0e2dd9c9df9c5643ed9e089ff451d388d60a712b8d933970",
+    ".omx/naruto-zabuza.js": "9f7746cd5dc45278f1aa2e16513b60c7979b1e8890e5c8da381e961668539a7e",
     ".omx/naruto.js": "43b88e3b51fd8a67578cfe5191dfd8236c4a388477f852bafe3514508099188a",
     ".omx/naruto/sprites-data.js": "ebae4ad86450ba82cd055d0129a45ec54a2cf1f6d1ca465dd2d5495c08e8034c",
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
@@ -123,7 +123,7 @@
     "art-review/shikamaru-art.js": "6a40e5364ec8c609d5a09c6a8491f41550bffb3677697247606d4d11290b8eec",
     "art-review/shikamaru/reference-shadow-geometry.js": "80247ee8278ee4268495ebfec8588124c8709a57b4f327bd6557223cf86877f5",
     "art-review/temari-art.js": "fde96bec6a4715364d394d3ea0f1aed65e6dff8f59b6252e89bbf636d1ae13e0",
-    "art-review/zabuza-art.js": "9543cbf0c12d64c83a0258435c1ee3f383a5e5f116990cb561d80b1c89a6a03a",
+    "art-review/zabuza-art.js": "94cb87aa28c792da9fc34fbcbe7fd42ecb29d9c8353e10d604aebdfba756db36",
     "assets/fonts/PixelifyPS-400.ttf": "5acb718082a47dc1896765d5d92362346da1c869975ec95dec9eb955d3572d8b",
     "assets/fonts/PixelifyPS-700.ttf": "98023f71bbf7d6230a2470873133b0bd3ad7cf6857f09cf2e4aa037cbc6b4ed5",
     "assets/icons/icon-144.png": "ac14af2acaed8062ea666862cc8f8bcbcd18f11e5a21d89f6b6cbb51d9123e3e",
@@ -215,6 +215,6 @@
     "js/world/tiles.js": "773fa864e82b06a3978151023de7131669f7884e8047735991b9af5efac660a1",
     "js/world/world.js": "c2752236e3889eb2ff66816a37c395f60ec01904cde97865250d2c05760825ed",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "cca3bb4a16b000e66d6266c1b1cfa81e45c8a8b305cbf0318c1d76064b0ccd5f"
+    "version.json": "76ee0a406b3da68af5ccfe7c6f05e332dcf07e87bdf34bf6df9887631f9b2952"
   }
 }

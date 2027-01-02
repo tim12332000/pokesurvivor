@@ -508,7 +508,7 @@
       radius,
       arcRad,
       age: 0,
-      life: s.demon ? 0.38 : 0.34,
+      life: s.demon ? 0.42 : 0.38,
       demon: !!s.demon,
       tier: s.bloodTier,
       primary: isPrimary,
@@ -1245,20 +1245,20 @@
         const span = sl.spinFull ? Math.PI * 2.0 : Math.max(Math.PI * 1.65, sl.arcRad);
         ctx.save();
         ctx.translate(ox, oy);
-        ctx.scale(1, ISO_Y);
+        ctx.scale(1, 0.48);
         ctx.rotate(sl.aim);
-        ctx.globalAlpha = alpha * (sl.primary ? 0.36 : 0.22);
+        ctx.globalAlpha = alpha * (sl.primary ? 0.22 : 0.14);
         ctx.strokeStyle = sl.demon ? '#7f1d1d' : '#0f172a';
-        ctx.lineWidth = (sl.demon ? 28 : (18 + sl.tier * 3)) * (1 - t * 0.35);
+        ctx.lineWidth = (sl.demon ? 18 : (12 + sl.tier * 2)) * (1 - t * 0.4);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(0, 0, sl.radius * (0.86 + t * 0.14), -span * 0.5, span * 0.5);
+        ctx.arc(0, 0, sl.radius * (0.90 + t * 0.10), -span * 0.5, span * 0.5);
         ctx.stroke();
-        ctx.globalAlpha = alpha * (sl.primary ? 0.44 : 0.28);
+        ctx.globalAlpha = alpha * (sl.primary ? 0.28 : 0.18);
         ctx.strokeStyle = sl.demon ? '#ff2e55' : (sl.tier >= 2 ? '#ef4444' : '#e2e8f0');
-        ctx.lineWidth = (sl.demon ? 16 : (9 + sl.tier * 2)) * (1 - t * 0.4);
+        ctx.lineWidth = (sl.demon ? 8 : 5) * (1 - t * 0.45);
         ctx.beginPath();
-        ctx.arc(0, 0, sl.radius * (0.88 + t * 0.12), -span * 0.48, span * 0.48);
+        ctx.arc(0, 0, sl.radius * (0.92 + t * 0.08), -span * 0.48, span * 0.48);
         ctx.stroke();
         ctx.restore();
       }
