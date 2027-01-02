@@ -555,7 +555,7 @@
     'naruto-kimimaro':'柳之舞','naruto-kimimaro-camellia':'椿之舞','naruto-kimimaro-bullets':'十指穿彈','naruto-kimimaro-curse':'地之咒印','naruto-kimimaro-larch':'唐松之舞','naruto-kimimaro-vine':'鐵線花・蔓','naruto-kimimaro-flower':'鐵線花・花','naruto-kimimaro-lily':'鬼百合','naruto-kimimaro-bracken':'早蕨之舞',
     'naruto-shikamaru':'影模仿','naruto-shikamaru-sewing':'影縫','naruto-shikamaru-decoy':'留影誘敵','naruto-shikamaru-orbs':t('影子黑球'),'naruto-shikamaru-trap':'起爆札','naruto-shikamaru-tactics':'影術精修','naruto-shikamaru-strangle':'影首縛','naruto-shikamaru-mass':'大捕縛','naruto-shikamaru-black-hole':t('影蝕黑洞'),
     'naruto-haku':'急所千本','naruto-haku-suisho':'千殺水翔','naruto-haku-ice-wall':'玄冰鏡盾','naruto-haku-mist':'霧隱寒域','naruto-haku-ice-spikes':'千本冰棘','naruto-haku-mirrors':'魔鏡冰晶',
-    'naruto-zabuza':'斬首格擋','naruto-zabuza-mist':'霧隱暗殺','naruto-zabuza-prison':'水分身水牢','naruto-zabuza-dragon':'水龍彈','naruto-zabuza-waterfall':'大瀑布','naruto-zabuza-demon':'霧隱鬼人'
+    'naruto-zabuza':'斬首格擋','naruto-zabuza-mist':'霧隱暗殺','naruto-zabuza-prison':'水分身水牢','naruto-zabuza-dragon':'水龍彈','naruto-zabuza-waterfall':'大瀑布','naruto-zabuza-demon':'霧隱鬼人','naruto-zabuza-triple':'三連斬'
   };
   const catalogKitFor=dex=>{
     const sig=G.NarutoSkillCatalog?.byDex?.get(dex);
