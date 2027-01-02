@@ -1,0 +1,297 @@
+{
+  "version": 2,
+  "dex": 30029,
+  "slug": "zabuza",
+  "portrait": {
+    "source": ".omx/naruto/portraits/zabuza.png",
+    "sourceSha256": "cfc57620c28169d4ab7ac0639590ea9e48d68adcfa9ecde44857cf880584966c",
+    "sha256": "5f61410ec7f4702eca826634e51085eccf4519711a8ef6ac91e2a38219e303d5",
+    "size": [
+      96,
+      112
+    ],
+    "anchor": [
+      48,
+      111
+    ]
+  },
+  "sheets": {
+    "body": {
+      "source": "zabuza/atlas-v2.png",
+      "bodyHeight": 90,
+      "sha256": "e42d08a835e24d13c371b5a7f9cdf88de3f7988bb2cb4f1021f469023a0698ad",
+      "frames": {
+        "idle": {
+          "rect": [
+            0,
+            0,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 100,
+          "visibleHeight": 90
+        },
+        "run1": {
+          "rect": [
+            256,
+            0,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 105,
+          "visibleHeight": 86
+        },
+        "run2": {
+          "rect": [
+            512,
+            0,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 108,
+          "visibleHeight": 84
+        },
+        "frontIdle": {
+          "rect": [
+            768,
+            0,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 65,
+          "visibleHeight": 103
+        },
+        "frontRun1": {
+          "rect": [
+            0,
+            176,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 89,
+          "visibleHeight": 87
+        },
+        "backIdle": {
+          "rect": [
+            256,
+            176,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 70,
+          "visibleHeight": 89
+        },
+        "backRun1": {
+          "rect": [
+            512,
+            176,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 70,
+          "visibleHeight": 89
+        },
+        "cleaveWindup": {
+          "rect": [
+            768,
+            176,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 92,
+          "visibleHeight": 101
+        },
+        "cleaveSwing": {
+          "rect": [
+            0,
+            352,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 105,
+          "visibleHeight": 86
+        },
+        "mistDash": {
+          "rect": [
+            256,
+            352,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 109,
+          "visibleHeight": 79
+        },
+        "hurt": {
+          "rect": [
+            512,
+            352,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 84,
+          "visibleHeight": 93
+        },
+        "demonForm": {
+          "rect": [
+            768,
+            352,
+            256,
+            176
+          ],
+          "anchor": [
+            128,
+            166
+          ],
+          "bodyHeight": 90,
+          "visibleWidth": 105,
+          "visibleHeight": 110
+        }
+      }
+    },
+    "props": {
+      "source": "zabuza/props-v1.png",
+      "sha256": "edbc084e82b4660db4f3491576b15f8b94f65751df527b3a7dbc9f2fb5391a82",
+      "frames": {
+        "kubikiri": {
+          "rect": [
+            0,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 113,
+          "visibleHeight": 122
+        },
+        "kubikiriBlood": {
+          "rect": [
+            128,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 113,
+          "visibleHeight": 122
+        },
+        "crimsonArc": {
+          "rect": [
+            256,
+            0,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 119
+        },
+        "waterPrison": {
+          "rect": [
+            0,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 122
+        },
+        "demonAura": {
+          "rect": [
+            128,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 122,
+          "visibleHeight": 121
+        },
+        "bleedMark": {
+          "rect": [
+            256,
+            128,
+            128,
+            128
+          ],
+          "anchor": [
+            64,
+            64
+          ],
+          "visibleWidth": 112,
+          "visibleHeight": 122
+        }
+      }
+    }
+  }
+}
