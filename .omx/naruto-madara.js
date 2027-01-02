@@ -4,11 +4,11 @@
   if(G.NarutoMadara)return;
   const DEX=30016,C=G.Combat,EPS=1e-8,states=new Map();
   const rows=[
-    ['naruto-madara','basic','戰場演舞','fighting',1,.95,16,105,90,'快速踏步接敵，以低單段傷害的掌、肘、踢密集連續追擊，同一敵人連打3次後優先換人、逐段加速，末段迴旋踢清身；數量增加真追擊，最多12段。正常收招沿可通行路線回位，移動輸入立即中止追擊與回位。二階踢掃、三階擴大接敵範圍，末擊真命中蓄勢一格。追擊與連打期間有80%機率閃避敵人攻擊，閃避不給無敵；起手、回位與收招後不適用。連續追擊為本作改編，仍可能受傷；木分身維持近身連打。'],
-    ['naruto-madara-fire','fire','火遁・豪火滅卻','fire',2,18,42,430,210,'結印後從嘴部吐出4→6面寬火牆，每面固定當次原點與方向，向外推進才命中；數量至12面，身體0.74秒即收勢。三階留下真火線，四階交錯雙角火線。每輪真命中最多蓄勢一格。'],
-    ['naruto-madara-susanoo','susanoo','須佐能乎・巨刃連斬','psychic',3,30,78,460,240,'須佐投射現身六秒，骨臂接觸成長為甲胄主刀連斬、另一刀護勢；數量增加實際刀線但維持六秒，不佔本體出手。二階後體術末擊與火牆真命中蓄滿三格，顯現六秒完成體巨刀與前推劍壓。完成體末斬蓄力5秒，再揮出一道向前擴張的大範圍圓弧斬波，斬波推進才命中。本作勢能改編，不給無敵。'],
-    ['naruto-madara-meteor','meteor','天礙震星・雙重落石','rock',7,52,155,700,250,'第一巨岩撞裂地面，第二顆砸碎更大區域，接續4→8塊真碎岩落向不同地點；數量卡至16個碎岩落點。每塊有獨立預告、高度與碰撞，走出可閃避。三階殘岩可由本體火牆引爆一次碎岩接力；碎岩及連動為本作改編。'],
-    ['naruto-madara-clones','clones','木遁・木分身','grass',1,36,32,500,180,'開局召喚兩名木分身，現身後協戰6秒便退場，至少間隔12秒再召喚。升階增至4／6／8／10名，數量卡至16名。學會豪火後兩翼吐火，學會須佐後全軍獨立揮斬；木分身二階全軍披甲胄須佐。僅使用已學能力，不複製完成體也不蓄勢。升階與數量只補新增分身，不延長本輪停留；火力100→210%。']
+    ['naruto-madara','basic','戰場演舞','fighting',1,.95,16,105,90,'高速連踏接敵打出連續掌肘踢，末擊迴旋踢清身並蓄勢（連打期間 80% 閃避）。'],
+    ['naruto-madara-fire','fire','火遁・豪火滅卻','fire',2,18,42,430,210,'吐出 4–6 面寬火牆推進清怪並蓄勢，三階留火線、四階雙角火線。'],
+    ['naruto-madara-susanoo','susanoo','須佐能乎・巨刃連斬','psychic',3,30,78,460,240,'召須佐巨刀連斬 6 秒，蓄滿三格展開完成體並放出大範圍劍壓斬波。'],
+    ['naruto-madara-meteor','meteor','天礙震星・雙重落石','rock',7,52,155,700,250,'連續砸下雙巨岩與 4–8 塊碎岩轟炸全場，三階火牆可引爆殘岩。'],
+    ['naruto-madara-clones','clones','木遁・木分身','grass',1,36,32,500,180,'召喚 2–10 名木分身協戰 6 秒，同步施放已學豪火與須佐（二階全軍披甲）。']
   ];
   const ids=new Set(rows.map(r=>r[0])),kit=[DEX,rows.map(([id,kind,name,type,level])=>[id,kind,name,type,level])];
   const rank=m=>Math.max(1,Math.min(5,Math.floor(m?.lvl||1)));
@@ -44,7 +44,7 @@
   const catalog=G.NarutoSkillCatalog;
   for(const [id,kind,name,type,learnLevel,cd,dmg,range,radius,desc]of rows){
     const ups=Array.from({length:4},(_,i)=>({t:`傷害、範圍與真實段數成長；${kind==='clones'?'分身協戰強化':kind==='meteor'?'雙隕石衝擊波':'連段'}強化`,m:{dmg:[1.2,1.45/1.2,1.75/1.45,2.1/1.75][i]}}));
-    const def={id,name,icon:id,type,kind:'melee',madaraKind:kind,digiMode:'madara-'+kind,digimonSkill:true,narutoSkill:true,passive:true,autoCast:true,learnLevel,cd,dmg,range,radius,width:radius*2,maxLvl:5,ups,desc:desc+' 自動施放，不占主動槽。',source_url:'https://naruto-action.bn-ent.net/special/dlc_09.php'};
+    const def={id,name,icon:id,type,kind:'melee',madaraKind:kind,digiMode:'madara-'+kind,digimonSkill:true,narutoSkill:true,passive:true,autoCast:true,learnLevel,cd,dmg,range,radius,width:radius*2,maxLvl:5,ups,desc,source_url:'https://naruto-action.bn-ent.net/special/dlc_09.php'};
     G.Moves.BY_ID[id]=def;G.Moves.ALL.push(def);catalog.definitions.set(id,def);
     G.Icons.UI[id]={pal:{r:'#c54a3e',b:'#71b6f3',w:'#f8dcac',k:'#151923'},outline:true,rows:kind==='fire'?['.....r......','....rr......','..r.rr.r....','..rrrrrrr...','.rrrrwwrrr..','rrrwwwwwrrr.','.rrwwwwwrr..','..rrwwwrr...','...rrrrr....','....rrr.....','.....r......','............']:kind==='meteor'?['rr..........','.rr.........','..rr........','...rr.......','....kkkk....','...kwwwwk...','..kwwrrwwk..','..kwrrrrwk..','..kwrrrrwk..','...kwwwwk...','....kkkk....','............']:kind==='clones'?['...kk..kk...','..kwwkkwwk..','..krwkkrwk..','...kk..kk...','..rrrrrrrr..','.rrrrrrrrrr.','..rrrrrrrr..','..rrrrrrrr..','...kk..kk...','..kkk..kkk..','..k.k..k.k..','............']:['...bbbbbb...','..bwwwwwwb..','.bwkwwkwb...','.bwwwwwwb...','..bbbbbb....','.bbwwwwbb...','bbwwwwwwbb..','b.bwwwwb.b..','..bwwwwb....','..bb..bb....','.bb....bb...','............']};
     if(kind==='basic')G.Icons.UI[id]={pal:{w:'#f5d4b0',r:'#b93e35',k:'#181b25'},outline:true,rows:['....ww......','...wwww.....','...wwww.....','....ww......','..rrwrr.....','.rrrwwwww...','..rrwrr.....','...rrrr.....','...k.kk.....','..kk..kkk...','.kk.....kk..','............']};

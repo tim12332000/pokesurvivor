@@ -52,7 +52,6 @@ HEROES: list[tuple[int, str]] = [
     (30026, '愛因斯坦'),
     (30027, '秋道丁次'),
     (30028, '白'),
-    (30029, '桃地再不斬'),
 ]
 HERO_MAP = dict(HEROES)
 BOT_JS_PATH = ROOT / 'tools' / 'bot' / 'utility_bt_bot.js'

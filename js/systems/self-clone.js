@@ -362,7 +362,7 @@
     return enemyUpdate.call(this, dt, target);
   };
   G.LevelUp.STATS.push({ id: 'selfClone', icon: 'selfClone', title: '分身之術',
-    desc: '召喚 1 個自身分身，最大生命為召喚時玩家的 1/3、傷害係數 1/3。跟隨玩家，使用目前選中的技能並繼承已學常駐／被動效果；技能升級同步，冷卻與受傷各自計算。死亡即消失，不自動重生。可重複選取，僅限本局。',
+    desc: '召喚 1 個跟隨分身（1/3 血量與傷害），共用已學技能。',
     apply: summon });
   G.SelfClones = { ratio, leash, summon, actors, isActor, isControlled, clear, withSceneTransition,
     drawables: cam => actors().filter(a => cam.sees(a.x, a.y, a.bodyH + 40)) };

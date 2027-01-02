@@ -5,7 +5,7 @@
   let secondary = 0;
   const rate = owner => Math.max(0, owner?.damageSplashPicks || 0) * perPick;
   G.LevelUp.STATS.push({ id: 'damageSplash', icon: 'damageSplash', title: '傷害擴散 +10%',
-    desc: '單體命中時，對周圍其他敵人造成直接傷害的 10%；每張再加 10 個百分點（10%／20%／30%…）。不連鎖、不複製百分比生命附傷，也不觸發吸血或控制。',
+    desc: '單體命中時，對周圍敵人濺射 10% 傷害（每張 +10%）。',
     apply: owner => { owner.damageSplashPicks = (owner.damageSplashPicks || 0) + 1; }
   });
   function clearPath(x, y, tx, ty) {

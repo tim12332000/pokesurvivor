@@ -20,7 +20,7 @@
   }
   G.Quantity={config,bonus,multiplier,count,countAtCast,snapshot};
   G.LevelUp.STATS.push({id:'quantity',icon:'quantityPlus',title:`數量 +${config.perPick}`,
-    desc:`每張使投射物、分身、護衛、環繞物與連擊等數量直接 +${config.perPick}（既有上限不變）；穿透每張 +1。最多選 ${config.maxPicks} 次。`,
+    desc:`投射物、分身、護衛與連擊數 +${config.perPick}，穿透 +1（最多 ${config.maxPicks} 次）。`,
     max:config.maxPicks,
     apply:owner=>{
       owner.quantityPicks=bonus(owner)+1;

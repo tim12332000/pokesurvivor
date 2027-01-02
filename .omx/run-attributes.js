@@ -21,8 +21,7 @@
     substitutionJutsu: n => `替身術 CD ${(G.TriggerCards?.config.subCd||[24,18,13,9])[Math.min(4,Math.max(1,n))-1]}s`,
     anbuExecute: n => `暗部斬殺 ${8 + 6 * Math.min(4, Math.max(1, n))}%`,
     lightningResonance: n => `雷遁感應 ${2 + Math.min(5, Math.max(1, n))} 跳`,
-    shadowMulticast: n => `影連印 ${18 * Math.min(4, Math.max(1, n))}%`,
-    ninjaBladeDouble: n => `忍刀連擊 ${[22,42,62,80][Math.min(4,Math.max(1,n))-1]}%`
+    shadowMulticast: n => `影連印 ${18 * Math.min(4, Math.max(1, n))}%`
   };
   const rows = pl => {
     const items=Object.entries(labels).filter(([id])=>(pl.statsTaken?.[id]||0)>0)
@@ -52,7 +51,7 @@
     ctx.fillStyle='#ffcf7c';ctx.fillText('已獲得屬性',x+9,y+8,width-18);
     ctx.font=`${rowHeight<15?10:11}px "Segoe UI",system-ui,sans-serif`;
     for(let i=0;i<items.length;i++){
-      ctx.fillStyle=['quantity','lifesteal','percentHealthDamage','substitutionJutsu','anbuExecute','lightningResonance','shadowMulticast','ninjaBladeDouble'].includes(items[i].id)?'#9fe7ff':'#eaf2ff';
+      ctx.fillStyle=['quantity','lifesteal','percentHealthDamage','substitutionJutsu','anbuExecute','lightningResonance','shadowMulticast'].includes(items[i].id)?'#9fe7ff':'#eaf2ff';
       ctx.fillText(items[i].text,x+9,y+26+i*rowHeight,width-18);
     }
     ctx.restore();
