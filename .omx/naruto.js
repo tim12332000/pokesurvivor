@@ -265,7 +265,7 @@
         const state=actor?.dead||this.cur==='Faint'?'faint':actor?.flash>0||this.cur==='Hurt'?'hurt':walking?'walk':pose?'cast':'idle';
         const sampleTime=(demon||state==='walk')?(zs?.clock??(this.frame*6+this.t)/60):(pose?.age??(this.frame*6+this.t)/60);
         const lastSlash=zs?.slashes?.length?[...zs.slashes].reverse().find(sl=>sl.primary)||zs.slashes[zs.slashes.length-1]:null;
-        const swing=lastSlash?{progress:Math.min(1,lastSlash.age/Math.max(0.05,lastSlash.life)),aim:lastSlash.aim,arcRad:lastSlash.arcRad,radius:lastSlash.radius,demon:!!lastSlash.demon,tier:lastSlash.tier||0,spinFull:!!lastSlash.spinFull}:null;
+        const swing=lastSlash?{progress:Math.min(1,lastSlash.age/Math.max(0.05,lastSlash.life)),aim:lastSlash.aim,arcRad:lastSlash.arcRad,radius:lastSlash.radius,demon:!!lastSlash.demon,tier:lastSlash.tier||0,spinFull:!!lastSlash.spinFull,reverse:!!lastSlash.reverse,comboHit:lastSlash.comboHit||1}:null;
         G.ZabuzaArt.draw(ctx,actor||{},{x,y,height:64*this.scale,state,time:sampleTime,dir:this.dir,pose,demon,bloodTier:zs?.bloodTier||0,swing,flash:opts.flash,alpha:opts.alpha??1});return;
       }
       if(this.dex===30017){

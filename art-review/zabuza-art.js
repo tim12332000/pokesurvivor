@@ -192,7 +192,7 @@
    * Draw a crisp hollow cel-shaded anime slash smear on a 2.5D horizontal plane (`scaleY = isoY`).
    * Keeps the center completely hollow so Zabuza's face and body are NEVER obscured by a muddy blob.
    */
-  function drawAnimeSlashSmear(ctx, cx, cy, innerR, outerR, tipAng, trailSpan, style, alpha, isoY = 0.46) {
+  function drawAnimeSlashSmear(ctx, cx, cy, innerR, outerR, tipAng, trailSpan, style, alpha, isoY = 0.46, dirSign = 1, isCombo2 = false) {
     if (alpha <= 0.02 || trailSpan <= 0.05) return;
     const isDemon = style === 'demon';
     const isBlood = style === 'blood';
@@ -206,7 +206,7 @@
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const f = i / steps;
-        const a = tipAng - sp * f;
+        const a = tipAng - dirSign * sp * f;
         // Razor leading edge tapering down to a needle tail
         const rOut = outerR * (rOutScale - f * 0.06);
         const px = Math.cos(a) * rOut;
@@ -216,7 +216,7 @@
       }
       for (let i = steps; i >= 0; i--) {
         const f = i / steps;
-        const a = tipAng - sp * f;
+        const a = tipAng - dirSign * sp * f;
         const widthRatio = Math.pow(1 - f, 0.72);
         const rOut = outerR * (rOutScale - f * 0.06);
         const rIn = rOut - (outerR - innerR) * rInScale * widthRatio;
@@ -247,20 +247,22 @@
     buildCrescent(0.28, 1.0, 0.62);
     ctx.fill();
 
-    // 4. Crisp white outer speedline arc + thin inner wind line
+    // 4. Crisp white (or gold-white on combo hit #2) outer speedline arc + thin inner wind line
     ctx.globalAlpha = alpha * 0.92;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = (isCombo2 && !isDemon) ? '#fef08a' : '#ffffff';
+    ctx.lineWidth = isCombo2 ? 3.8 : 3.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(0, 0, outerR * 1.02, tipAng - trailSpan * 0.64, tipAng + 0.04);
+    if (dirSign >= 0) ctx.arc(0, 0, outerR * 1.02, tipAng - trailSpan * 0.64, tipAng + 0.04, false);
+    else ctx.arc(0, 0, outerR * 1.02, tipAng + trailSpan * 0.64, tipAng - 0.04, true);
     ctx.stroke();
 
     ctx.globalAlpha = alpha * 0.55;
-    ctx.strokeStyle = isDemon ? '#fda4af' : '#e2e8f0';
+    ctx.strokeStyle = isDemon ? '#fda4af' : (isCombo2 ? '#fde047' : '#e2e8f0');
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, 0, innerR + (outerR - innerR) * 0.22, tipAng - trailSpan * 0.92, tipAng - trailSpan * 0.14);
+    if (dirSign >= 0) ctx.arc(0, 0, innerR + (outerR - innerR) * 0.22, tipAng - trailSpan * 0.92, tipAng - trailSpan * 0.14, false);
+    else ctx.arc(0, 0, innerR + (outerR - innerR) * 0.22, tipAng + trailSpan * 0.92, tipAng + trailSpan * 0.14, true);
     ctx.stroke();
 
     ctx.restore();
@@ -361,8 +363,10 @@
       const p = Math.max(0, Math.min(1, Number(sw.progress) || 0));
       const aim = Number(sw.aim) || 0;
       const spinSpan = sw.spinFull ? Math.PI * 2.0 : Math.max(Math.PI * 1.38, Math.min(Math.PI * 1.9, Number(sw.arcRad) || Math.PI * 1.55));
-      const baseStart = aim - spinSpan * 0.5;
-      const baseEnd = aim + spinSpan * 0.5;
+      const dirSign = sw.reverse ? -1 : 1;
+      const isCombo2 = (sw.comboHit || 1) >= 2;
+      const baseStart = aim - dirSign * spinSpan * 0.5;
+      const baseEnd = aim + dirSign * spinSpan * 0.5;
       const k = targetH / 64;
       const SWEEP_ISO = 0.46; // authentic 2.5D horizontal slash plane
       const planeY = opts.y + bobY - 18 * k; // waist-height pivot so blade NEVER covers Zabuza's face!
@@ -372,7 +376,8 @@
       const bladeKey = (demonMode || tier >= 2) ? 'kubikiriBlood' : 'kubikiri';
       const smearStyle = demonMode ? 'demon' : tier >= 2 ? 'blood' : 'normal';
 
-      // 3-phase 30kg heavy blade timing: 0..0.16 windup -> 0.16..0.64 explosive whip -> 0.64..1.00 follow-through
+      // 3-phase 30kg heavy blade timing: snappier windup on combo hit #2
+      const windEnd = isCombo2 ? 0.10 : 0.16;
       let ang = baseStart;
       let smearAlpha = 0;
       let trailSpan = 0;
@@ -380,16 +385,16 @@
       let spinKey = demonMode ? 'demonForm' : 'cleaveSwing';
       let spinFlip = Math.cos(aim) < 0;
 
-      if (p < 0.16) {
-        const u = p / 0.16;
-        ang = baseStart - 0.24 * Math.sin(u * Math.PI * 0.5);
+      if (p < windEnd) {
+        const u = p / windEnd;
+        ang = baseStart - dirSign * 0.24 * Math.sin(u * Math.PI * 0.5);
         spinKey = demonMode ? 'demonForm' : 'cleaveWindup';
         spinFlip = Math.cos(ang) > 0; // face away from coiled blade
-        if (p > 0.06) glintAlpha = Math.sin(((p - 0.06) / 0.10) * Math.PI) * 0.95;
+        if (p > windEnd * 0.35) glintAlpha = Math.sin(((p - windEnd * 0.35) / (windEnd * 0.65)) * Math.PI) * 0.95;
       } else if (p < 0.64) {
-        const t = (p - 0.16) / 0.48;
+        const t = (p - windEnd) / (0.64 - windEnd);
         const ease = 1 - Math.pow(1 - t, 3.2);
-        ang = baseStart + spinSpan * ease;
+        ang = baseStart + dirSign * spinSpan * ease;
         trailSpan = Math.min(2.25, spinSpan * (0.24 + 0.56 * Math.sin(t * Math.PI * 0.85)));
         smearAlpha = alpha * Math.min(1, t * 5.0) * (1 - Math.max(0, t - 0.72) * 0.8);
         if (!demonMode) {
@@ -400,7 +405,7 @@
         }
       } else {
         const u = (p - 0.64) / 0.36;
-        ang = baseEnd + 0.06 * Math.sin(u * Math.PI); // heavy 30kg settle recoil
+        ang = baseEnd + dirSign * 0.06 * Math.sin(u * Math.PI); // heavy 30kg settle recoil
         trailSpan = Math.min(2.25, spinSpan * 0.48) * (1 - u * 0.45);
         smearAlpha = alpha * (1 - u) * 0.72;
         spinKey = demonMode ? 'demonForm' : 'cleaveSwing';
@@ -425,7 +430,7 @@
 
       const behindBody = sinA < 0.08;
       if (behindBody) {
-        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO);
+        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO, dirSign, isCombo2);
         drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { scaleY: SWEEP_ISO, alpha });
       }
       ctx.save();
@@ -437,7 +442,7 @@
       ctx.restore();
       if (!behindBody) {
         drawBlade(ctx, bladeKey, handX, handY, bladeLen, ang, { scaleY: SWEEP_ISO, alpha });
-        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO);
+        drawAnimeSlashSmear(ctx, opts.x, planeY, bladeLen * 0.46, bladeLen * 1.04, ang, trailSpan, smearStyle, smearAlpha, SWEEP_ISO, dirSign, isCombo2);
       }
 
       if (glintAlpha > 0.02) {

@@ -27,6 +27,9 @@
   const STATES = new WeakMap();
   const LIVE_STATES = new Set();
   const STOPPED = new WeakMap();
+  const CONFUSED = new Map(); // enemy -> { x, y, changeAt, until, state }
+  const DOUBLE_CHANCES = [0.22, 0.42, 0.62, 0.80];
+  let forceDoubleCleave = null;
 
   const finite = (n, fb = 0) => (Number.isFinite(n) ? n : fb);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -76,7 +79,7 @@
       demon: null, // { left, total, extUsed, killAccum, aim }
       lastDemonEnd: -99,
       // Timers
-      cds: { cleave: 0.15, mist: 1.8, prison: 2.6, dragon: 3.6, waterfall: 4.8 },
+      cds: { cleave: 0.15, mist: 8.0, prison: 2.6, dragon: 3.6, waterfall: 4.8 },
       lastSfxAt: -99,
       // Active entities
       slashes: [],       // 2.5D sweeping blade + shadow arcs
@@ -87,6 +90,7 @@
       geysers: [],       // 2.5D vertical splash pillars on dragon landing
       waterfalls: [],    // 2.5D curling tsunami walls pushing enemies
       pendingWaves: [],  // queued follow-up waterfall surges
+      pendingDoubleCleaves: [], // queued 2nd strikes from ninjaBladeDouble card
       parrySparks: [],   // metallic sparks when 30kg blade slices enemy shots
       bleeds: new Map(), // enemy -> { until, tickT, baseDmg, lastX, lastY, moveRendFactor }
       execLines: [],     // finisher crimson line visuals
@@ -111,6 +115,8 @@
         backstabs: 0,
         bleedTicks: 0,
         moveRendDmg: 0,
+        doubleCleaves: 0,
+        confusedTicks: 0,
         maxCleaveRadius: 0,
         minCleaveCd: 99,
         engageDistSamples: [],
@@ -174,7 +180,11 @@
       s.geysers.length = 0;
       s.waterfalls.length = 0;
       s.pendingWaves.length = 0;
+      s.pendingDoubleCleaves.length = 0;
       s.parrySparks.length = 0;
+      for (const [e, c] of CONFUSED) {
+        if (c.state === s) CONFUSED.delete(e);
+      }
       s.bleeds.clear();
       s.execLines.length = 0;
       s.afterimages.length = 0;
@@ -234,12 +244,12 @@
     if (mode === 'zabuza-cleave') {
       const baseRadius = [122, 134, 146, 158, 172][i];
       const arcDeg = [160, 178, 195, 212, 232][i];
-      const baseCd = [2.56, 2.36, 2.20, 2.04, 1.88][i];
-      const baseDmg = [60, 74, 92, 112, 136][i];
+      const baseCd = [4.40, 4.10, 3.80, 3.50, 3.20][i];
+      const baseDmg = [105, 130, 160, 195, 236][i];
       const arcs = clamp(1 + (q >= 1 ? 1 : 0) + (q >= 3 ? 1 : 0), 1, 3);
       const secWidthMul = q >= 2 ? 1 + Math.min(0.45, (q - 1) * 0.12) : 0.85;
       const radius = Math.round(baseRadius * (1 + fb.radius) * (demon ? 1.55 : 1));
-      const cd = Math.max(0.76, baseCd * clamp(owner?.cdMul ?? 1, 0.35, 1.5) * (1 - mistBonus) * (1 - fb.speed) * (demon ? 0.65 : 1));
+      const cd = Math.max(1.35, baseCd * clamp(owner?.cdMul ?? 1, 0.35, 1.5) * (1 - mistBonus) * (1 - fb.speed) * (demon ? 0.65 : 1));
       const dmg = Math.round(baseDmg * (demon ? 1.32 : 1));
       return {
         baseRadius, radius, arcDeg, arcRad: (arcDeg * Math.PI) / 180, cd, dmg, arcs, secWidthMul, knock: 85,
@@ -251,10 +261,10 @@
     }
     if (mode === 'zabuza-mist') {
       return {
-        radius: [205, 222, 240, 256, 275][i],
-        life: [6.0, 6.6, 7.2, 7.8, 8.5][i],
-        cd: [11.2, 10.4, 9.6, 8.8, 8.0][i],
-        maxZones: clamp(2 + Math.floor(q / 2), 2, 3),
+        radius: [240, 260, 280, 300, 325][i],
+        life: [5.5, 6.0, 6.5, 7.0, 7.5][i],
+        cd: [26, 24, 22, 20, 18][i],
+        maxZones: 1,
         backstabDmg: [135, 172, 216, 268, 330][i],
         slowMul: [0.68, 0.64, 0.60, 0.56, 0.52][i],
       };
@@ -357,6 +367,7 @@
     const bossScale = opts.bossMul ?? (moveId === 'naruto-zabuza-demon' ? 0.28 : moveId === 'naruto-zabuza-prison' ? 0.38 : 0.44);
     const prisonVuln = (!boss ? 1 : isTrappedInPrison(s, enemy) ? 1.18 : 1);
     let dmg = Math.max(1, rawDmg * atkMul * (boss ? bossScale : 1) * prisonVuln);
+    if (boss && !opts.execute && enemy.maxHp > 0) dmg = Math.min(dmg, enemy.maxHp * 0.22);
     const color = opts.color || (s.demon ? '#ff4d6d' : '#f1f5f9');
     const knock = opts.knock ?? 0;
     const ox = opts.ox ?? owner.x;
@@ -497,7 +508,7 @@
     }
   }
 
-  function performCleaveArc(s, aim, radius, arcRad, dmg, knock, isPrimary, moveId = 'naruto-zabuza') {
+  function performCleaveArc(s, aim, radius, arcRad, dmg, knock, isPrimary, moveId = 'naruto-zabuza', slashMeta = null) {
     if (!stateLegal(s)) return 0;
     const owner = s.owner;
     const half = arcRad * 0.5;
@@ -513,6 +524,8 @@
       tier: s.bloodTier,
       primary: isPrimary,
       spinFull: !!(s.demon || arcRad >= Math.PI * 1.45),
+      reverse: !!(slashMeta && slashMeta.reverse),
+      comboHit: (slashMeta && slashMeta.comboHit) || 1,
     });
     if (s.slashes.length > 10) s.slashes.shift();
 
@@ -550,7 +563,7 @@
         knock,
         ox: owner.x,
         oy: owner.y,
-        bossMul: moveId === 'naruto-zabuza-demon' ? 0.32 : 0.44,
+        bossMul: moveId === 'naruto-zabuza-demon' ? 0.46 : 0.68,
       });
       if (lost > 0 || e.dead) {
         hitCount++;
@@ -567,9 +580,10 @@
     return hitCount;
   }
 
-  function castCleave(s, move) {
+  function castCleave(s, move, opts = null) {
     if (!stateLegal(s)) return false;
     const owner = s.owner;
+    const isDouble = !!(opts && opts.isDouble);
     const pf = profile(owner, move);
     const target = pickPriorityTarget(s, pf.radius + 90, false);
     const aim = target
@@ -577,20 +591,40 @@
       : (owner.walking && Math.hypot(owner._vx || 0, owner._vy || 0) > 10 ? Math.atan2(owner._vy, owner._vx) : s.lastAim);
     s.lastAim = aim;
     s.pose = { kind: s.demon ? 'demon' : 'cleaveSwing', aim, left: s.demon ? 0.30 : 0.26, age: 0 };
-    s.cds.cleave = pf.cd;
+    if (!isDouble) {
+      s.cds.cleave = pf.cd;
+    } else {
+      s.telemetry.doubleCleaves++;
+      G.FX?.ring?.(owner.x, owner.y - 12, 24, pf.radius * 0.72, '#fde047', 0.24, 3);
+      G.FX?.dmgText?.(owner.x, owner.y - 48, '忍刀連擊！', '#fde047', false);
+    }
     s.telemetry.cleaveCasts++;
     s.telemetry.maxCleaveRadius = Math.max(s.telemetry.maxCleaveRadius, pf.radius);
     s.telemetry.minCleaveCd = Math.min(s.telemetry.minCleaveCd, pf.cd);
 
-    playSfx(s, s.demon ? 'break' : 'hit', 0.34);
+    playSfx(s, isDouble ? 'break' : (s.demon ? 'break' : 'hit'), isDouble ? 0.24 : 0.34);
 
     const swingMoveId = s.demon ? 'naruto-zabuza-demon' : 'naruto-zabuza';
-    const primaryHits = performCleaveArc(s, aim, pf.radius, pf.arcRad, pf.dmg, pf.knock, true, swingMoveId);
+    const hitMul = isDouble ? 0.85 : 1.0;
+    const slashMeta = isDouble ? { reverse: true, comboHit: 2 } : { reverse: false, comboHit: 1 };
+    const primaryHits = performCleaveArc(s, aim, pf.radius, pf.arcRad, pf.dmg * hitMul, pf.knock, true, swingMoveId, slashMeta);
     if (pf.arcs >= 2 && stateLegal(s)) {
-      performCleaveArc(s, aim + Math.PI, Math.round(pf.radius * 0.92), pf.arcRad * pf.secWidthMul, pf.dmg * 0.72, pf.knock * 0.85, false, swingMoveId);
+      performCleaveArc(s, aim + Math.PI, Math.round(pf.radius * 0.92), pf.arcRad * pf.secWidthMul, pf.dmg * 0.72 * hitMul, pf.knock * 0.85, false, swingMoveId, slashMeta);
     }
     if (pf.arcs >= 3 && stateLegal(s)) {
-      performCleaveArc(s, aim + Math.PI * 0.5, Math.round(pf.radius * 0.86), pf.arcRad * 0.78, pf.dmg * 0.65, pf.knock * 0.7, false, swingMoveId);
+      performCleaveArc(s, aim + Math.PI * 0.5, Math.round(pf.radius * 0.86), pf.arcRad * 0.78, pf.dmg * 0.65 * hitMul, pf.knock * 0.7, false, swingMoveId, slashMeta);
+    }
+
+    if (!isDouble && stateLegal(s)) {
+      const picks = Math.min(4, Math.floor(owner.ninjaBladeDoublePicks || 0));
+      if (picks > 0) {
+        const chance = DOUBLE_CHANCES[picks - 1];
+        const triggered = forceDoubleCleave != null ? !!forceDoubleCleave : Math.random() < chance;
+        if (triggered) {
+          s.pendingDoubleCleaves.push({ at: s.clock + 0.26, move });
+          if (s.pendingDoubleCleaves.length > 4) s.pendingDoubleCleaves.shift();
+        }
+      }
     }
 
     // Tier-III Blood-Iron lifesteal reward on heavy cleave hit (throttled)
@@ -610,11 +644,69 @@
     if (!stateLegal(s)) return false;
     const owner = s.owner;
     const pf = profile(owner, move);
-    s.cds.mist = pf.cd * clamp(owner.cdMul ?? 1, 0.45, 1.4);
-    while (s.mists.length >= pf.maxZones) s.mists.shift();
+    s.cds.mist = Math.max(13, pf.cd * clamp(owner.cdMul ?? 1, 0.65, 1.4));
+    s.mists.length = 0;
     s.mists.push({ x: owner.x, y: owner.y, r: pf.radius, age: 0, life: pf.life, slowMul: pf.slowMul });
+    G.FX?.ring?.(owner.x, owner.y, 24, pf.radius, '#cbd5e1', 0.55, 4);
+    G.FX?.dmgText?.(owner.x, owner.y - 52, '霧隱之術', '#cbd5e1', false);
     playSfx(s, 'select', 0.34);
     return true;
+  }
+
+  function findMistForPoint(x, y) {
+    for (const s of LIVE_STATES) {
+      if (s.cleared) continue;
+      for (const mz of s.mists) {
+        const dx = x - mz.x;
+        const dy = (y - mz.y) / ISO_Y;
+        if (dx * dx + dy * dy <= mz.r * mz.r) return { state: s, mist: mz };
+      }
+    }
+    return null;
+  }
+
+  // Hidden Mist confusion: normal mobs inside fog lose sight of Zabuza and wander/shoot at bogus mist points.
+  function targetForEnemies(enemy, pl) {
+    if (!enemy || enemy.dead || enemy.friendly || isBossEnemy(enemy)) return pl;
+    const hit = findMistForPoint(enemy.x, enemy.y);
+    if (!hit) {
+      const prev = CONFUSED.get(enemy);
+      if (prev && prev.state && prev.state.clock > prev.until) CONFUSED.delete(enemy);
+      return pl;
+    }
+    const { state: s, mist: mz } = hit;
+    let c = CONFUSED.get(enemy);
+    if (!c || c.state !== s || s.clock >= c.changeAt) {
+      const away = pl ? Math.atan2(enemy.y - pl.y, enemy.x - pl.x) : Math.random() * Math.PI * 2;
+      let tx = mz.x;
+      let ty = mz.y;
+      const nearby = G.EnemyMgr?.queryCircle?.(enemy.x, enemy.y, 175) || [];
+      const others = [];
+      for (const o of nearby) {
+        if (o && o !== enemy && !o.dead && o.hp > 0) others.push(o);
+      }
+      if (others.length && Math.random() < 0.35) {
+        const pick = others[Math.floor(Math.random() * others.length)];
+        tx = pick.x;
+        ty = pick.y;
+      } else {
+        const ang = away + (Math.random() - 0.5) * 2.7;
+        const r = 95 + Math.random() * 80;
+        tx = enemy.x + Math.cos(ang) * r;
+        ty = enemy.y + Math.sin(ang) * r * ISO_Y;
+      }
+      c = {
+        x: tx,
+        y: ty,
+        changeAt: s.clock + 0.95 + Math.random() * 0.70,
+        until: s.clock + 0.35,
+        state: s,
+      };
+      CONFUSED.set(enemy, c);
+    } else {
+      c.until = s.clock + 0.35;
+    }
+    return { x: c.x, y: c.y, r: 14, _vx: 0, _vy: 0, mistPhantom: true };
   }
 
   function castPrison(s, move) {
@@ -821,7 +913,7 @@
       const boss = isBossEnemy(e);
       const frac = e.maxHp > 0 ? e.hp / e.maxHp : 1;
       if ((boss && frac <= pf.execBossFrac) || (!boss && frac <= pf.execMobFrac)) {
-        deal(s, e, e.hp + 10, { moveId: 'naruto-zabuza-demon', secondary: true, color: '#ff2e55', knock: 0, bossMul: 1 });
+        deal(s, e, e.hp + 10, { moveId: 'naruto-zabuza-demon', secondary: true, color: '#ff2e55', knock: 0, bossMul: 1, execute: true });
       } else {
         deal(s, e, pf.finisherDmg, { moveId: 'naruto-zabuza-demon', secondary: true, color: '#ff4d6d', knock: 120, bossMul: 0.26 });
       }
@@ -946,7 +1038,12 @@
         if (typeof e.shotCd === 'number' && e.shotCd > 0 && !(isBossEnemy(e) && e.ai?.cast)) {
           e.shotCd += dt * 0.45;
         }
+        if (!isBossEnemy(e)) s.telemetry.confusedTicks++;
       }
+    }
+    // Prune stale mist confusion markers
+    for (const [e, c] of CONFUSED) {
+      if (c.state === s && (!isWorldEnemy(e) || s.clock > c.until)) CONFUSED.delete(e);
     }
     const inMist = isInMist(s, owner.x, owner.y);
     if (inMist) {
@@ -1170,6 +1267,12 @@
     }
 
     // Cooldown-driven auto-casts
+    for (let i = s.pendingDoubleCleaves.length - 1; i >= 0; i--) {
+      const item = s.pendingDoubleCleaves[i];
+      if (s.clock < item.at) continue;
+      s.pendingDoubleCleaves.splice(i, 1);
+      if (stateLegal(s) && item.move) castCleave(s, item.move, { isDouble: true });
+    }
     const cleaveMove = moveByMode(owner, 'zabuza-cleave');
     if (cleaveMove) {
       s.cds.cleave -= dt;
@@ -1743,6 +1846,37 @@
         ctx.restore();
       }
     }
+
+    // Floating mist confusion '?' indicator over blinded mobs
+    if (CONFUSED.size) {
+      const now = performance.now() * 0.004;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 18px "Segoe UI",system-ui,sans-serif';
+      for (const [e, c] of CONFUSED) {
+        if (!e || e.dead || e.hp <= 0 || !c.state || c.state.cleared || c.state.clock > c.until) continue;
+        const bob = Math.sin(now * 1.4 + (e.x || 0) * 0.05) * 3;
+        const sway = Math.cos(now * 1.1 + (e.y || 0) * 0.05) * 2.5;
+        const gx = e.x + sway;
+        const gy = e.y - (e.bodyH || 28) - 14 + bob;
+        // Subtle twin mist wisps orbiting the '?'
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.ellipse(gx - 9, gy + 2, 5, 2.5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(gx + 9, gy - 1, 4.5, 2.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        // Crisp '?' glyph
+        ctx.globalAlpha = 0.94;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#0f172a';
+        ctx.strokeText('？', gx, gy);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText('？', gx, gy);
+      }
+      ctx.restore();
+    }
   }
 
   function statusFor(owner, move) {
@@ -1822,6 +1956,41 @@
     G.JujutsuGrowth.registerQuantityConsumer('zabuza-waterfall', (p, m) => ({ 瀑布波數: profile(p, m).waves }));
   }
 
+  // Register exclusive level-up card: 忍刀連擊 (ninjaBladeDouble)
+  if (G.Icons?.UI && !G.Icons.UI.ninjaBladeDouble) {
+    G.Icons.UI.ninjaBladeDouble = {
+      pal: { k: '#0f172a', s: '#94a3b8', w: '#f8fafc', y: '#fde047', r: '#ef4444' },
+      outline: true,
+      rows: [
+        'kkk......kkk',
+        'ksskk..kkssk',
+        '.ksswkkwssk.',
+        '..ksswwssk..',
+        '...kyyyyk...',
+        '..krsrrsrk..',
+        '...kyyyyk...',
+        '..ksswwssk..',
+        '.ksswkkwssk.',
+        'ksskk..kkssk',
+        'kkk......kkk',
+        '............',
+      ],
+    };
+  }
+  if (G.LevelUp?.STATS && !G.LevelUp.STATS.some(s => s.id === 'ninjaBladeDouble')) {
+    G.LevelUp.STATS.push({
+      id: 'ninjaBladeDouble',
+      icon: 'ninjaBladeDouble',
+      title: '忍刀連擊',
+      max: 4,
+      eligible: pl => !!pl && (pl.dex === DEX || pl.mon?.dex === DEX || !!pl.moves?.some(m => m.id === 'naruto-zabuza')),
+      desc: '揮舞斬首大刀時有 22%／42%／62%／80% 機率觸發「忍刀連擊」，0.26 秒後反手追加第 2 段重斬（完整 2.5D 反方向大弧斬擊＋格擋飛彈＋破牢＋裂鐵流血，不重置冷卻、不無限連鎖）。',
+      apply: owner => {
+        owner.ninjaBladeDoublePicks = Math.min(4, Math.floor(owner.ninjaBladeDoublePicks || 0) + 1);
+      },
+    });
+  }
+
   G.NarutoZabuza = {
     supports,
     stateFor,
@@ -1832,5 +2001,9 @@
     profile,
     telemetryFor,
     clear,
+    doubleChances: DOUBLE_CHANCES,
+    setForceDoubleCleave: v => { forceDoubleCleave = v; },
+    targetForEnemies,
+    isConfused: e => CONFUSED.has(e),
   };
 })();
