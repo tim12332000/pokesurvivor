@@ -582,15 +582,6 @@
     s.telemetry.maxCleaveRadius = Math.max(s.telemetry.maxCleaveRadius, pf.radius);
     s.telemetry.minCleaveCd = Math.min(s.telemetry.minCleaveCd, pf.cd);
 
-    if (s.demon && target) {
-      const d = dist(owner.x, owner.y, target.x, target.y);
-      if (d > 52 && d < 260) {
-        const nx = owner.x + Math.cos(aim) * 20;
-        const ny = owner.y + Math.sin(aim) * 20;
-        if (!G.World?.isWall?.(nx, ny)) { owner.x = nx; owner.y = ny; }
-      }
-    }
-
     playSfx(s, s.demon ? 'break' : 'hit', 0.34);
 
     const swingMoveId = s.demon ? 'naruto-zabuza-demon' : 'naruto-zabuza';
@@ -838,6 +829,7 @@
     G.Pickups?.pullAll?.();
   }
 
+  // Mist Silent Assassination: spawn a mist afterimage behind the target instead of teleporting the real player!
   function tryMistBackstab(s) {
     const move = moveByMode(s.owner, 'zabuza-mist');
     if (!move || s.fogWalkDist < 220 || s.clock - s.lastBackstabAt < 2.2) return;
@@ -848,20 +840,53 @@
     s.telemetry.backstabs++;
 
     const owner = s.owner;
-    const fromX = owner.x, fromY = owner.y;
-    const ang = Math.atan2(target.y - fromY, target.x - fromX);
-    const destX = target.x + Math.cos(ang) * 32;
-    const destY = target.y + Math.sin(ang) * 32;
-    if (!G.World?.isWall?.(destX, destY)) {
-      s.afterimages.push({ x: fromX, y: fromY, aim: ang, age: 0, life: 0.32 });
-      owner.x = destX;
-      owner.y = destY;
+    const ang = Math.atan2(target.y - owner.y, target.x - owner.x);
+    let destX = target.x + Math.cos(ang) * 32;
+    let destY = target.y + Math.sin(ang) * 32;
+    if (G.World?.isWall?.(destX, destY)) {
+      destX = target.x;
+      destY = target.y;
     }
-    const backAim = Math.atan2(target.y - owner.y, target.x - owner.x);
-    s.lastAim = backAim;
-    s.pose = { kind: 'mistDash', aim: backAim, left: 0.24, age: 0 };
+    const backAim = Math.atan2(target.y - destY, target.x - destX);
+    const radius = 118;
+    const arcRad = Math.PI * 0.95;
+    s.afterimages.push({ x: destX, y: destY, aim: backAim, age: 0, life: 0.42, backstab: true, radius });
     const pf = profile(owner, move);
-    const hits = performCleaveArc(s, backAim, 118, Math.PI * 0.95, pf.backstabDmg, 95, false, 'naruto-zabuza-mist');
+
+    // Trigger Water Prison manual shatter if the mist afterimage strikes through an active sphere
+    for (const pr of [...s.prisons]) {
+      if (!stateLegal(s)) return;
+      if (pr.age < 0.35) continue;
+      if (dist(destX, destY, pr.x, pr.y) <= radius + pr.r * 0.72) {
+        shatterPrison(s, pr, true);
+      }
+    }
+
+    // Strike enemies from the mist afterimage position — NEVER move owner.x / owner.y!
+    const half = arcRad * 0.5;
+    let hits = 0;
+    for (const e of [...G.EnemyMgr.queryCircle(destX, destY, radius + 24)]) {
+      if (!stateLegal(s)) break;
+      if (!isWorldEnemy(e)) continue;
+      const d = dist(destX, destY, e.x, e.y);
+      if (d > radius + (e.r || 12)) continue;
+      const eAng = Math.atan2(e.y - destY, e.x - destX);
+      if (d > 26 && Math.abs(angDiff(eAng, backAim)) > half) continue;
+      const lost = deal(s, e, pf.backstabDmg, {
+        moveId: 'naruto-zabuza-mist',
+        secondary: true,
+        color: '#bae6fd',
+        knock: 95,
+        ox: destX,
+        oy: destY,
+        bossMul: 0.48,
+      });
+      if (lost > 0 || e.dead) {
+        hits++;
+        applyBleed(s, e);
+        addBloodIron(s, e.dead ? 6.5 : 2.1);
+      }
+    }
     if (hits > 0 && target.dead) addBloodIron(s, 15);
     playSfx(s, 'hit', 0.30);
   }
@@ -1368,10 +1393,37 @@
     for (const s of LIVE_STATES) {
       if (s.cleared) continue;
 
-      // 1. Afterimages from Mist Backstab
+      // 1. Afterimages from Mist Silent Assassination (phantom strikes behind target while real Zabuza stays in player control!)
       for (const ai of s.afterimages) {
-        const a = Math.max(0, 1 - ai.age / ai.life) * 0.55;
-        G.ZabuzaArt?.draw?.(ctx, s.owner, { x: ai.x, y: ai.y, height: 64, state: 'cast', dir: 2, pose: { kind: 'mistDash', aim: ai.aim }, alpha: a });
+        const t = ai.age / ai.life;
+        const a = Math.max(0, 1 - t);
+        if (ai.backstab) {
+          // Cool mist phantom slash arc (2.5D hollow crescent)
+          const rOut = ai.radius || 118;
+          ctx.save();
+          ctx.translate(ai.x, ai.y - 16);
+          ctx.scale(1, 0.48);
+          ctx.rotate(ai.aim);
+          ctx.globalAlpha = a * 0.72;
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 10 * (1 - t * 0.5);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, rOut * 0.85, -1.1, 1.1);
+          ctx.stroke();
+          ctx.globalAlpha = a * 0.92;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, rOut * 0.92, -0.75, 0.95);
+          ctx.stroke();
+          ctx.restore();
+        }
+        G.ZabuzaArt?.draw?.(ctx, s.owner, {
+          x: ai.x, y: ai.y, height: 64, state: 'cast', dir: 2,
+          pose: { kind: 'mistDash', aim: ai.aim },
+          alpha: a * (ai.backstab ? 0.72 : 0.55),
+        });
       }
 
       // 2. Water Clone holding hand-seal + chakra tether + 2.5D floating Water Prison sphere

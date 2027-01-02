@@ -296,6 +296,39 @@ def main():
         page.wait_for_timeout(45)
         page.screenshot(path=str(OUT_DIR / '02-mobile-water-dragon-waterfall.png'))
 
+        # Verify zero forced player teleport during Mist Silent Backstab AND Demon Form cleave
+        no_tp_check = fr.evaluate("""() => {
+            const p = G.Game.player;
+            G.Combat.clearFields(p);
+            G.EnemyMgr.clear();
+            const mob = new G.Enemy({ dex: 19, name: 'Mob', behavior: 'chase', hp: 1200, spd: 0, dmg: 1, xp: 0 }, p.x + 150, p.y, { hp: 1, dmg: 1, spd: 1 });
+            mob.hp = mob.maxHp = 1200; mob.r = 12; mob.xp = 0;
+            G.EnemyMgr.add(mob);
+            G.EnemyMgr.update(0.001, [p]);
+            G.Combat.tick(0.02, p, 6.0);
+            const s = G.NarutoZabuza.stateFor(p);
+            s.mists.push({ x: p.x, y: p.y, r: 280, age: 0, life: 6, slowMul: 0.68 });
+            s.fogWalkDist = 260;
+            s.lastBackstabAt = -99;
+            s.cds.cleave = 99; s.cds.mist = 99; s.cds.prison = 99; s.cds.dragon = 99; s.cds.waterfall = 99;
+            const x0 = p.x, y0 = p.y;
+            const hpBeforeBack = mob.hp;
+            G.Combat.tick(0.02, p, 6.02);
+            const afterBackDist = Math.hypot(p.x - x0, p.y - y0);
+            const backstabs = s.telemetry.backstabs;
+            const backHit = mob.hp < hpBeforeBack;
+            // Now test Demon Form cleave lunge removal!
+            s.bloodIron = 100; s.bloodTier = 3; s.lastDemonEnd = -99;
+            G.Combat.tick(0.02, p, 6.04);
+            s.cds.cleave = 0;
+            G.Combat.tick(0.02, p, 6.06);
+            const afterDemonDist = Math.hypot(p.x - x0, p.y - y0);
+            return { backstabs, backHit, afterBackDist, afterDemonDist };
+        }""")
+        assert no_tp_check['backstabs'] >= 1 and no_tp_check['backHit'], no_tp_check
+        assert no_tp_check['afterBackDist'] == 0 and no_tp_check['afterDemonDist'] == 0, no_tp_check
+        report['noForcedMove'] = no_tp_check
+
         # Screenshot #3: Demon of the Hidden Mist Awakening + 2.5D Crimson Execute Line
         demon_check = fr.evaluate("""() => {
             const p = G.Game.player;
