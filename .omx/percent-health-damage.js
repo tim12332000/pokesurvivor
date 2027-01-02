@@ -4,7 +4,7 @@
   const perPick = .01, bossMultiplier = .1;
   G.LevelUp.STATS.push({
     id: 'percentHealthDamage', icon: 'fist', title: '生命剝奪 +1%',
-    desc: '每次命中額外造成目標最大生命值 1% 的傷害；對首領、傳說與審判者效果為十分之一（每張 0.1%）。可重複疊加、不佔技能欄；不受暴擊與屬性倍率影響。',
+    desc: '命中追加目標最大生命 1% 傷害（首領 0.1%，可疊加）。',
     apply: owner => { owner.percentHealthDamage = Math.round(((owner.percentHealthDamage || 0) + perPick) * 100) / 100; }
   });
   const hurt = G.Enemy.prototype.hurt;

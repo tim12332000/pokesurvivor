@@ -4,7 +4,7 @@
   const perPick = .1;
   G.LevelUp.STATS.push({
     id: 'maxHealthPercent', icon: 'healthGrowth', title: '生命成長 +10%',
-    desc: '最大生命值提高選取當下的 10%，並補回新增的生命值。可重複選取，每次依目前上限計算；僅限本局。',
+    desc: '最大生命 +10% 並補回新增血量（可疊加）。',
     apply: owner => owner.addMaxHp(owner.maxHp * perPick)
   });
   G.MaxHealthPercent = { perPick };

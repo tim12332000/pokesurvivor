@@ -274,7 +274,7 @@
   }
   function enrichBondCard(p,card){
     const baseApply=card.apply;
-    let badge='雙重精通 ×2',bonus='黃金精通：一次套用雙倍效果（達上限則補全傷 +12%）',applyFn=baseApply;
+    let badge='雙重精通 ×2',bonus='黃金精通：雙倍強化（滿級改補全傷 +12%）',applyFn=baseApply;
     if(card.type==='up'){
       const id=card.key.slice(3),m=p.moves.find(x=>x.id===id),maxLv=m?.def?.maxLvl||5,rem=maxLv-(m?.lvl||1);
       badge=rem>=2?'連升 +2 級':'升至滿級＋全傷 +12%';
@@ -299,7 +299,7 @@
       };
     }else if(card.type==='evo'){
       badge='進化覺醒';
-      bonus='黃金精通：額外全傷 +15%・冷卻 -6%';
+      bonus='黃金精通：全傷 +15%、冷卻 -6%';
       applyFn=owner=>{
         const res=baseApply(owner);if(res===false)return false;
         owner.atkMul*=1.15;owner.cdMul*=0.94;
@@ -309,7 +309,7 @@
       const statId=card.key.slice(5);
       if(statId==='heal'){
         badge='全回＋體魄';
-        bonus='黃金精通：生命全滿並追加最大生命 +12%';
+        bonus='黃金精通：回滿血並追加最大生命 +12%';
         applyFn=owner=>{
           owner.addMaxHp(Math.max(12,Math.round(owner.maxHp*0.12)));
           owner.heal(owner.maxHp);
@@ -318,7 +318,7 @@
         };
       }else if(statId==='selfClone'||statId==='giant'){
         badge='強化＋全傷 +15%';
-        bonus='黃金精通：套用本卡並追加全傷 +15%';
+        bonus='黃金精通：本卡效果＋全傷 +15%';
         applyFn=owner=>{
           const res=baseApply(owner);if(res===false)return false;
           owner.atkMul*=1.15;
@@ -327,7 +327,7 @@
       }else{
         const stat=G.LevelUp.STATS.find(s=>s.id===statId),taken=p.statsTaken?.[statId]||0,rem=stat?.max?stat.max-taken:Infinity;
         badge=rem<=1?'滿階＋全傷 +12%':'雙重精通 ×2';
-        bonus=rem<=1?'黃金精通：升至上限並追加全傷 +12%':'黃金精通：一次套用雙倍效果（達上限則補全傷 +12%）';
+        bonus=rem<=1?'黃金精通：升滿並追加全傷 +12%':'黃金精通：雙倍強化（滿級改補全傷 +12%）';
         applyFn=owner=>{
           const res=baseApply(owner);if(res===false)return false;
           if(validCard(owner,card))baseApply(owner);
@@ -348,7 +348,7 @@
       entry={signature,options:raw.map(c=>enrichBondCard(p,c)),spent:false};
       rewardOffers.set(p,entry);
     }
-    return entry.options.length?{mode:'growth',reason:'黃金羈絆精通：4 選 1 雙重強化＋回血 30%＋換牌 +1；不增加角色等級',options:entry.options}:
+    return entry.options.length?{mode:'growth',reason:'黃金羈絆：4 選 1 雙倍強化＋回血 30%＋換牌 +1',options:entry.options}:
       {mode:'bank',reason:'目前沒有有效成長選項，羈絆保留',options:[]};
   }
   function applyBondCard(p,card){

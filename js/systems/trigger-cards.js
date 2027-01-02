@@ -142,22 +142,22 @@
   G.LevelUp.STATS.push(
     {
       id: 'substitutionJutsu', icon: 'substitution', title: '替身術', max: 4,
-      desc: '受到傷害或致命一擊時自動發動替身：抵消本次傷害、瞬移至安全空地並獲得 1.2 秒無敵，原地留下起爆木樁於 1.15 秒後反炸周圍敵人並大幅擊退。重複選取縮短冷卻（24→18→13→9 秒）並提高反炸威力。',
+      desc: '受擊自動瞬移無敵 1.2 秒，留起爆木樁反炸擊退（CD 24→9 秒）。',
       apply: owner => { owner.substitutionPicks = Math.min(4, (owner.substitutionPicks || 0) + 1); }
     },
     {
       id: 'anbuExecute', icon: 'anbuExecute', title: '暗部斬殺', max: 4,
-      desc: '命中後若目標剩餘血量低於斬殺線，立即發動暗部一閃直接斬殺並額外掉落經驗球。一般敵人 14%／20%／26%／32%，首領與傳說為 5%／7.5%／10%／12.5%。',
+      desc: '目標血量低於斬殺線直接處決並掉經驗（小怪 14–32%／首領 5–12.5%）。',
       apply: owner => { owner.anbuExecutePicks = Math.min(4, (owner.anbuExecutePicks || 0) + 1); }
     },
     {
       id: 'lightningResonance', icon: 'lightningResonance', title: '雷遁感應', max: 5,
-      desc: '每次命中累積 1 層雷感應（暴擊直接 +2 層），達門檻時從天降下連鎖天雷劈擊目標並彈跳附近敵人，造成範圍傷害與短暫麻痺減速。重複選取降低觸發門檻（6→5→4→3 擊）、增加彈跳目標（3→7）並提升落雷威力。',
+      desc: '命中疊層降下連鎖天雷並麻痺（每 6→3 擊觸發，彈跳 3→7 人）。',
       apply: owner => { owner.lightningResonancePicks = Math.min(5, (owner.lightningResonancePicks || 0) + 1); }
     },
     {
       id: 'shadowMulticast', icon: 'shadowMulticast', title: '影連印', max: 4,
-      desc: '技能命中時有 18%／36%／54%／72% 機率觸發影分身二重結印，0.15 秒後從殘影位置對目標區域追加發動一道紫金影印連擊（繼承原招式主傷害規模）。每招獨立判定，不無限連鎖。',
+      desc: '技能命中 18–72% 機率喚出殘影追加一道紫金連擊。',
       apply: owner => { owner.shadowMulticastPicks = Math.min(4, (owner.shadowMulticastPicks || 0) + 1); }
     }
   );

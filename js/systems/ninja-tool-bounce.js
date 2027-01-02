@@ -163,6 +163,6 @@
   }
   G.NinjaToolBounce={count,eligibleMove,eligible,registerTool,tools,create,nearest,redirectProjectile,aimProjectile,redirectRod,aimRod,recordBounce,clearVfx,debugVfx:()=>({trails,flashes}),range};
   G.LevelUp.STATS.push({id:'ninjaToolBounce',icon:'tentenBounce',title:'忍具連彈 +1',eligible,
-    desc:'單體忍具額外連彈 +1 次，可與原有次數累加、重複選取。彈向附近未命中的敵人，牆會阻擋。一般每跳距離 160，專屬技能沿用原距離；爆炸與範圍傷害不適用。',
+    desc:'投擲型忍具命中後額外彈跳 +1 次（可疊加）。',
     apply:owner=>{owner.ninjaToolBouncePicks=count(owner)+1;}});
 })();
