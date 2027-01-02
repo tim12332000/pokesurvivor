@@ -30,6 +30,152 @@
   const CONFUSED = new Map(); // enemy -> { x, y, changeAt, until, state }
   const DOUBLE_CHANCES = [0.22, 0.42, 0.62, 0.80];
   let forceDoubleCleave = null;
+  let mistPuffSprites = null;
+
+  // Pre-bake 3 asymmetric two-tone volumetric mist cloud textures (cool slate underbelly + bright silver top, zero hard edges).
+  function getMistPuffs() {
+    if (mistPuffSprites) return mistPuffSprites;
+    const makeCanvas = (w, h, blobs) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d');
+      // Pass 1: cool slate-blue underbelly shadow shifted slightly downward for 3D cloud volume
+      for (const [cx, cy, rx, ry, a] of blobs) {
+        g.save();
+        g.translate(cx + 3, cy + 7);
+        g.scale(1, ry / rx);
+        const sg = g.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+        sg.addColorStop(0, `rgba(128,152,176,${Math.min(0.68, a * 0.62)})`);
+        sg.addColorStop(0.55, `rgba(120,144,168,${Math.min(0.45, a * 0.34)})`);
+        sg.addColorStop(1, 'rgba(112,136,160,0)');
+        g.fillStyle = sg;
+        g.beginPath();
+        g.arc(0, 0, rx, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      // Pass 2: luminous silver-white drifting mist crest on top
+      for (const [cx, cy, rx, ry, a] of blobs) {
+        g.save();
+        g.translate(cx, cy);
+        g.scale(1, ry / rx);
+        const grad = g.createRadialGradient(0, -rx * 0.10, rx * 0.06, 0, 0, rx);
+        grad.addColorStop(0, `rgba(244,250,255,${Math.min(0.88, a * 0.88)})`);
+        grad.addColorStop(0.46, `rgba(210,228,242,${Math.min(0.62, a * 0.52)})`);
+        grad.addColorStop(0.80, `rgba(176,198,218,${Math.min(0.28, a * 0.18)})`);
+        grad.addColorStop(1, 'rgba(148,163,184,0)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(0, 0, rx, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+      return c;
+    };
+    mistPuffSprites = [
+      // Kind 0: wide flat ground mist bank (180x128)
+      makeCanvas(180, 128, [
+        [90, 66, 62, 36, 0.72], [48, 72, 42, 26, 0.62], [134, 70, 44, 27, 0.62],
+        [70, 52, 36, 24, 0.56], [112, 54, 38, 26, 0.54], [30, 64, 26, 18, 0.42],
+        [152, 60, 28, 18, 0.42], [86, 80, 46, 22, 0.48], [58, 78, 30, 18, 0.38], [122, 78, 32, 18, 0.40],
+      ]),
+      // Kind 1: billowing layered rolling cloud
+      makeCanvas(180, 128, [
+        [92, 62, 52, 38, 0.76], [60, 50, 38, 30, 0.64], [122, 52, 36, 28, 0.60],
+        [44, 72, 34, 24, 0.56], [134, 72, 34, 24, 0.56], [84, 40, 32, 24, 0.50],
+        [108, 78, 40, 24, 0.52], [72, 76, 34, 22, 0.48], [148, 64, 24, 18, 0.34],
+      ]),
+      // Kind 2: elongated wind-stretched mist wisp ribbon
+      makeCanvas(180, 128, [
+        [90, 64, 74, 20, 0.74], [42, 60, 42, 14, 0.58], [138, 66, 40, 13, 0.54],
+        [66, 70, 48, 15, 0.48], [116, 58, 46, 15, 0.50], [24, 64, 24, 10, 0.38],
+        [156, 62, 22, 10, 0.36], [90, 54, 44, 13, 0.42], [76, 74, 36, 10, 0.34],
+        [124, 72, 32, 10, 0.34], [52, 54, 26, 9, 0.32],
+      ]),
+    ];
+    return mistPuffSprites;
+  }
+
+  function ensureMistParticles(mz) {
+    if (mz.groundPuffs && mz.windRibbons) return mz;
+    const r = mz.r || 240;
+    const windAng = mz.windAng != null ? mz.windAng : (-0.18 + (Math.random() - 0.5) * 0.45);
+    mz.windAng = windAng;
+    mz.wx = Math.cos(windAng);
+    mz.wy = Math.sin(windAng);
+    mz.groundPuffs = [];
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * r * 0.88;
+      mz.groundPuffs.push({
+        ox: Math.cos(a) * d,
+        oy: Math.sin(a) * d * ISO_Y,
+        speed: 34 + Math.random() * 24,
+        sx: (0.95 + Math.random() * 0.70) * (r / 240),
+        sy: (0.80 + Math.random() * 0.56) * (r / 240),
+        phase: Math.random() * Math.PI * 2,
+        bobAmp: 3 + Math.random() * 5,
+        kind: i % 2,
+        alpha: 0.50 + Math.random() * 0.20,
+      });
+    }
+    mz.airWisps = [];
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * r * 0.92;
+      mz.airWisps.push({
+        ox: Math.cos(a) * d,
+        oy: Math.sin(a) * d * ISO_Y,
+        z: 14 + Math.random() * 34,
+        speed: (40 + Math.random() * 32) * 1.5,
+        sx: (1.05 + Math.random() * 0.92) * (r / 240),
+        sy: (0.64 + Math.random() * 0.44) * (r / 240),
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.32 + Math.random() * 0.14,
+      });
+    }
+    mz.windRibbons = [];
+    for (let i = 0; i < 6; i++) {
+      const lane = ((i + 0.5) / 6 - 0.5) * 2;
+      mz.windRibbons.push({
+        ox: (Math.random() - 0.5) * r * 1.1,
+        oy: lane * r * ISO_Y * 0.78,
+        z: 12 + (i % 3) * 14,
+        len: (118 + Math.random() * 72) * (r / 240),
+        amp: 9 + Math.random() * 10,
+        speed: 58 + Math.random() * 36,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.78 + Math.random() * 0.22,
+      });
+    }
+    mz.motes = [];
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * r * 0.94;
+      mz.motes.push({
+        ox: Math.cos(a) * d,
+        oy: Math.sin(a) * d * ISO_Y,
+        z: 6 + Math.random() * 48,
+        speed: 24 + Math.random() * 32,
+        size: 1.5 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.45 + Math.random() * 0.30,
+      });
+    }
+    mz.burstPuffs = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.32;
+      mz.burstPuffs.push({
+        ang: a,
+        dist: 18 + Math.random() * 14,
+        speed: 165 + Math.random() * 95,
+        scale: (0.78 + Math.random() * 0.48) * (r / 240),
+        kind: i % 2,
+      });
+    }
+    return mz;
+  }
 
   const finite = (n, fb = 0) => (Number.isFinite(n) ? n : fb);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -646,8 +792,7 @@
     const pf = profile(owner, move);
     s.cds.mist = Math.max(13, pf.cd * clamp(owner.cdMul ?? 1, 0.65, 1.4));
     s.mists.length = 0;
-    s.mists.push({ x: owner.x, y: owner.y, r: pf.radius, age: 0, life: pf.life, slowMul: pf.slowMul });
-    G.FX?.ring?.(owner.x, owner.y, 24, pf.radius, '#cbd5e1', 0.55, 4);
+    s.mists.push(ensureMistParticles({ x: owner.x, y: owner.y, r: pf.radius, age: 0, life: pf.life, slowMul: pf.slowMul }));
     G.FX?.dmgText?.(owner.x, owner.y - 52, '霧隱之術', '#cbd5e1', false);
     playSfx(s, 'select', 0.34);
     return true;
@@ -1027,11 +1172,36 @@
       if (s.pose.left <= 0) s.pose = null;
     }
 
-    // Update Mist zones & Silent Speed stacks
+    // Update Mist zones, drifting 2.5D fog layers & Silent Speed stacks
     for (let i = s.mists.length - 1; i >= 0; i--) {
-      const mz = s.mists[i];
+      const mz = ensureMistParticles(s.mists[i]);
       mz.age += dt;
       if (mz.age >= mz.life) { s.mists.splice(i, 1); continue; }
+      const wrapR = mz.r * 1.04;
+      const adv = (list, mul = 1) => {
+        for (const p of list) {
+          p.ox += mz.wx * p.speed * dt * mul;
+          p.oy += mz.wy * p.speed * dt * ISO_Y * mul;
+          const nx = p.ox / wrapR;
+          const ny = p.oy / (wrapR * ISO_Y);
+          if (nx * nx + ny * ny > 1.25 && (p.ox * mz.wx + p.oy * mz.wy) > 0) {
+            // Re-enter smoothly from the upwind side with slight crosswind jitter
+            const px = -mz.wy, py = mz.wx * ISO_Y;
+            const spread = (Math.random() - 0.5) * mz.r * 1.35;
+            p.ox = -mz.wx * mz.r * 0.92 + px * spread;
+            p.oy = -mz.wy * mz.r * 0.92 * ISO_Y + py * spread * 0.72;
+          }
+        }
+      };
+      adv(mz.groundPuffs, 1);
+      adv(mz.airWisps, 1);
+      adv(mz.windRibbons, 1);
+      adv(mz.motes, 1.15);
+      if (mz.burstPuffs && mz.age < 1.1) {
+        for (const bp of mz.burstPuffs) {
+          bp.dist += bp.speed * Math.max(0.18, 1 - mz.age * 0.92) * dt;
+        }
+      }
       for (const e of G.EnemyMgr.queryCircle(mz.x, mz.y, mz.r)) {
         if (!isWorldEnemy(e)) continue;
         if (typeof e.applySlow === 'function') e.applySlow(mz.slowMul, 0.30);
@@ -1330,38 +1500,67 @@
     for (const s of LIVE_STATES) {
       if (s.cleared) continue;
 
-      // 1. 2.5D Oblique Layered Hidden Mist (ISO_Y = 0.60, low opacity alpha <= 0.22 for bullet & player readability!)
-      for (const mz of s.mists) {
-        const fade = mz.age < 0.45 ? mz.age / 0.45 : mz.age > mz.life - 0.8 ? Math.max(0, (mz.life - mz.age) / 0.8) : 1;
-        ctx.save();
-        ctx.translate(mz.x, mz.y);
-        ctx.scale(1, ISO_Y);
-        // Outer soft ground fog ellipse
-        ctx.globalAlpha = 0.18 * fade;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.arc(0, 0, mz.r, 0, Math.PI * 2);
-        ctx.fill();
-        // Inner drifting layered fog banks (enhances 2.5D atmospheric depth)
-        for (let b = 0; b < 3; b++) {
-          const ba = mz.age * 0.28 + b * 2.09;
-          const bx = Math.cos(ba) * mz.r * 0.36;
-          const by = Math.sin(ba) * mz.r * 0.28;
-          ctx.globalAlpha = 0.11 * fade;
-          ctx.fillStyle = '#e2e8f0';
+      // 1. Real 2.5D Drifting Hidden Mist (pre-baked organic cloud puffs + wind advection + zero hard edges!)
+      if (s.mists.length) {
+        const puffs = getMistPuffs();
+        for (const rawMz of s.mists) {
+          const mz = ensureMistParticles(rawMz);
+          const fadeIn = Math.min(1, mz.age / 0.55);
+          const fadeOut = mz.age > mz.life - 1.1 ? Math.max(0, (mz.life - mz.age) / 1.1) : 1;
+          const fade = fadeIn * fadeOut;
+          const bloom = 0.45 + 0.55 * (1 - Math.pow(1 - Math.min(1, mz.age / 0.72), 2.4));
+          const stretch = mz.age > mz.life - 1.1 ? 1 + (1 - fadeOut) * 0.38 : 1;
+
+          // (a) Soft radial ground haze base — zero hard perimeter, zero dashed ring
+          ctx.save();
+          ctx.translate(mz.x, mz.y);
+          ctx.scale(1, ISO_Y);
+          const baseR = mz.r * 1.06 * bloom;
+          const baseGrad = ctx.createRadialGradient(0, 0, baseR * 0.08, 0, 0, baseR);
+          baseGrad.addColorStop(0, `rgba(206,222,236,${(0.34 * fade).toFixed(3)})`);
+          baseGrad.addColorStop(0.55, `rgba(182,204,224,${(0.20 * fade).toFixed(3)})`);
+          baseGrad.addColorStop(0.84, `rgba(154,178,200,${(0.08 * fade).toFixed(3)})`);
+          baseGrad.addColorStop(1, 'rgba(148,163,184,0)');
+          ctx.fillStyle = baseGrad;
           ctx.beginPath();
-          ctx.arc(bx, by, mz.r * 0.50, 0, Math.PI * 2);
+          ctx.arc(0, 0, baseR, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
+
+          // (b) 18 drifting ground cloud puffs with smooth edge fade
+          for (const p of mz.groundPuffs) {
+            const bx = p.ox * bloom;
+            const by = p.oy * bloom + Math.sin(mz.age * 1.3 + p.phase) * p.bobAmp;
+            const normD = Math.hypot(p.ox / mz.r, p.oy / (mz.r * ISO_Y));
+            const edgeFade = clamp(1.18 - normD * 0.92, 0, 1);
+            if (edgeFade <= 0.02) continue;
+            const spr = puffs[p.kind];
+            const dw = spr.width * p.sx * stretch;
+            const dh = spr.height * p.sy * (0.94 + Math.sin(mz.age * 0.9 + p.phase) * 0.06);
+            ctx.save();
+            ctx.globalAlpha = p.alpha * fade * edgeFade;
+            ctx.translate(mz.x + bx, mz.y + by);
+            ctx.rotate(mz.windAng * 0.35);
+            ctx.drawImage(spr, -dw * 0.5, -dh * 0.5, dw, dh);
+            ctx.restore();
+          }
+
+          // (c) Initial billowing mist burst surging out from Zabuza's feet (0..0.95s)
+          if (mz.burstPuffs && mz.age < 0.95) {
+            const bt = mz.age / 0.95;
+            const bAlpha = (1 - bt) * Math.min(1, bt * 4.5) * 0.72;
+            for (const bp of mz.burstPuffs) {
+              const spr = puffs[bp.kind];
+              const px = mz.x + Math.cos(bp.ang) * bp.dist;
+              const py = mz.y + Math.sin(bp.ang) * bp.dist * ISO_Y;
+              const sc = bp.scale * (0.7 + bt * 0.95);
+              ctx.save();
+              ctx.globalAlpha = bAlpha;
+              ctx.drawImage(spr, px - spr.width * sc * 0.5, py - spr.height * sc * 0.5, spr.width * sc, spr.height * sc);
+              ctx.restore();
+            }
+          }
         }
-        // Dashed perspective perimeter
-        ctx.globalAlpha = 0.52 * fade;
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 3.2;
-        ctx.setLineDash([18, 12]);
-        ctx.beginPath();
-        ctx.arc(0, 0, mz.r, mz.age * 0.32, mz.age * 0.32 + Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
       }
 
       // 2. 2.5D Ground Slash Range Arc (locked to Zabuza's REAL-TIME position — blade itself is unified inside ZabuzaArt.draw!)
@@ -1844,6 +2043,84 @@
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+    }
+
+    // Upper-layer 2.5D parallax drifting mist wisps & moisture motes (drawn ABOVE characters, BELOW '?' confusion markers)
+    for (const s of LIVE_STATES) {
+      if (s.cleared || !s.mists.length) continue;
+      const puffs = getMistPuffs();
+      const wispSpr = puffs[2];
+      for (const rawMz of s.mists) {
+        const mz = ensureMistParticles(rawMz);
+        const fadeIn = Math.min(1, mz.age / 0.55);
+        const fadeOut = mz.age > mz.life - 1.1 ? Math.max(0, (mz.life - mz.age) / 1.1) : 1;
+        const fade = fadeIn * fadeOut;
+        const bloom = 0.45 + 0.55 * (1 - Math.pow(1 - Math.min(1, mz.age / 0.72), 2.4));
+        const stretch = mz.age > mz.life - 1.1 ? 1 + (1 - fadeOut) * 0.42 : 1;
+        for (const w of mz.airWisps) {
+          const normD = Math.hypot(w.ox / mz.r, w.oy / (mz.r * ISO_Y));
+          const edgeFade = clamp(1.16 - normD * 0.96, 0, 1);
+          if (edgeFade <= 0.02) continue;
+          const dw = wispSpr.width * w.sx * stretch;
+          const dh = wispSpr.height * w.sy;
+          const wx = mz.x + w.ox * bloom;
+          const wy = mz.y + w.oy * bloom - w.z + Math.sin(mz.age * 1.6 + w.phase) * 4;
+          ctx.save();
+          ctx.globalAlpha = w.alpha * fade * edgeFade;
+          ctx.translate(wx, wy);
+          ctx.rotate(mz.windAng * 0.48);
+          ctx.drawImage(wispSpr, -dw * 0.5, -dh * 0.5, dw, dh);
+          ctx.restore();
+        }
+        // 6 flowing S-curve wind-driven mist ribbons (immediately reads as moving fog even in still frames!)
+        for (const rb of mz.windRibbons) {
+          const normD = Math.hypot(rb.ox / mz.r, rb.oy / (mz.r * ISO_Y));
+          const edgeFade = clamp(1.18 - normD * 0.92, 0, 1);
+          if (edgeFade <= 0.04) continue;
+          const rx = mz.x + rb.ox * bloom;
+          const ry = mz.y + rb.oy * bloom - rb.z;
+          const wave = Math.sin(mz.age * 2.4 + rb.phase) * rb.amp;
+          const hw = rb.len * 0.5 * stretch;
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.rotate(mz.windAng * 0.55);
+          ctx.lineCap = 'round';
+          const buildCurve = () => {
+            ctx.beginPath();
+            ctx.moveTo(-hw, -wave * 0.35);
+            ctx.bezierCurveTo(-hw * 0.35, -rb.amp - wave * 0.4, hw * 0.35, rb.amp + wave * 0.4, hw, wave * 0.35);
+          };
+          ctx.globalAlpha = 0.16 * rb.alpha * fade * edgeFade;
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 14;
+          buildCurve();
+          ctx.stroke();
+          ctx.globalAlpha = 0.28 * rb.alpha * fade * edgeFade;
+          ctx.strokeStyle = '#e2eef8';
+          ctx.lineWidth = 6;
+          buildCurve();
+          ctx.stroke();
+          ctx.globalAlpha = 0.36 * rb.alpha * fade * edgeFade;
+          ctx.strokeStyle = '#f8fbff';
+          ctx.lineWidth = 2;
+          buildCurve();
+          ctx.stroke();
+          ctx.restore();
+        }
+        for (const m of mz.motes) {
+          const normD = Math.hypot(m.ox / mz.r, m.oy / (mz.r * ISO_Y));
+          const edgeFade = clamp(1.12 - normD, 0, 1);
+          if (edgeFade <= 0.05) continue;
+          const twinkle = 0.55 + 0.45 * Math.sin(mz.age * 3.1 + m.phase);
+          ctx.save();
+          ctx.globalAlpha = m.alpha * fade * edgeFade * twinkle;
+          ctx.fillStyle = '#f0f9ff';
+          ctx.beginPath();
+          ctx.arc(mz.x + m.ox * bloom, mz.y + m.oy * bloom - m.z + Math.sin(mz.age * 1.8 + m.phase) * 3, m.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 

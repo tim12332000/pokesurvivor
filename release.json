@@ -1,8 +1,8 @@
 {
-  "version": "v2027.01.02-84cbf6aa",
-  "sourceCommit": "6193690db782386dbaae36dcbbc20d66e4ea0408",
+  "version": "v2027.01.02-b61945fa",
+  "sourceCommit": "56f2699653ce750b1cf08b8018292b941ab52978",
   "sourceBranch": "mod-main",
-  "previousStaticCommit": "b942a555ddf3e97ff739f6e2ef50864a9a7136e5",
+  "previousStaticCommit": "3b018db33ad3037cb6f6d02bd23c27274b0ee4f4",
   "sha256": {
     ".omx/combat-pulse.js": "dba9d6a104e93e0728ae39db1c63ac723f9eed8549c1a81a334d6c27647f7239",
     ".omx/damage-splash.js": "7495928212c59d2e2f35de61b2345fb9aaee8fde180d56ad94a01bf54e33df50",
@@ -13,7 +13,7 @@
     ".omx/digimon-size.js": "8353f7326107b3d1a9aac538d4c9334f771883d1e804acb101074a610a7bfa61",
     ".omx/digimon-skill-combat.js": "f587bde3263fd1c74c45438c1c827f602a090ed3e897f9e1fbd49e20ead0a5ab",
     ".omx/digimon-skills.js": "9eda6bf4c6c4ecfa27fb2aea84a2258ea6a140ac0468f998ddc7d1f543a2c18b",
-    ".omx/digimon.html": "ea719771877f06ab762be6e2dce739f677792d1940c2b95ace2eb2500cea116e",
+    ".omx/digimon.html": "c7354b9a5267b99f372c31dcbb45939a2596fa68a5dbdb52742c9468b27b5f68",
     ".omx/digimon.js": "fd7ba094e7828408a067a7ad5b0d376949f642521ad28986670ee9c641d75374",
     ".omx/digimon/enemies-s1-data.js": "8e403554a7bbe920823e7dd671fd634efe6c42afd4b3bb23b6a549d8adac8c83",
     ".omx/digimon/evolutions-data.js": "fa7c99494cf4021d9227e4b3bccfebcdbd620bc9be08f0ca0c167f06786e0ea9",
@@ -89,7 +89,7 @@
     ".omx/naruto-temari.js": "666f2d3211b83e6c4563f0ade90492abd38c310731d15a4de4cd160b5ca72c4f",
     ".omx/naruto-tenten.js": "ced5cf0e57e4023991c57aabb3128298b9e6d3a7461d5b571029000c131337bf",
     ".omx/naruto-training.js": "8db03a622bbc00b3de33e1a081db7d5c5040021b648a8901f03f0d313e9cc7a0",
-    ".omx/naruto-zabuza.js": "b8ccac6627134d73275f98c4992e7ea682f58a59473c3e142a3cd08a9cc295aa",
+    ".omx/naruto-zabuza.js": "1ce6de17570c96c7a48f4485bd84a6cd188d91faca9b5df95a3ed22ad7647237",
     ".omx/naruto.js": "6107dff2bab07d5c579f221709e351b8601d0c39b43574396601e2302ee24703",
     ".omx/naruto/sprites-data.js": "ebae4ad86450ba82cd055d0129a45ec54a2cf1f6d1ca465dd2d5495c08e8034c",
     ".omx/pain-beta.js": "7b0ad5f9ce096a3b7e4bfa42d22129e6fc98532e55b0a6b30835378146bdcc7d",
@@ -215,6 +215,6 @@
     "js/world/tiles.js": "773fa864e82b06a3978151023de7131669f7884e8047735991b9af5efac660a1",
     "js/world/world.js": "c2752236e3889eb2ff66816a37c395f60ec01904cde97865250d2c05760825ed",
     "manifest.webmanifest": "3effa35e3a68912073b9ea61cf21c6887b5e6cfaf125f1132a47582ee2198cb0",
-    "version.json": "ddfc8dd8990c84df2e7d84cd7d3e0169fe9758f32a6e6d6bfdda2a9fe2f64a15"
+    "version.json": "64367493cb685181fd8ea5bb6e50c607608a2fbdbdb9fd93d4f23540b0cd5c61"
   }
 }
