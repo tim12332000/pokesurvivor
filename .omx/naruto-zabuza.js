@@ -23,6 +23,7 @@
     'zabuza-dragon',
     'zabuza-waterfall',
     'zabuza-demon',
+    'zabuza-triple',
   ]);
   const STATES = new WeakMap();
   const LIVE_STATES = new Set();
@@ -237,6 +238,8 @@
       waterfalls: [],    // 2.5D curling tsunami walls pushing enemies
       pendingWaves: [],  // queued follow-up waterfall surges
       pendingDoubleCleaves: [], // queued 2nd strikes from ninjaBladeDouble card
+      pendingTripleCleaves: [], // queued 2nd/3rd strikes from naruto-zabuza-triple passive
+      tripleCount: 0,
       parrySparks: [],   // metallic sparks when 30kg blade slices enemy shots
       bleeds: new Map(), // enemy -> { until, tickT, baseDmg, lastX, lastY, moveRendFactor }
       execLines: [],     // finisher crimson line visuals
@@ -262,6 +265,8 @@
         bleedTicks: 0,
         moveRendDmg: 0,
         doubleCleaves: 0,
+        tripleTriggers: 0,
+        tripleFinisherCasts: 0,
         confusedTicks: 0,
         maxCleaveRadius: 0,
         minCleaveCd: 99,
@@ -327,6 +332,8 @@
       s.waterfalls.length = 0;
       s.pendingWaves.length = 0;
       s.pendingDoubleCleaves.length = 0;
+      s.pendingTripleCleaves.length = 0;
+      s.tripleCount = 0;
       s.parrySparks.length = 0;
       for (const [e, c] of CONFUSED) {
         if (c.state === s) CONFUSED.delete(e);
@@ -403,6 +410,14 @@
         bleedDur: [4.0, 4.4, 4.8, 5.2, 5.6][i],
         bleedTickDmg: [12, 17, 23, 30, 38][i],
         moveRendFactor: [0.36, 0.48, 0.62, 0.78, 0.96][i],
+      };
+    }
+    if (mode === 'zabuza-triple') {
+      return {
+        everyN: [10, 8, 6, 4, 2][i],
+        hit2Mul: [0.85, 0.90, 0.95, 1.00, 1.05][i],
+        hit3Mul: [1.25, 1.32, 1.40, 1.48, 1.58][i],
+        hit3RadiusMul: 1.18,
       };
     }
     if (mode === 'zabuza-mist') {
@@ -669,7 +684,7 @@
       demon: !!s.demon,
       tier: s.bloodTier,
       primary: isPrimary,
-      spinFull: !!(s.demon || arcRad >= Math.PI * 1.45),
+      spinFull: !!(s.demon || arcRad >= Math.PI * 1.45 || (slashMeta && slashMeta.forceSpinFull)),
       reverse: !!(slashMeta && slashMeta.reverse),
       comboHit: (slashMeta && slashMeta.comboHit) || 1,
     });
@@ -709,7 +724,7 @@
         knock,
         ox: owner.x,
         oy: owner.y,
-        bossMul: moveId === 'naruto-zabuza-demon' ? 0.46 : 0.68,
+        bossMul: moveId === 'naruto-zabuza-demon' ? 0.46 : moveId === 'naruto-zabuza-triple' ? 0.62 : 0.68,
       });
       if (lost > 0 || e.dead) {
         hitCount++;
@@ -730,45 +745,79 @@
     if (!stateLegal(s)) return false;
     const owner = s.owner;
     const isDouble = !!(opts && opts.isDouble);
+    const tripleStep = (opts && opts.tripleStep) || 0;
+    const isFollowup = isDouble || tripleStep >= 2;
     const pf = profile(owner, move);
+    const tpf = opts?.tripleMove ? profile(owner, opts.tripleMove) : null;
     const target = pickPriorityTarget(s, pf.radius + 90, false);
     const aim = target
       ? Math.atan2(target.y - owner.y, target.x - owner.x)
       : (owner.walking && Math.hypot(owner._vx || 0, owner._vy || 0) > 10 ? Math.atan2(owner._vy, owner._vx) : s.lastAim);
     s.lastAim = aim;
-    s.pose = { kind: s.demon ? 'demon' : 'cleaveSwing', aim, left: s.demon ? 0.30 : 0.26, age: 0 };
-    if (!isDouble) {
+    s.pose = { kind: s.demon ? 'demon' : 'cleaveSwing', aim, left: s.demon ? 0.30 : (tripleStep === 3 ? 0.32 : 0.26), age: 0 };
+    if (!isFollowup) {
       s.cds.cleave = pf.cd;
-    } else {
+    } else if (isDouble) {
       s.telemetry.doubleCleaves++;
       G.FX?.ring?.(owner.x, owner.y - 12, 24, pf.radius * 0.72, '#fde047', 0.24, 3);
       G.FX?.dmgText?.(owner.x, owner.y - 48, '忍刀連擊！', '#fde047', false);
+    } else if (tripleStep === 2) {
+      G.FX?.ring?.(owner.x, owner.y - 12, 20, pf.radius * 0.72, '#fde047', 0.22, 3);
+    } else if (tripleStep === 3) {
+      s.telemetry.tripleFinisherCasts++;
+      G.Camera?.kick?.(0.32);
+      G.FX?.ring?.(owner.x, owner.y - 12, 28, pf.radius * 1.05, '#fb923c', 0.34, 4);
+      G.FX?.dmgText?.(owner.x, owner.y - 54, '三連斬！', '#fb923c', false);
     }
     s.telemetry.cleaveCasts++;
     s.telemetry.maxCleaveRadius = Math.max(s.telemetry.maxCleaveRadius, pf.radius);
     s.telemetry.minCleaveCd = Math.min(s.telemetry.minCleaveCd, pf.cd);
 
-    playSfx(s, isDouble ? 'break' : (s.demon ? 'break' : 'hit'), isDouble ? 0.24 : 0.34);
+    playSfx(s, isFollowup ? 'break' : (s.demon ? 'break' : 'hit'), tripleStep === 3 ? 0.30 : (isFollowup ? 0.24 : 0.34));
 
-    const swingMoveId = s.demon ? 'naruto-zabuza-demon' : 'naruto-zabuza';
-    const hitMul = isDouble ? 0.85 : 1.0;
-    const slashMeta = isDouble ? { reverse: true, comboHit: 2 } : { reverse: false, comboHit: 1 };
-    const primaryHits = performCleaveArc(s, aim, pf.radius, pf.arcRad, pf.dmg * hitMul, pf.knock, true, swingMoveId, slashMeta);
+    const swingMoveId = tripleStep >= 2 ? 'naruto-zabuza-triple' : (s.demon ? 'naruto-zabuza-demon' : 'naruto-zabuza');
+    const hitMul = tripleStep === 3 ? (tpf?.hit3Mul || 1.25) : tripleStep === 2 ? (tpf?.hit2Mul || 0.85) : isDouble ? 0.85 : 1.0;
+    const effRadius = tripleStep === 3 ? Math.round(pf.radius * (tpf?.hit3RadiusMul || 1.18)) : pf.radius;
+    const effArc = tripleStep === 3 ? Math.PI * 2.0 : pf.arcRad;
+    const slashMeta = tripleStep === 3
+      ? { reverse: false, comboHit: 3, forceSpinFull: true }
+      : (tripleStep === 2 || isDouble)
+        ? { reverse: true, comboHit: 2 }
+        : { reverse: false, comboHit: 1 };
+    const primaryHits = performCleaveArc(s, aim, effRadius, effArc, pf.dmg * hitMul, pf.knock, true, swingMoveId, slashMeta);
     if (pf.arcs >= 2 && stateLegal(s)) {
-      performCleaveArc(s, aim + Math.PI, Math.round(pf.radius * 0.92), pf.arcRad * pf.secWidthMul, pf.dmg * 0.72 * hitMul, pf.knock * 0.85, false, swingMoveId, slashMeta);
+      performCleaveArc(s, aim + Math.PI, Math.round(effRadius * 0.92), effArc * pf.secWidthMul, pf.dmg * 0.72 * hitMul, pf.knock * 0.85, false, swingMoveId, slashMeta);
     }
     if (pf.arcs >= 3 && stateLegal(s)) {
-      performCleaveArc(s, aim + Math.PI * 0.5, Math.round(pf.radius * 0.86), pf.arcRad * 0.78, pf.dmg * 0.65 * hitMul, pf.knock * 0.7, false, swingMoveId, slashMeta);
+      performCleaveArc(s, aim + Math.PI * 0.5, Math.round(effRadius * 0.86), effArc * 0.78, pf.dmg * 0.65 * hitMul, pf.knock * 0.7, false, swingMoveId, slashMeta);
     }
 
-    if (!isDouble && stateLegal(s)) {
-      const picks = Math.min(4, Math.floor(owner.ninjaBladeDoublePicks || 0));
-      if (picks > 0) {
-        const chance = DOUBLE_CHANCES[picks - 1];
-        const triggered = forceDoubleCleave != null ? !!forceDoubleCleave : Math.random() < chance;
-        if (triggered) {
-          s.pendingDoubleCleaves.push({ at: s.clock + 0.26, move });
-          if (s.pendingDoubleCleaves.length > 4) s.pendingDoubleCleaves.shift();
+    if (!isFollowup && stateLegal(s)) {
+      let triggeredTriple = false;
+      const tripleMove = moveByMode(owner, 'zabuza-triple');
+      if (tripleMove) {
+        const tp = profile(owner, tripleMove);
+        s.tripleCount++;
+        if (s.tripleCount >= tp.everyN) {
+          s.tripleCount = 0;
+          s.telemetry.tripleTriggers++;
+          triggeredTriple = true;
+          s.pendingTripleCleaves.push(
+            { at: s.clock + 0.22, step: 2, move, tripleMove },
+            { at: s.clock + 0.44, step: 3, move, tripleMove }
+          );
+          if (s.pendingTripleCleaves.length > 6) s.pendingTripleCleaves.splice(0, s.pendingTripleCleaves.length - 6);
+        }
+      }
+      if (!triggeredTriple) {
+        const picks = Math.min(4, Math.floor(owner.ninjaBladeDoublePicks || 0));
+        if (picks > 0) {
+          const chance = DOUBLE_CHANCES[picks - 1];
+          const triggered = forceDoubleCleave != null ? !!forceDoubleCleave : Math.random() < chance;
+          if (triggered) {
+            s.pendingDoubleCleaves.push({ at: s.clock + 0.26, move });
+            if (s.pendingDoubleCleaves.length > 4) s.pendingDoubleCleaves.shift();
+          }
         }
       }
     }
@@ -1437,6 +1486,12 @@
     }
 
     // Cooldown-driven auto-casts
+    for (let i = s.pendingTripleCleaves.length - 1; i >= 0; i--) {
+      const item = s.pendingTripleCleaves[i];
+      if (s.clock < item.at) continue;
+      s.pendingTripleCleaves.splice(i, 1);
+      if (stateLegal(s) && item.move) castCleave(s, item.move, { tripleStep: item.step, tripleMove: item.tripleMove });
+    }
     for (let i = s.pendingDoubleCleaves.length - 1; i >= 0; i--) {
       const item = s.pendingDoubleCleaves[i];
       if (s.clock < item.at) continue;
@@ -2180,6 +2235,10 @@
     if (mode === 'zabuza-demon') {
       if (s.demon) return { label: `鬼人 ${s.demon.left.toFixed(1)}s`, fraction: s.demon.left / Math.max(0.1, s.demon.total) };
       return { label: `血鐵 ${Math.round(s.bloodIron)}%`, fraction: s.bloodIron / 100 };
+    }
+    if (mode === 'zabuza-triple') {
+      const tpf = profile(owner, move);
+      return { label: `${s.tripleCount}/${tpf.everyN} 斬`, fraction: Math.min(1, s.tripleCount / Math.max(1, tpf.everyN)) };
     }
     return { label: '就緒', fraction: 0 };
   }

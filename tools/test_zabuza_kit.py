@@ -75,6 +75,7 @@ def main():
                 'naruto-zabuza-dragon',
                 'naruto-zabuza-waterfall',
                 'naruto-zabuza-demon',
+                'naruto-zabuza-triple',
             ];
             for (const id of ids) p.addMove(id);
             const allPassive = ids.every(id => !!G.Moves.BY_ID[id]?.passive);
@@ -414,6 +415,62 @@ def main():
         assert mist_check['mobPhantom'] and mist_check['mobConfused'], mist_check
         assert mist_check['bossUnaffected'] and mist_check['bossNotConfused'], mist_check
         report['mistConfusion'] = mist_check
+
+        # Verify new passive skill: 斬首大刀・三連斬 (10/8/6/4/2 main cleaves trigger 1-2-3 combo)
+        triple_check = fr.evaluate("""() => {
+            const p = G.Game.player;
+            const tripleMove = p.moves.find(m => m.id === 'naruto-zabuza-triple');
+            const thresholds = [1, 2, 3, 4, 5].map(lvl => G.NarutoZabuza.profile(p, { digiMode: 'zabuza-triple', lvl }).everyN);
+            const origLvl = tripleMove.lvl;
+            tripleMove.lvl = 5; // everyN = 2
+            G.Combat.clearFields(p);
+            G.EnemyMgr.clear();
+            const mob = new G.Enemy({ dex: 19, name: 'Mob', behavior: 'chase', hp: 2000, spd: 0, dmg: 1, xp: 0 }, p.x + 85, p.y, { hp: 1, dmg: 1, spd: 1 });
+            mob.hp = mob.maxHp = 2000; mob.r = 12; mob.xp = 0;
+            G.EnemyMgr.add(mob);
+            G.EnemyMgr.update(0.001, [p]);
+            G.Combat.tick(0.02, p, 6.76);
+            const s = G.NarutoZabuza.stateFor(p);
+            s.cds.mist = 99; s.cds.prison = 99; s.cds.dragon = 99; s.cds.waterfall = 99;
+            p.ninjaBladeDoublePicks = 0;
+            // Swing #1 -> tripleCount = 1
+            s.cds.cleave = 0;
+            G.Combat.tick(0.02, p, 6.78);
+            const countAfter1 = s.tripleCount;
+            const hpAfterMain1 = mob.hp;
+            // Swing #2 -> triggers triple (queues hit 2 at +0.22s & hit 3 at +0.44s)
+            s.cds.cleave = 0;
+            G.Combat.tick(0.02, p, 6.80);
+            const hpAfterMain2 = mob.hp;
+            const cdAfterMain2 = s.cds.cleave;
+            const queuedAfterMain2 = s.pendingTripleCleaves.length;
+            for (let k = 0; k < 14; k++) G.Combat.tick(0.04, p, 6.84 + k * 0.04);
+            const hpAfterTriple = mob.hp;
+            const cdAfterTriple = s.cds.cleave;
+            const hasCombo3Slash = s.slashes.some(sl => sl.comboHit === 3 && sl.spinFull);
+            const res = {
+                thresholds,
+                countAfter1,
+                queuedAfterMain2,
+                pendingAfterTriple: s.pendingTripleCleaves.length,
+                tripleTriggers: s.telemetry.tripleTriggers,
+                tripleFinisherCasts: s.telemetry.tripleFinisherCasts,
+                hpAfterMain1,
+                hpAfterMain2,
+                hpAfterTriple,
+                cdAfterMain2,
+                cdAfterTriple,
+                hasCombo3Slash,
+            };
+            tripleMove.lvl = origLvl;
+            return res;
+        }""")
+        assert triple_check['thresholds'] == [10, 8, 6, 4, 2], triple_check
+        assert triple_check['countAfter1'] == 1 and triple_check['queuedAfterMain2'] == 2, triple_check
+        assert triple_check['pendingAfterTriple'] == 0 and triple_check['tripleTriggers'] == 1 and triple_check['tripleFinisherCasts'] == 1, triple_check
+        assert triple_check['hasCombo3Slash'] and triple_check['hpAfterTriple'] < triple_check['hpAfterMain2'] < triple_check['hpAfterMain1'] < 2000, triple_check
+        assert triple_check['cdAfterTriple'] < triple_check['cdAfterMain2'], triple_check
+        report['tripleSlash'] = triple_check
 
         # Screenshot #5: Drifting organic 2.5D Hidden Mist with confused mobs showing '?'
         fr.evaluate("""() => {

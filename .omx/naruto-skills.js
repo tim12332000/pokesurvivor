@@ -1075,20 +1075,22 @@
     ['naruto-zabuza-prison','水分身・水牢破斬','prison',3,9.6,160,'【Lv.3 水分身＋水牢之術連動】忠實解決「水牢須結印無法移動」的原作限制——召喚半透明藍色「水分身」留守結印維持 2.5D 懸浮水牢球（小怪真定身不傷人、首領緩速 +30% 易傷），讓本體自由移動並親手用大刀劈破水牢引爆 180% 震爆＋水分身爆散＋+45 血鐵！數量卡增加同時水分身與水牢球數（1→2→3）。'],
     ['naruto-zabuza-dragon','水遁・水龍彈之術','dragon',4,8.6,145,'【Lv.4 2.5D 躍空巨龍・非小彈幕】從 2.5D 泡沫漩渦沖天而起的單條多節立體水龍，帶真實高度弧線與貼地縮放陰影，高壓貫穿壓制並擊退敵線，墜落時引爆高聳 2.5D 立體水柱！數量卡追加雙龍交錯盤旋衝擊。'],
     ['naruto-zabuza-waterfall','水遁・大瀑布之術','waterfall',5,10.2,120,'【Lv.5 2.5D 立體海嘯推進牆】捲浪白色浪冠與垂直藍水幕橫推戰場，將散落敵群實體推擠聚攏成排送入斬首大刀射程；撞牆或推進水牢內觸發額外水壓碎擊傷害！數量卡加寬浪牆並追加次波湧浪。'],
-    ['naruto-zabuza-demon','霧隱鬼人・修羅一文字','demon',6,14.5,235,'【Lv.6 資源驅動鬼人覺醒】血鐵蓄滿 100 自動覺醒 5.4～6.8 秒「霧隱鬼人」（背後浮現血紅鬼氣、刀身全面赤化、斬擊範圍 +55%、攻速 +35%、傷害 +32%，擊殺延長最高 +2s），收尾斬出 2.5D 傾斜血線「修羅一文字」處決殘敵並磁吸經驗！']
+    ['naruto-zabuza-demon','霧隱鬼人・修羅一文字','demon',6,14.5,235,'【Lv.6 資源驅動鬼人覺醒】血鐵蓄滿 100 自動覺醒 5.4～6.8 秒「霧隱鬼人」（背後浮現血紅鬼氣、刀身全面赤化、斬擊範圍 +55%、攻速 +35%、傷害 +32%，擊殺延長最高 +2s），收尾斬出 2.5D 傾斜血線「修羅一文字」處決殘敵並磁吸經驗！'],
+    ['naruto-zabuza-triple','斬首大刀・三連斬','triple',3,0,130,'【Lv.3 累積斬擊連段被動】每累積 10／8／6／4／2 下斬首大刀主斬擊，立即觸發「三連斬」：正手重斬後 0.22 秒反手金白二斬、0.44 秒追加 360° 大範圍烈焰金紅終結旋斬（範圍 +18%、最高 158% 威力、全段含格擋飛彈／破水牢／裂鐵流血，不重置主冷卻、不無限連鎖）。']
   ];
   for(const [id,name,key,learnLevel,cd,dmg,desc] of zabuzaDesigns){
     const design={
       name,mode:'zabuza-'+key,icon:id,type:key==='mist'||key==='prison'||key==='dragon'||key==='waterfall'?'water':'dark',learnLevel,cd,dmg,
       range:key==='demon'?380:key==='waterfall'?380:key==='dragon'?380:key==='mist'?240:key==='prison'?340:160,
-      radius:key==='mist'?220:key==='waterfall'?220:key==='dragon'?105:key==='prison'?90:key==='cleave'?134:60,
-      passive:true,autoCast:key!=='demon',
-      ups:zabuzaUps.map(u=>({...u,t:
+      radius:key==='mist'?220:key==='waterfall'?220:key==='dragon'?105:key==='prison'?90:key==='cleave'?134:key==='triple'?160:60,
+      passive:true,autoCast:key!=='demon'&&key!=='triple',
+      ups:zabuzaUps.map((u,ui)=>({...u,t:
         key==='cleave'?'斷頭橫斬基礎半徑擴大、弧角更寬、冷卻更短，格擋血鐵與裂鐵流血傷害提升':
         key==='mist'?'2.5D 霧區更大更久、減速干擾更強並強化無聲背刺斬威力':
         key==='prison'?'水分身＋水牢半徑擴大、破牢震爆與分身爆散傷害大幅提升（數量+1 增加水牢組數）':
         key==='dragon'?'2.5D 躍空水龍傷害、高壓擊退與墜落水柱爆發大幅提升（數量+1 追加雙龍）':
         key==='waterfall'?'大瀑布海嘯浪牆更寬更遠、推擠傷害與撞牆／合流碎擊提升（數量+1 追加次波）':
+        key==='triple'?['每 8 下主斬擊觸發三連斬（原 10 下），二／三段傷害提升','每 6 下主斬擊觸發三連斬（原 8 下），二／三段傷害提升','每 4 下主斬擊觸發三連斬（原 6 下），二／三段傷害提升','每 2 下主斬擊觸發三連斬（原 4 下），三段終結斬威力全面解放'][ui]:
         '鬼人覺醒持續更久、冷卻更短且壓軸修羅一文字處決線更寬更痛',
         m:{...u.m}
       })),
@@ -1103,7 +1105,8 @@
       'prison':['...kkkkkk...','..kbbwwbbk..','.kbwwbbwwbk.','kbwbbwwbbwbk','kbwbwwwwbwbk','kbwbbwwbbwbk','kbwwbbbbwwbk','.kbbwwwwbbk.','..kbbbbbbk..','...kkkkkk...','............','............'],
       'dragon':['...kk..kk...','..kbbkkwwk..','.kbwwbbbwbk.','kbbwbbwbbwwk','kbwbwwbbkbbk','.kbbbwbbk...','..kkbwwbk...','.kbbwbwk....','kbbwwbk.....','.kbbbk......','..kkk.......','............'],
       'waterfall':['..kkkkkkk...','.kwwwwwwbk..','kwwbbbbwwbk.','kbbwbbwwbbk.','kbbwbbbwbbk.','kbbwwbbwbbk.','kbbwbbbwbbk.','kwwwbbbwwwk.','kbbwwwwwbbk.','.kkkkkkkkk..','............','............'],
-      'demon':['.kk......kk.','krrk....krrk','kprrk..krrpk','kppkkkkkkppk','kppwrrrrwppk','kppkrrrrkppk','.kppwwwwppk.','..kppkkppk..','.kppk..kppk.','..kk....kk..','............','............']
+      'demon':['.kk......kk.','krrk....krrk','kprrk..krrpk','kppkkkkkkppk','kppwrrrrwppk','kppkrrrrkppk','.kppwwwwppk.','..kppkkppk..','.kppk..kppk.','..kk....kk..','............','............'],
+      'triple':['.......kkk..','.....kkwwsk.','...kkwwsskk.','.kkrrkk..k..','krrwwrrkk...','.kkrrkwwrk..','...kkkkwwsk.','..krrk..ksk.','.krrwk.kwwk.','..krrkkkwwk.','...kkkkkkk..','............']
     };
     G.Icons.UI[id]={pal:{k:'#0f172a',w:'#f8fafc',s:'#94a3b8',b:'#0ea5e9',r:'#ef4444',p:'#4c1d95'},outline:true,rows:zabuzaIcons[key]};
   }
