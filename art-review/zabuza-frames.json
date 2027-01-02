@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "dex": 30029,
   "slug": "zabuza",
   "portrait": {
@@ -17,9 +17,9 @@
   },
   "sheets": {
     "body": {
-      "source": "zabuza/atlas-v2.png",
+      "source": "zabuza/atlas-v3.png",
       "bodyHeight": 90,
-      "sha256": "e42d08a835e24d13c371b5a7f9cdf88de3f7988bb2cb4f1021f469023a0698ad",
+      "sha256": "d30807c975e614e3836264f152b7aa9e5aa5a6d1443a571b7465ec2933272cf7",
       "frames": {
         "idle": {
           "rect": [
